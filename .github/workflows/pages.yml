@@ -1,4 +1,5 @@
 name: Deploy to GitHub Pages
+# site/配下の変更をmainへマージすると配信する。手動実行も可能
 
 on:
   push:
