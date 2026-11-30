@@ -18,6 +18,9 @@
   .msg { min-height:1.6em; } .ok { color:var(--acc); } .ng { color:var(--warn); }
   .bottle { letter-spacing:4px; font-size:22px; }
   [hidden] { display:none !important; }
+  #act-progress { font-size:28px; font-weight:700; letter-spacing:2px; }
+  #act-count { font-size:64px; font-weight:800; text-align:center; color:var(--acc); line-height:1.1; margin:4px 0; }
+  .pop { animation: pop .22s ease-out; } @keyframes pop { 0% { transform:scale(1); } 40% { transform:scale(1.35); } 100% { transform:scale(1); } }
   #me { display:flex; align-items:center; gap:10px; margin:8px 0; }
   #me img { width:40px; height:40px; border-radius:50%; object-fit:cover; background:#2a3548; }
 </style>
@@ -72,7 +75,9 @@
     <img id="qimg" alt="" hidden style="width:100%;border-radius:10px;margin:8px 0">
     <div id="act" hidden>
       <p id="act-prompt"></p>
+      <div id="act-count" aria-live="polite"></div>
       <p id="act-progress" class="bottle"></p>
+      <button id="act-sound" class="sub">🔊 音: オン</button>
       <button id="act-start">はじめる</button>
       <button id="act-tap" class="sub" hidden>センサーを使わず、タップで進める</button>
     </div>
@@ -233,6 +238,31 @@ function setupVoice() {
 
 // ---- 動作で進む出題（振る・じっとする）。センサーが使えないときは、タップで代替する ----
 let curAction = null, actRun = null;
+
+// ---- 効果音（Web Audio）。iPhoneは、ユーザー操作の中で解錠しないと鳴らない ----
+let audioCtx = null, soundOn = true;
+function unlockAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const src = audioCtx.createBufferSource(); src.buffer = audioCtx.createBuffer(1, 1, 22050); src.connect(audioCtx.destination); src.start(0); // 無音で解錠
+  } catch (e) { /* 音が鳴らないだけ */ }
+}
+function beep(freq, dur, type, gain) {
+  if (!soundOn || !audioCtx || audioCtx.state !== "running") return;
+  try {
+    const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain || 0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur);
+  } catch (e) { /* 音が鳴らないだけ */ }
+}
+// 振るたびに、1回ごとに少しずつ高い音が鳴る（回数が、耳でも分かる）。振動は、対応する端末だけ
+function shakeSfx(n) { beep(440 * Math.pow(2, (n - 1) / 6), 0.13, "triangle", 0.25); if (typeof navigator.vibrate === "function") navigator.vibrate(30); }
+function doneSfx() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.2, "sine", 0.22), i * 110)); }
+$("act-sound").onclick = () => { soundOn = !soundOn; $("act-sound").textContent = soundOn ? "🔊 音: オン" : "🔇 音: オフ"; if (soundOn) { unlockAudio(); beep(660, 0.1, "sine", 0.2); } };
 function showAction(r) {
   curAction = r.action || null;
   $("act").hidden = !curAction;
@@ -240,7 +270,7 @@ function showAction(r) {
   if (!curAction) return;
   stopAction();
   $("act-prompt").textContent = curAction.prompt || (curAction.type === "shake" ? "スマホを振ろう" : "じっと耳を澄まそう");
-  $("act-progress").textContent = ""; $("act-start").hidden = false; $("act-tap").hidden = true;
+  $("act-progress").textContent = ""; $("act-count").textContent = ""; $("act-start").hidden = false; $("act-tap").hidden = true;
 }
 function stopAction() { if (actRun) { actRun.stop(); actRun = null; } }
 
@@ -258,12 +288,17 @@ async function runAction(useSensor) {
   await api("/action", "POST", { phase: "start" });
   let count = 0, last = 0, stillSince = Date.now(), finished = false, gotEvent = false, timer = null, probe = null;
   const total = a.type === "shake" ? a.count : a.seconds;
-  const draw = (n) => { $("act-progress").textContent = "●".repeat(Math.min(n, total)) + "○".repeat(Math.max(0, total - n)); };
+  const draw = (n) => {
+    const shown = Math.min(n, total);
+    const c = $("act-count"); c.textContent = shown + " / " + total + (a.type === "shake" ? " 回" : " 秒");
+    c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); // 数が変わるたびに、ぽんと跳ねる
+    $("act-progress").textContent = "●".repeat(shown) + "○".repeat(Math.max(0, total - shown));
+  };
   async function finish() {
     if (finished) return; finished = true; stopAction();
     for (let i = 0; i < 12; i++) { // サーバーの経過時間の判定に、少し足りないときは、待って再試行する
       const r = await api("/action", "POST", { phase: "done" });
-      if (r.correct) { state = r; $("riddle").hidden = true; if (typeof navigator.vibrate === "function") navigator.vibrate(200); show(); drawRadar(null); return; }
+      if (r.correct) { state = r; $("riddle").hidden = true; doneSfx(); if (typeof navigator.vibrate === "function") navigator.vibrate(200); show(); drawRadar(null); return; }
       await new Promise((ok) => setTimeout(ok, 500));
     }
     $("act-progress").textContent = "もう一度、試してね。"; $("act-start").hidden = false;
@@ -274,7 +309,7 @@ async function runAction(useSensor) {
     const g = e.accelerationIncludingGravity;
     const dyn = acc ? Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0) : g ? Math.abs(Math.hypot(g.x || 0, g.y || 0, g.z || 0) - 9.81) : 0;
     const now = Date.now();
-    if (a.type === "shake") { if (dyn > 10 && now - last > 250) { last = now; count++; draw(count); if (count >= a.count) finish(); } }
+    if (a.type === "shake") { if (dyn > 10 && now - last > 250) { last = now; count++; shakeSfx(count); draw(count); if (count >= a.count) finish(); } }
     else { if (dyn > 1.5) stillSince = now; const sec = Math.floor((now - stillSince) / 1000); draw(sec); if (sec >= a.seconds) finish(); }
   };
   actRun = { stop() { window.removeEventListener("devicemotion", onMotion); clearInterval(timer); clearTimeout(probe); } };
@@ -289,22 +324,25 @@ async function runAction(useSensor) {
   } else { $("act-tap").hidden = false; }
   // タップでの代替: 振る=1回タップで1回、じっとする=タイマー
   $("act-tap").onclick = () => {
-    if (a.type === "shake") { if (Date.now() - last > 250) { last = Date.now(); count++; draw(count); if (count >= a.count) finish(); } }
+    unlockAudio();
+    if (a.type === "shake") { if (Date.now() - last > 250) { last = Date.now(); count++; shakeSfx(count); draw(count); if (count >= a.count) finish(); } }
     else if (!timer) { stillSince = Date.now(); timer = setInterval(() => { const sec = Math.floor((Date.now() - stillSince) / 1000); draw(sec); if (sec >= a.seconds) finish(); }, 500); $("act-tap").hidden = true; }
   };
 }
 $("act-start").onclick = async () => {
+  unlockAudio(); // ユーザー操作の中で、await より前に、音を解錠する
   const ok = await askMotion();
   if (!ok) { $("act-progress").textContent = "センサーが使えない。タップで進めよう。"; }
   try { await runAction(ok); } catch (e) { $("act-progress").textContent = e.message; }
   if (!ok) $("act-tap").hidden = false;
 };
 
+const GEO_OK = "machiasobi-geo-ok"; // 一度でも位置を取得できたら、覚えておく（Permissions APIが無い環境のため）
 function startGps() {
   if (!("geolocation" in navigator)) { denied("位置情報が使えない", "この端末・ブラウザでは、位置情報が使えない。別のブラウザ（SafariやChrome）で開き直してみて。"); return; }
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = navigator.geolocation.watchPosition(
-    (p) => { if (!permOk) { permOk = true; permDenied = false; show(); } if (!fake) locate({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }); },
+    (p) => { lsSet(GEO_OK, "1"); if (!permOk) { permOk = true; permDenied = false; show(); } if (!fake) locate({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }); },
     (e) => {
       if (fake) return;
       if (e.code === 1) denied("位置情報が許可されていない", "気配をたどるには、位置情報の許可が必要。端末の設定で、許可してから、もう一度試してみて。");
@@ -322,8 +360,12 @@ async function ensurePerm() {
       const r = await navigator.permissions.query({ name: "geolocation" });
       if (r.state === "granted") { permOk = true; permDenied = false; show(); startGps(); return; }
       if (r.state === "denied") { denied("位置情報が許可されていない", "気配をたどるには、位置情報の許可が必要。端末の設定で、許可してから、もう一度試してみて。"); return; }
+      // "prompt"（未承諾）: 説明とボタンを出す
+      show(); return;
     }
-  } catch (e) { /* 対応していない環境では、説明画面から始める */ }
+  } catch (e) { /* Permissions APIが使えない環境（iPhoneの一部等）。次の判定へ */ }
+  // 承諾済みの記録があれば、説明とボタンを出さずに、そのまま始める。拒否されていれば、取得の失敗で、案内が出る
+  if (lsGet(GEO_OK) === "1") { permOk = true; permDenied = false; show(); startGps(); return; }
   show();
 }
 
