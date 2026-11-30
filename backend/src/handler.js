@@ -46,7 +46,10 @@ function staffAuthorized(event, staffKey) {
   return b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-function createHandler(game, { staffKey = "" } = {}) {
+const STATUSES = new Set(["review", "approved", "rejected"]);
+const DECISIONS = { approve: "approved", reject: "rejected" };
+
+function createHandler(game, { staffKey = "", tweets = null } = {}) {
   return async (event) => {
     try {
       const method = event.requestContext.http.method;
@@ -57,6 +60,24 @@ function createHandler(game, { staffKey = "" } = {}) {
         if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
         const body = parseBody(event);
         return json(200, await game.redeem(body.code, body.confirm === true));
+      }
+      // 運営用: つぶやきの確認・承認・却下・削除。窓口用と同じ合言葉で保護する
+      if (path === "/staff/tweets" && method === "GET") {
+        if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
+        if (!tweets) return json(503, { message: "つぶやきのテーブルが、まだ使えません" });
+        const status = (event.queryStringParameters && event.queryStringParameters.status) || "review";
+        if (!STATUSES.has(status)) throw new HttpError(400, "状態が不正です");
+        return json(200, { tweets: await tweets.listByStatus(status) });
+      }
+      if (path === "/staff/tweets/decision" && method === "POST") {
+        if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
+        if (!tweets) return json(503, { message: "つぶやきのテーブルが、まだ使えません" });
+        const body = parseBody(event);
+        if (!body.id) throw new HttpError(400, "idが必要です");
+        if (body.decision === "delete") await tweets.remove(body.id);
+        else if (DECISIONS[body.decision]) await tweets.setStatus(body.id, DECISIONS[body.decision]);
+        else throw new HttpError(400, "操作が不正です");
+        return json(200, { ok: true });
       }
       if (method === "POST" && path === "/session") return json(200, { token: crypto.randomBytes(32).toString("base64url") });
       const userId = userIdFrom(event);
@@ -82,6 +103,7 @@ exports.handler = async (event) => {
     const { createDynamoRepo } = require("./repo");
     cached = createHandler(createGame(createDynamoRepo({ tableName: process.env.TABLE_NAME, courseId: process.env.COURSE_ID || "main" })), {
       staffKey: process.env.STAFF_KEY || "",
+      tweets: process.env.TWEETS_TABLE ? require("./tweets-repo").createDynamoTweetsRepo({ tableName: process.env.TWEETS_TABLE }) : null,
     });
   }
   return cached(event);

@@ -17,6 +17,8 @@
   button.sub { background:#2a3548; color:var(--fg); font-weight:400; }
   #result { font-size:20px; font-weight:700; min-height:1.6em; }
   .ok { color:var(--acc); } .ng { color:var(--warn); }
+  .tw { border-top:1px solid #2a3548; padding:10px 0; } .tw p { margin:4px 0; word-break:break-word; }
+  .row { display:flex; gap:8px; } .row button { margin-top:4px; padding:10px; font-size:15px; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -35,6 +37,17 @@
   <button id="check">確認する</button>
   <p id="result"></p>
   <button id="redeem" hidden>引き換え済みにする</button>
+</div>
+
+<div class="card">
+  <h1 style="font-size:18px">つぶやきの確認</h1>
+  <p class="mute">迷う内容は、ここで、承認か却下を決める。迷ったら、却下する。</p>
+  <select id="tstatus" style="width:100%;padding:12px;border-radius:10px;background:#0d121b;color:var(--fg);border:1px solid #3a475e;font-size:16px">
+    <option value="review">確認待ち</option><option value="approved">承認済み</option><option value="rejected">却下済み</option>
+  </select>
+  <button id="tload" class="sub">読み込む</button>
+  <p id="tmsg" class="mute"></p>
+  <div id="tlist"></div>
 </div>
 
 <script src="config.js"></script>
@@ -58,6 +71,36 @@ function render(r) {
   $("result").textContent = label[0]; $("result").className = label[1];
   $("redeem").hidden = r.status !== "valid";
 }
+async function staffApi(path, method, body) {
+  const key = $("key").value;
+  try { sessionStorage.setItem("machiasobi-staff-key", key); } catch (e) {}
+  const res = await fetch(API + path, { method, headers: { "Content-Type": "application/json", "X-Staff-Key": key }, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401) throw new Error("窓口用の合言葉が違います");
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "通信に失敗しました");
+  return data;
+}
+async function loadTweets() {
+  $("tmsg").textContent = "読み込み中…";
+  try {
+    const { tweets } = await staffApi("/staff/tweets?status=" + $("tstatus").value, "GET");
+    $("tmsg").textContent = tweets.length + "件";
+    $("tlist").textContent = "";
+    tweets.forEach((t) => {
+      const d = document.createElement("div"); d.className = "tw";
+      const p = document.createElement("p"); p.textContent = t.text || "（原文は、削除済み）"; d.appendChild(p);
+      const m = document.createElement("p"); m.className = "mute"; m.textContent = (t.createdAt || "").slice(0, 16).replace("T", " ") + (t.reasons.length ? " ／ 理由: " + t.reasons.join(", ") : ""); d.appendChild(m);
+      const row = document.createElement("div"); row.className = "row";
+      [["approve", "承認"], ["reject", "却下"], ["delete", "削除"]].forEach(([decision, label]) => {
+        const b = document.createElement("button"); b.textContent = label; if (decision !== "approve") b.className = "sub";
+        b.onclick = async () => { try { await staffApi("/staff/tweets/decision", "POST", { id: t.id, decision }); d.remove(); } catch (e) { $("tmsg").textContent = e.message; } };
+        row.appendChild(b);
+      });
+      d.appendChild(row); $("tlist").appendChild(d);
+    });
+  } catch (e) { $("tmsg").textContent = e.message; }
+}
+$("tload").onclick = loadTweets;
 $("check").onclick = async () => { try { render(await call(false)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; $("redeem").hidden = true; } };
 $("redeem").onclick = async () => { try { render(await call(true)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; } };
 </script>

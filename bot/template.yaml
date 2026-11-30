@@ -96,3 +96,8 @@ Resources:
 Outputs:
   WebhookUrl:
     Value: !GetAtt Url.FunctionUrl
+  # 運営用API(backend)が、つぶやきを確認・承認するために参照する
+  TweetsTableName:
+    Value: !Ref Table
+  TweetsTableArn:
+    Value: !GetAtt Table.Arn
