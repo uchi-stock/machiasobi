@@ -32,6 +32,12 @@
 </div>
 
 <div class="card">
+  <h1 style="font-size:18px">参加状況</h1>
+  <button id="sload" class="sub">集計を見る</button>
+  <div id="stats" class="mute"></div>
+</div>
+
+<div class="card">
   <label class="mute" for="code">引換コード（8けた）</label>
   <input id="code" autocomplete="off" autocapitalize="characters" maxlength="8">
   <button id="check">確認する</button>
@@ -106,6 +112,15 @@ async function loadTweets() {
   } catch (e) { $("tmsg").textContent = e.message; }
 }
 $("tload").onclick = loadTweets;
+$("sload").onclick = async () => {
+  try {
+    const st = await staffApi("/staff/stats", "GET");
+    const box = $("stats"); box.textContent = "";
+    const line = (t) => { const p = document.createElement("p"); p.textContent = t; box.appendChild(p); };
+    line("開始 " + st.started + "人 ／ 完走 " + st.done + "人 ／ 完走率 " + (st.completionRate == null ? "—" : st.completionRate + "%"));
+    st.spots.forEach((sp, i) => line((i + 1) + ". " + sp.name + "：到達 " + sp.reached + " ／ 正解 " + sp.solved + " ／ ヒント " + sp.hints));
+  } catch (e) { $("stats").textContent = e.message; }
+};
 $("check").onclick = async () => { try { render(await call(false)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; $("redeem").hidden = true; } };
 $("redeem").onclick = async () => { try { render(await call(true)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; } };
 </script>

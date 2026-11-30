@@ -115,3 +115,12 @@ test("記憶: テーブルが無いときの公開は、空を返す", async () 
   const r = await h({ requestContext: { http: { method: "GET" } }, rawPath: "/memories", headers: {} });
   assert.deepEqual(JSON.parse(r.body), { memories: [] });
 });
+
+test("運営用の集計API: 認証が要り、集計を返す", async () => {
+  const h = createHandler(createGame(createMemoryRepo(course)), { staffKey: "secret-key" });
+  const call2 = (key) => h({ requestContext: { http: { method: "GET" } }, rawPath: "/staff/stats", headers: key ? { "x-staff-key": key } : {} });
+  assert.equal((await call2()).statusCode, 401);
+  const r = await call2("secret-key");
+  assert.equal(r.statusCode, 200);
+  assert.equal(JSON.parse(r.body).started, 0);
+});

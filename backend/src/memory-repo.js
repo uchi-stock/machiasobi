@@ -4,7 +4,14 @@
 function createMemoryRepo(course) {
   const progress = new Map();
   const rewards = new Map();
+  const stats = {};
   return {
+    async incrStat(name) {
+      stats[name] = (stats[name] || 0) + 1;
+    },
+    async getStats() {
+      return { ...stats };
+    },
     async putReward(code, data) {
       rewards.set(code, { ...data });
     },

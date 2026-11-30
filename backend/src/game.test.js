@@ -115,3 +115,31 @@ test("引換コード: 存在しない・空のコードは無効", async () => 
   assert.equal((await g.redeem("ZZZZZZZZ", true)).status, "invalid");
   assert.equal((await g.redeem("", true)).status, "invalid");
 });
+
+test("計測: 開始・到達・正解・ヒント・完走を数え、完走率を出す。個人は特定しない", async () => {
+  const g = make();
+  await g.stats(); // 空でも動く
+  await g.setRole("u1", "A役");
+  await g.setRole("u1", "B役"); // 役の選び直しは、開始に数えない
+  await g.setRole("u2", "A役");
+  await g.locate("u1", HERE);
+  await g.locate("u1", HERE); // 同じ到着は、重ねて数えない
+  await g.hint("u1");
+  await g.answer("u1", "いち");
+  await g.locate("u1", { lat: 35.01, lng: 139.0, accuracy: 5 });
+  await g.answer("u1", "に");
+  await g.final("u1", "千の釜");
+  const s = await g.stats();
+  assert.equal(s.started, 2);
+  assert.equal(s.done, 1);
+  assert.equal(s.completionRate, 50);
+  assert.deepEqual(s.spots.map((x) => [x.reached, x.solved, x.hints]), [[1, 1, 1], [1, 1, 0]]);
+  assert.ok(!JSON.stringify(s).includes("u1"));
+});
+
+test("計測: 集計に失敗しても、ゲームは止まらない", async () => {
+  const repo = createMemoryRepo(course);
+  repo.incrStat = async () => { throw new Error("boom"); };
+  const g = createGame(repo);
+  assert.equal((await g.setRole("u", "A役")).role, "A役");
+});

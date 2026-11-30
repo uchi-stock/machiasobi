@@ -79,6 +79,10 @@ function createHandler(game, { staffKey = "", tweets = null } = {}) {
         else throw new HttpError(400, "操作が不正です");
         return json(200, { ok: true });
       }
+      if (method === "GET" && path === "/staff/stats") {
+        if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
+        return json(200, await game.stats());
+      }
       // 公開用: 運営が承認した記憶だけを返す。原文のつぶやきは、返さない
       if (method === "GET" && path === "/memories") {
         const list = tweets ? await tweets.listMemories("approved") : [];
