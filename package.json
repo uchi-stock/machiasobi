@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "description": "仙川の歴史を歩いて解く没入型謎解き（検証用の最小実装）",
-  "scripts": {},
+  "scripts": {
+    "test": "node --test bot/*.test.js"
+  },
   "devDependencies": {
     "@commitlint/cli": "^21.0.0",
     "@commitlint/config-conventional": "^21.0.0"
