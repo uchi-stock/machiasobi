@@ -18,10 +18,14 @@
   .msg { min-height:1.6em; } .ok { color:var(--acc); } .ng { color:var(--warn); }
   .bottle { letter-spacing:4px; font-size:22px; }
   [hidden] { display:none !important; }
+  #me { display:flex; align-items:center; gap:10px; margin:8px 0; }
+  #me img { width:40px; height:40px; border-radius:50%; object-fit:cover; background:#2a3548; }
 </style>
 </head>
 <body>
 <h1>仙川 千の釜の謎</h1>
+<div id="me" hidden><img id="me-img" alt=""><span id="me-name"></span></div>
+<button id="login" class="sub" hidden>LINEでログイン</button>
 <p class="mute">湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。</p>
 
 <section id="s-role" class="card">
@@ -77,6 +81,8 @@ const SPOTS = [
   { name:"昌翁寺", lat:35.6634, lng:139.5871, q:"学童疎開の寺で開かれていた塾は？", a:["そろばん","算盤"], hint:"計算の道具。" },
   { name:"実篤公園", lat:35.6648, lng:139.5846, q:"公園の緑を潤す、崖線から湧くものは？", a:["湧水","湧き水","わき水","わきみず"], hint:"水音に耳を澄ます。" },
 ];
+// LINE LoginチャネルのLIFF ID（秘密ではない）。空のときはログイン機能を使わない
+const LIFF_ID = "";
 const RADIUS = 50;
 const KEY = "machiasobi-v1";
 const $ = (id) => document.getElementById(id);
@@ -155,7 +161,28 @@ $("real").onclick = () => { fake = null; pos = null; show(); startGps(); };
 SPOTS.forEach((sp, i) => { const b = document.createElement("button"); b.className = "sub"; b.textContent = (i+1)+". "+sp.name;
   b.onclick = () => { fake = true; onPos({lat:sp.lat, lng:sp.lng}); }; $("debug").appendChild(b); });
 
-show(); if (st.role) startGps();
+// 表示名とアイコンは、この画面に表示するだけ。保存も送信もしない
+function showMe(p) {
+  $("me-name").textContent = (p.displayName || "").slice(0, 30) + "さん";
+  const img = $("me-img");
+  if (p.pictureUrl && /^https:\/\//.test(p.pictureUrl)) img.src = p.pictureUrl; else img.removeAttribute("src");
+  $("me").hidden = false; $("login").hidden = true;
+}
+function initLine() {
+  if (!LIFF_ID) return;
+  const sc = document.createElement("script");
+  sc.src = "https://static.line-scdn.net/liff/edge/2/sdk.js";
+  sc.onload = async () => {
+    try {
+      await liff.init({ liffId: LIFF_ID });
+      if (liff.isLoggedIn()) showMe(await liff.getProfile());
+      else { $("login").hidden = false; $("login").onclick = () => liff.login(); }
+    } catch (e) { /* ログインできなくても、謎解きは続けられる */ }
+  };
+  document.head.appendChild(sc);
+}
+
+show(); if (st.role) startGps(); initLine();
 </script>
 </body>
 </html>
