@@ -81,6 +81,8 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } 
         else throw new HttpError(400, "操作が不正です");
         return json(200, { ok: true });
       }
+      // スタッフかどうかの確認（画面が、運営メニューを出すかを決める）。スタッフでなくても、401でなく、falseを返す
+      if (method === "GET" && path === "/staff/me") return json(200, { staff: Boolean(await authorize(event)) });
       if (path === "/staff/content" && (method === "GET" || method === "POST")) {
         if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
         if (method === "GET") return json(200, await game.getContent());
