@@ -13,9 +13,14 @@ const decodeId = (id) => {
 
 function createDynamoTweetsRepo({ tableName, client } = {}) {
   const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
-  const { DynamoDBDocumentClient, QueryCommand, UpdateCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb");
+  const { DynamoDBDocumentClient, QueryCommand, UpdateCommand, DeleteCommand, GetCommand } = require("@aws-sdk/lib-dynamodb");
   const doc = client || DynamoDBDocumentClient.from(new DynamoDBClient({}));
   return {
+    // スタッフ名簿（botが登録する）。ハッシュ化したIDの役割を返す
+    async getStaff(hash) {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `STAFF#${hash}`, SK: "ROLE" } }));
+      return r.Item ? r.Item.role : null;
+    },
     async listByStatus(status, limit = 50) {
       const r = await doc.send(
         new QueryCommand({
@@ -81,7 +86,10 @@ function createDynamoTweetsRepo({ tableName, client } = {}) {
 function createMemoryTweetsRepo(items = []) {
   const rows = items.map((i) => ({ ...i }));
   const memories = [];
+  const staff = new Map();
   return {
+    staff,
+    async getStaff(hash) { return staff.get(hash) || null; },
     rows,
     memories,
     async listMemories(status) { return memories.filter((m) => m.status === status).map((m) => ({ ...m })); },

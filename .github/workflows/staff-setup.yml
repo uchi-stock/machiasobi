@@ -1,0 +1,28 @@
+name: Open staff setup (15 min)
+
+# オーナー登録の受付を、15分だけ開く。実行したら、すぐにLINEのbotへ「スタッフ登録」と送る。
+# 最初の1人だけがオーナーになり、受付は閉じる。手動実行だけ
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_DEFAULT_REGION: ap-northeast-1
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 受付を開く
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          table=$(aws cloudformation describe-stacks --stack-name machiasobi-line-bot \
+            --query "Stacks[0].Outputs[?OutputKey=='TweetsTableName'].OutputValue" --output text)
+          expires=$(( $(date +%s) + 900 ))
+          aws dynamodb put-item --table-name "$table" \
+            --item "{\"PK\":{\"S\":\"SETUP#owner\"},\"SK\":{\"S\":\"WINDOW\"},\"expiresAt\":{\"N\":\"$expires\"}}"
+          echo "オーナー登録の受付を、15分だけ開きました。いま、LINEのbotへ「スタッフ登録」と送ってください。" | tee -a "$GITHUB_STEP_SUMMARY"

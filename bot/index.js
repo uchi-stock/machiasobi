@@ -55,6 +55,18 @@ async function reply(token, text) {
   if (!res.ok) console.error("reply failed", res.status);
 }
 
+let staffFlow;
+function getStaffFlow() {
+  if (!staffFlow) {
+    const crypto = require("crypto");
+    const { createDynamoStore } = require("./store");
+    const { createStaffFlow } = require("./staff");
+    const store = createDynamoStore({ tableName: process.env.TABLE_NAME, salt: process.env.LINE_CHANNEL_SECRET });
+    staffFlow = createStaffFlow({ store, randomCode: () => String(crypto.randomInt(0, 100000000)).padStart(8, "0") });
+  }
+  return staffFlow;
+}
+
 let flow;
 function getFlow() {
   if (!flow) {
@@ -81,6 +93,8 @@ async function respond(ev) {
   const isText = ev.type === "message" && ev.message && ev.message.type === "text";
   if (isText && ev.source && ev.source.type === "user" && ev.source.userId) {
     try {
+      const st = await getStaffFlow().handle(ev.source.userId, ev.message.text);
+      if (st !== null) return st;
       const t = await getFlow().handle(ev.source.userId, ev.message.text);
       if (t !== null) return t;
     } catch (e) {

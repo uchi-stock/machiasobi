@@ -1,0 +1,50 @@
+"use strict";
+
+// スタッフの登録。LINEのbotで、次の流れにする。
+//   オーナー: 登録の受付が開いている間に「スタッフ登録」と送った最初の1人
+//   招待:   オーナーが「スタッフ招待」→ 10分有効の数字のコード → 追加したい人が「スタッフ 数字」
+//   解除:   自分が「スタッフ解除」（オーナーは、解除できない）
+const MAX_ATTEMPTS = 5; // コードの総当たりを防ぐ（10分あたり）
+
+function createStaffFlow({ store, randomCode }) {
+  return {
+    // 返信する文を返す。スタッフ機能と関係ない（または、答えてはいけない）ときは、nullを返す
+    async handle(uid, rawText) {
+      const text = String(rawText || "").normalize("NFKC").trim();
+
+      if (text === "スタッフ登録") {
+        if (!(await store.isSetupOpen())) return null; // 受付が閉じているときは、存在を明かさない
+        if (!(await store.setOwner(uid))) return null;
+        await store.closeSetup();
+        return "オーナーとして登録したよ。ほかの人を追加するときは、「スタッフ招待」と送ってね。運営画面は、LINEログインで開けるよ。";
+      }
+
+      if (text === "スタッフ招待") {
+        if ((await store.getStaffRole(uid)) !== "owner") return null;
+        const code = randomCode();
+        await store.createInvite(code);
+        return `招待コードは ${code} だよ（10分だけ有効）。追加したい人に、「スタッフ ${code}」と、このbotへ送ってもらってね。`;
+      }
+
+      const m = text.match(/^スタッフ\s*(\d{8})$/);
+      if (m) {
+        if ((await store.bumpAttempts(uid)) > MAX_ATTEMPTS) return "試す回数が多すぎるよ。しばらく待ってね。";
+        if (!(await store.consumeInvite(m[1]))) return "コードが違うか、期限が切れているよ。";
+        await store.addStaff(uid, "staff");
+        return "スタッフとして登録したよ。運営画面は、LINEログインで開けるよ。";
+      }
+
+      if (text === "スタッフ解除") {
+        const role = await store.getStaffRole(uid);
+        if (role === "staff") {
+          await store.removeStaff(uid);
+          return "スタッフを解除したよ。";
+        }
+        return null;
+      }
+      return null;
+    },
+  };
+}
+
+module.exports = { createStaffFlow, MAX_ATTEMPTS };

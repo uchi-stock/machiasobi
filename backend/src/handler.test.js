@@ -124,3 +124,15 @@ test("運営用の集計API: 認証が要り、集計を返す", async () => {
   assert.equal(r.statusCode, 200);
   assert.equal(JSON.parse(r.body).started, 0);
 });
+
+test("運営の認証: LINEのスタッフ名簿で通る。名簿に無ければ401。合言葉も予備で使える", async () => {
+  const tweets = createMemoryTweetsRepo([]);
+  const h = createHandler(createGame(createMemoryRepo(course)), { staffKey: "", tweets, lineStaff: async (e) => (e.headers || {})["x-line-access-token"] === "good" });
+  const get = (headers) => h({ requestContext: { http: { method: "GET" } }, rawPath: "/staff/stats", headers });
+  assert.equal((await get({ "x-line-access-token": "good" })).statusCode, 200);
+  assert.equal((await get({ "x-line-access-token": "bad" })).statusCode, 401);
+  assert.equal((await get({})).statusCode, 401);
+  const h2 = createHandler(createGame(createMemoryRepo(course)), { staffKey: "secret-key", lineStaff: async () => false });
+  const r = await h2({ requestContext: { http: { method: "GET" } }, rawPath: "/staff/stats", headers: { "x-staff-key": "secret-key" } });
+  assert.equal(r.statusCode, 200);
+});

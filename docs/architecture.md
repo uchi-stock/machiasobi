@@ -50,7 +50,7 @@
 | `POST /hint` | ヒントを1段階開く |
 | `POST /final` | 最後の合言葉。正解で、引換コードを発行する |
 | `GET /staff/stats` | 運営用。開始・完走・完走率と、スポットごとの到達・正解・ヒントの件数（個人を特定しない） |
-| `POST /staff/redeem` | 窓口用。引換コードの確認と、使用済み処理。`X-Staff-Key`ヘッダーが要る（Secretsの`STAFF_KEY`。未設定なら無効） |
+| `POST /staff/redeem` | 窓口用。引換コードの確認と、使用済み処理（スタッフ認証が要る） |
 
 位置判定は、次のとおり。
 
@@ -84,3 +84,15 @@
 - `GEMINI_API_KEY`は、組織で登録済みのSecretsを参照する（モデルは`gemini-2.5-flash`）。キーが無い・LLMが失敗したときは、LLMの判定が使えず、すべて`review`になる（安全側）
 - LLMの出力は、JSONとして崩れることがある前提で、`bot/llm-json.js`で救済してから読む（dev-standardsの`llm-dual-format-response-pattern`）
 - LLMの1日の呼び出し上限は、`bot/store.js`の`takeLlmBudget`である。考え方は、dev-standardsの`daily-rate-limit-pattern`と同じ（`UpdateItem`の`ADD`+条件）。共通の`dailyRateLimit.js`は、パーティションキーだけのテーブルが前提で、このテーブルはPK+SKのため、同じ方式を、直接実装している
+
+## スタッフの認証（運営・窓口）
+
+運営用のAPI（`/staff/*`）は、LINEユーザーのスタッフ名簿で認証する。合言葉は、覚えにくいため、通常は使わない。
+
+- 運営画面（`site/staff.html`）は、LINEログイン（LIFF）で開く。画面が、LINEのアクセストークンを`X-Line-Access-Token`で送る
+- サーバー（`backend/src/line-staff.js`）が、LINEに問い合わせて、トークンがこのアプリのLINE Loginチャネルのもので、期限内かを確かめる。そのトークンから、LINEのユーザーIDを取り、ハッシュが名簿にあるかを確かめる
+- 名簿（DynamoDBの`STAFF#<ハッシュ>`）には、LINEのIDそのものを保存しない。ハッシュのソルトは、Messaging APIチャネルのシークレットで、botとAPIで同じ
+- 最初の1人（オーナー）: Actionsの「Open staff setup」を実行すると、15分だけ受付が開く。その間に、botへ「スタッフ登録」と送った最初の1人が、オーナーになる
+- 追加: オーナーが、botへ「スタッフ招待」と送ると、10分有効の8けたのコードが返る。追加したい人が、「スタッフ コード」と送る。コードは、1回しか使えず、総当たりは回数で止める
+- 解除: スタッフは、「スタッフ解除」で自分を外せる（オーナーは、外せない）
+- 予備: `STAFF_KEY`（Secrets）を設定したときだけ、合言葉でも入れる。未設定なら、無効
