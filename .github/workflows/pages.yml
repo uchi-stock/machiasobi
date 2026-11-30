@@ -40,3 +40,35 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # 公開後に、実ブラウザで画面を開き、APIにつながることを確認する
+  # （CORSの不備など、curlでは見つからない不具合を検知するため）
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: 実ブラウザで公開URLを開く
+        run: |
+          mkdir -p "$RUNNER_TEMP/v" && cd "$RUNNER_TEMP/v"
+          npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          cat > run.js <<'JS'
+          const { chromium } = require("playwright");
+          const URL = "https://uchi-stock.github.io/machiasobi/";
+          (async () => {
+            const b = await chromium.launch();
+            const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+            const problems = [];
+            p.on("pageerror", (e) => problems.push("pageerror: " + e.message));
+            p.on("requestfailed", (r) => problems.push("requestfailed: " + r.url() + " " + (r.failure() && r.failure().errorText)));
+            await p.goto(URL, { waitUntil: "networkidle" });
+            await p.waitForTimeout(2000);
+            const cfg = await (await fetch(URL + "config.js")).text();
+            const hasApi = /apiUrl:\s*"https:/.test(cfg);
+            const prep = await p.isVisible("#s-prep");
+            console.log(`apiUrl設定: ${hasApi} / 準備中表示: ${prep}`);
+            problems.forEach((m) => console.log("::error::" + m));
+            await b.close();
+            if (hasApi && (prep || problems.length)) process.exit(1);
+          })();
+          JS
+          node run.js | tee -a "$GITHUB_STEP_SUMMARY"

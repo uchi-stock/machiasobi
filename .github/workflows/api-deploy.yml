@@ -72,11 +72,15 @@ jobs:
           done
           echo "$state" | jq '{total, roles}' | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$state" | jq -e '.total >= 1' > /dev/null
-          origin=$(curl -fsS -i -X OPTIONS "$url/state" \
+          # プリフライト(OPTIONS)が、2xxで、許可ヘッダーつきで返ること。ブラウザはこれが通らないと本体を送らない
+          headers=$(curl -sS -D - -o /dev/null -X OPTIONS "$url/state" \
             -H "Origin: https://uchi-stock.github.io" \
             -H "Access-Control-Request-Method: GET" \
-            -H "Access-Control-Request-Headers: authorization" | tr -d '\r' | grep -i '^access-control-allow-origin' || true)
-          echo "CORS: ${origin:-なし}" | tee -a "$GITHUB_STEP_SUMMARY"
+            -H "Access-Control-Request-Headers: authorization,content-type" | tr -d '\r')
+          status=$(echo "$headers" | head -1 | awk '{print $2}')
+          origin=$(echo "$headers" | grep -i '^access-control-allow-origin' || true)
+          echo "CORS: HTTP $status / ${origin:-ヘッダーなし}" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$status" in 2*) ;; *) echo "::error::プリフライトが2xxでない"; exit 1;; esac
           test -n "$origin"
       - name: Pagesへ反映する（APIのURLをフロントへ渡す）
         env:

@@ -3,9 +3,20 @@
 const crypto = require("crypto");
 const { createGame, HttpError } = require("./game");
 
+// CORSはLambdaで処理する。全メソッドを受けるルート(ANY)では、プリフライト(OPTIONS)が
+// API Gatewayの自動処理でなくLambdaへ渡り、認証エラーで失敗するため
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://uchi-stock.github.io";
+const CORS = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Staff-Key",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Max-Age": "3600",
+  Vary: "Origin",
+};
+
 const json = (status, body) => ({
   statusCode: status,
-  headers: { "Content-Type": "application/json; charset=utf-8" },
+  headers: { "Content-Type": "application/json; charset=utf-8", ...CORS },
   body: JSON.stringify(body),
 });
 
@@ -40,6 +51,7 @@ function createHandler(game, { staffKey = "" } = {}) {
     try {
       const method = event.requestContext.http.method;
       const path = event.rawPath;
+      if (method === "OPTIONS") return { statusCode: 204, headers: CORS, body: "" };
       // 窓口スタッフ用。STAFF_KEYが未設定のときは、無効にする
       if (method === "POST" && path === "/staff/redeem") {
         if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
