@@ -57,6 +57,24 @@ jobs:
           table=$(aws cloudformation describe-stacks --stack-name "$STACK" \
             --query "Stacks[0].Outputs[?OutputKey=='TableName'].OutputValue" --output text)
           node scripts/seed.js "$RUNNER_TEMP/content.json" "$table" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 疎通を確認する（セッション発行・状態取得・CORS）
+        run: |
+          url=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+          token=$(curl -fsS -X POST "$url/session" | jq -r .token)
+          # 反映直後は、起動が遅れることがあるため、数回再試行する
+          for i in 1 2 3; do
+            if state=$(curl -fsS -H "Authorization: Bearer $token" "$url/state"); then break; fi
+            sleep 5
+          done
+          echo "$state" | jq '{total, roles}' | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$state" | jq -e '.total >= 1' > /dev/null
+          origin=$(curl -fsS -i -X OPTIONS "$url/state" \
+            -H "Origin: https://uchi-stock.github.io" \
+            -H "Access-Control-Request-Method: GET" \
+            -H "Access-Control-Request-Headers: authorization" | tr -d '\r' | grep -i '^access-control-allow-origin' || true)
+          echo "CORS: ${origin:-なし}" | tee -a "$GITHUB_STEP_SUMMARY"
+          test -n "$origin"
       - name: Pagesへ反映する（APIのURLをフロントへ渡す）
         env:
           GH_TOKEN: ${{ github.token }}
