@@ -10,7 +10,7 @@ const sample = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "content.sa
 test("サンプルのコンテンツが、DynamoDBのアイテムに変換できる", () => {
   const items = buildItems(sample);
   assert.equal(items[0].SK, "META");
-  assert.deepEqual(items.slice(1).map((i) => i.SK), ["SPOT#001", "SPOT#002"]);
+  assert.deepEqual(items.slice(1).map((i) => i.SK), ["SPOT#001", "SPOT#002", "SPOT#003"]);
   assert.ok(items.every((i) => i.PK === "COURSE#main"));
 });
 
@@ -18,4 +18,18 @@ test("必須項目が欠けると、同期前に失敗する", () => {
   assert.throws(() => validate({}), /meta.roles/);
   assert.throws(() => validate({ ...sample, spots: [{ name: "x", question: "q", lat: 1, lng: 1, answers: [] }] }), /answers/);
   assert.throws(() => validate({ ...sample, spots: [] }), /spots/);
+});
+
+test("画像・動作の検証: 正しいものは通り、不正なものは拒否する", () => {
+  const spot = (extra) => ({ ...sample, spots: [{ name: "x", question: "q", lat: 1, lng: 1, answers: ["a"], ...extra }] });
+  assert.doesNotThrow(() => validate(spot({ image: "img/a.png", imageAlt: "絵" })));
+  assert.doesNotThrow(() => validate(spot({ image: "https://example.com/a.jpg" })));
+  assert.throws(() => validate(spot({ image: "javascript:alert(1)" })), /image/);
+  assert.throws(() => validate(spot({ image: "http://example.com/a.jpg" })), /image/);
+  assert.throws(() => validate(spot({ imageAlt: "あ".repeat(101) })), /imageAlt/);
+  assert.doesNotThrow(() => validate(spot({ answers: undefined, action: { type: "shake", count: 5 } })));
+  assert.throws(() => validate(spot({ action: { type: "jump" } })), /action.type/);
+  assert.throws(() => validate(spot({ action: { type: "shake", count: 0 } })), /count/);
+  assert.throws(() => validate(spot({ action: { type: "still", seconds: 99 } })), /seconds/);
+  assert.throws(() => validate(spot({ answers: undefined })), /answers/);
 });

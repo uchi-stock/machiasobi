@@ -158,3 +158,49 @@ test("コンテンツ: 保存すると、ゲームに反映される。不正な
   await assert.rejects(() => g.setContent({ ...next, spots: [{ name: "x", question: "q", lat: 1, lng: 1, answers: [] }] }), { status: 400 });
   assert.equal((await g.getState("u")).total, 1);
 });
+
+const actionCourse = {
+  meta: { roles: ["A役"], finalAnswers: ["千の釜"] },
+  spots: [
+    { name: "振る地点", lat: 35, lng: 139, question: "スマホを3回振ろう", image: "img/a.svg", imageAlt: "絵", action: { type: "shake", count: 3, prompt: "振る" } },
+    { name: "静かな地点", lat: 35, lng: 139, question: "5秒じっと", action: { type: "still", seconds: 5 } },
+  ],
+};
+
+test("動作: 経過時間が足りないと進めず、足りれば進む。答えや時間は返さない", async () => {
+  const clock = { t: 1_000_000 };
+  const g = createGame(createMemoryRepo(actionCourse), () => clock.t);
+  await g.setRole("u", "A役");
+  const at = await g.locate("u", { lat: 35, lng: 139, accuracy: 5 });
+  assert.equal(at.image, "img/a.svg");
+  assert.equal(at.imageAlt, "絵");
+  assert.deepEqual(at.action, { type: "shake", count: 3, seconds: null, prompt: "振る" });
+  assert.ok(!JSON.stringify(at).includes("needMs"));
+  assert.deepEqual(await g.action("u", "done"), { correct: false, wait: true }); // startなし
+  await g.action("u", "start");
+  clock.t += 200;
+  assert.equal((await g.action("u", "done")).wait, true); // 早すぎる
+  clock.t += 2000;
+  const ok = await g.action("u", "done");
+  assert.equal(ok.correct, true);
+  assert.equal(ok.index, 1);
+});
+
+test("動作: じっとする秒数が足りないと進めない。動作の無いスポット・不正なphaseは拒否", async () => {
+  const clock = { t: 1_000_000 };
+  const g = createGame(createMemoryRepo(actionCourse), () => clock.t);
+  await g.setRole("u", "A役");
+  await g.locate("u", { lat: 35, lng: 139, accuracy: 5 });
+  await g.action("u", "start"); clock.t += 3000; await g.action("u", "done");
+  await g.locate("u", { lat: 35, lng: 139, accuracy: 5 });
+  await g.action("u", "start");
+  clock.t += 2000;
+  assert.equal((await g.action("u", "done")).wait, true);
+  clock.t += 3000;
+  assert.equal((await g.action("u", "done")).correct, true);
+  await assert.rejects(() => g.action("u", "bad"), { status: 409 }); // 全問終了後は、まだ着いていない扱い
+  const plain = make();
+  await plain.setRole("p", "A役");
+  await plain.locate("p", HERE);
+  await assert.rejects(() => plain.action("p", "start"), { status: 409 });
+});
