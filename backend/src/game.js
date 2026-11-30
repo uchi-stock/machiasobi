@@ -2,6 +2,7 @@
 
 const crypto = require("crypto");
 const { distance, bearing, isCorrect } = require("./geo");
+const { buildItems } = require("./content");
 
 const MAX_ACCURACY_M = 50;
 const CACHE_MS = 60 * 1000;
@@ -141,6 +142,25 @@ function createGame(repo, now = () => Date.now()) {
         await stat(`hint#${String(p.index + 1).padStart(3, "0")}`);
       }
       return { hints: hints.slice(0, p.hintLevel), more: p.hintLevel < hints.length };
+    },
+
+    // 運営用: 現在のコンテンツ（答えを含む）を返す／保存する。保存前に、形式を検証する
+    async getContent() {
+      cache = null;
+      const c = await course();
+      const strip = ({ PK, SK, ...rest }) => rest;
+      return { meta: strip(c.meta), spots: c.spots.map(strip) };
+    },
+    async setContent(content) {
+      let items;
+      try {
+        items = buildItems(content);
+      } catch (e) {
+        throw new HttpError(400, e.message);
+      }
+      await repo.replaceCourse(items);
+      cache = null;
+      return { ok: true, spots: content.spots.length };
     },
 
     // 運営用の集計。スポットごとの到達・正解・ヒント使用と、開始・完走の件数

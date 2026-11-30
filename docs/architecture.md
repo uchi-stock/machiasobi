@@ -26,7 +26,7 @@
 - スポットの座標（動作確認モードを除く）
 - 引換コードの生成
 
-実コンテンツは、GitHub SecretsのCONTENT_JSONに置く。デプロイ時にDynamoDBへ同期する。未設定のときは、`backend/content.sample.json`（動作確認用）を使う。
+実コンテンツは、運営画面（`/staff.html`）から、バックエンドのDynamoDBへ直接保存する。保存前に、形式を検証する。DBにコースが無いときだけ、デプロイ時に、`backend/content.sample.json`（動作確認用）が入る。保存済みの内容は、デプロイで上書きしない。GitHub SecretsのCONTENT_JSONは、設定したときだけ、それで上書きする予備である。
 
 ## データモデル（単一テーブル）
 
@@ -49,6 +49,7 @@
 | `POST /answer` | 回答を判定する。正規化して比較し、正解は複数登録できる |
 | `POST /hint` | ヒントを1段階開く |
 | `POST /final` | 最後の合言葉。正解で、引換コードを発行する |
+| `GET /staff/content`・`POST /staff/content` | 運営用。コンテンツ（スポット・問題・答え）の読み込みと保存。保存前に形式を検証する |
 | `GET /staff/stats` | 運営用。開始・完走・完走率と、スポットごとの到達・正解・ヒントの件数（個人を特定しない） |
 | `POST /staff/redeem` | 窓口用。引換コードの確認と、使用済み処理（スタッフ認証が要る） |
 
@@ -60,8 +61,8 @@
 
 ## コンテンツの更新
 
-1. CONTENT_JSON（Secrets）の中身を直す
-2. Actionsの「Deploy API」を手動実行する
+1. 運営画面（`/staff.html`）の「コンテンツ」で、「いまの内容を読み込む」→ 直す →「保存する」
+2. 保存すると、すぐにゲームへ反映される（キャッシュは、最大1分）
 
 形式は、`backend/content.sample.json`を参照する。
 

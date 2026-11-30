@@ -50,8 +50,9 @@ jobs:
         env:
           CONTENT_JSON: ${{ secrets.CONTENT_JSON }}
         run: |
-          # 答えを含む実コンテンツは、公開リポジトリに置かず、SecretsのCONTENT_JSONから渡す。
-          # 未設定のときは、動作確認用のサンプルを使う
+          # 実コンテンツは、運営画面から保存する（公開リポジトリには置かない）。
+          # CONTENT_JSONを設定したときだけ、それで上書きする。未設定のときは、DBにコースが無い場合に限り、
+          # 動作確認用のサンプルを入れる（保存済みの内容を、消さない）
           if [ -n "$CONTENT_JSON" ]; then
             printf '%s' "$CONTENT_JSON" > "$RUNNER_TEMP/content.json"
             echo "コンテンツ: Secretsの実コンテンツ" >> "$GITHUB_STEP_SUMMARY"
@@ -61,7 +62,9 @@ jobs:
           fi
           table=$(aws cloudformation describe-stacks --stack-name "$STACK" \
             --query "Stacks[0].Outputs[?OutputKey=='TableName'].OutputValue" --output text)
-          node scripts/seed.js "$RUNNER_TEMP/content.json" "$table" | tee -a "$GITHUB_STEP_SUMMARY"
+          flag=""
+          if [ -z "$CONTENT_JSON" ]; then flag="--if-empty"; fi
+          node scripts/seed.js "$RUNNER_TEMP/content.json" "$table" $flag | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 疎通を確認する（セッション発行・状態取得・CORS）
         run: |
           url=$(aws cloudformation describe-stacks --stack-name "$STACK" \

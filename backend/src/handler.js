@@ -81,6 +81,12 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } 
         else throw new HttpError(400, "操作が不正です");
         return json(200, { ok: true });
       }
+      if (path === "/staff/content" && (method === "GET" || method === "POST")) {
+        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
+        if (method === "GET") return json(200, await game.getContent());
+        const body = parseBody(event);
+        return json(200, await game.setContent(body.content));
+      }
       if (method === "GET" && path === "/staff/stats") {
         if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
         return json(200, await game.stats());

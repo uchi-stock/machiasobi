@@ -42,6 +42,15 @@
 </div>
 
 <div class="card">
+  <h1 style="font-size:18px">コンテンツ（問題・答え・座標）</h1>
+  <p class="mute">JSONを貼って「保存する」と、ゲームに反映される。保存前に、形式を検査する。</p>
+  <textarea id="content" rows="8" style="width:100%;padding:10px;border-radius:10px;border:1px solid #3a475e;background:#0d121b;color:var(--fg);font-size:13px;font-family:monospace"></textarea>
+  <button id="cload" class="sub">いまの内容を読み込む</button>
+  <button id="csave">保存する</button>
+  <p id="cmsg" class="mute"></p>
+</div>
+
+<div class="card">
   <label class="mute" for="code">引換コード（8けた）</label>
   <input id="code" autocomplete="off" autocapitalize="characters" maxlength="8">
   <button id="check">確認する</button>
@@ -138,6 +147,16 @@ async function loadTweets() {
   } catch (e) { $("tmsg").textContent = e.message; }
 }
 $("tload").onclick = loadTweets;
+$("cload").onclick = async () => {
+  try { const c = await staffApi("/staff/content", "GET"); $("content").value = JSON.stringify(c, null, 1); $("cmsg").textContent = "スポット" + c.spots.length + "件を読み込みました"; }
+  catch (e) { $("cmsg").textContent = e.message; }
+};
+$("csave").onclick = async () => {
+  let content;
+  try { content = JSON.parse($("content").value); } catch (e) { $("cmsg").textContent = "JSONの形式が正しくありません"; return; }
+  try { const r = await staffApi("/staff/content", "POST", { content }); $("cmsg").textContent = "保存しました（スポット" + r.spots + "件）"; }
+  catch (e) { $("cmsg").textContent = e.message; }
+};
 $("sload").onclick = async () => {
   try {
     const st = await staffApi("/staff/stats", "GET");

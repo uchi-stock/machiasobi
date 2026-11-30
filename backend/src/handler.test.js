@@ -136,3 +136,14 @@ test("運営の認証: LINEのスタッフ名簿で通る。名簿に無けれ�
   const r = await h2({ requestContext: { http: { method: "GET" } }, rawPath: "/staff/stats", headers: { "x-staff-key": "secret-key" } });
   assert.equal(r.statusCode, 200);
 });
+
+test("コンテンツAPI: 認証が要り、読み込みと保存ができる。不正な内容は400", async () => {
+  const h = createHandler(createGame(createMemoryRepo(course)), { staffKey: "secret-key" });
+  const req = (method, key, body) => h({ requestContext: { http: { method } }, rawPath: "/staff/content", headers: key ? { "x-staff-key": key } : {}, body: body ? JSON.stringify(body) : undefined });
+  assert.equal((await req("GET")).statusCode, 401);
+  assert.equal((await req("POST", undefined, { content: {} })).statusCode, 401);
+  const cur = JSON.parse((await req("GET", "secret-key")).body);
+  assert.equal(cur.spots[0].answers[0], "いち");
+  assert.equal((await req("POST", "secret-key", { content: cur })).statusCode, 200);
+  assert.equal((await req("POST", "secret-key", { content: { meta: {}, spots: [] } })).statusCode, 400);
+});

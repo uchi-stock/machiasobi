@@ -143,3 +143,18 @@ test("計測: 集計に失敗しても、ゲームは止まらない", async () 
   const g = createGame(repo);
   assert.equal((await g.setRole("u", "A役")).role, "A役");
 });
+
+test("コンテンツ: 保存すると、ゲームに反映される。不正な内容は、保存されない", async () => {
+  const g = make();
+  const cur = await g.getContent();
+  assert.equal(cur.spots.length, 2);
+  assert.equal(cur.meta.PK, undefined);
+  const next = { meta: { roles: ["X役"], finalAnswers: ["ひみつ"] }, spots: [{ name: "新地点", lat: 35, lng: 139, question: "Q", answers: ["こたえ"] }] };
+  assert.deepEqual(await g.setContent(next), { ok: true, spots: 1 });
+  const s = await g.getState("u");
+  assert.equal(s.total, 1);
+  assert.deepEqual(s.roles, ["X役"]);
+  await assert.rejects(() => g.setContent({ meta: {}, spots: [] }), { status: 400 });
+  await assert.rejects(() => g.setContent({ ...next, spots: [{ name: "x", question: "q", lat: 1, lng: 1, answers: [] }] }), { status: 400 });
+  assert.equal((await g.getState("u")).total, 1);
+});
