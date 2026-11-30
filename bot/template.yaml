@@ -7,7 +7,35 @@ Parameters:
   LineChannelAccessToken:
     Type: String
     NoEcho: true
+  # つぶやきの不適切表現の判定に使う。空のときは、LLMの判定が使えず、すべて運営の確認に回る（安全側）
+  GeminiApiKey:
+    Type: String
+    NoEcho: true
+    Default: ""
 Resources:
+  # つぶやき用のテーブル。expiresAtのTTLで、状態は10分、つぶやきは30日で消える
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: PK, AttributeType: S }
+        - { AttributeName: SK, AttributeType: S }
+        - { AttributeName: GSI1PK, AttributeType: S }
+        - { AttributeName: GSI1SK, AttributeType: S }
+      KeySchema:
+        - { AttributeName: PK, KeyType: HASH }
+        - { AttributeName: SK, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - { AttributeName: GSI1PK, KeyType: HASH }
+            - { AttributeName: GSI1SK, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
   Role:
     Type: AWS::IAM::Role
     Properties:
@@ -19,6 +47,16 @@ Resources:
             Action: sts:AssumeRole
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: tweets-table
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query]
+                Resource:
+                  - !GetAtt Table.Arn
+                  - !Sub "${Table.Arn}/index/GSI1"
   Function:
     Type: AWS::Lambda::Function
     Properties:
@@ -31,6 +69,8 @@ Resources:
         Variables:
           LINE_CHANNEL_SECRET: !Ref LineChannelSecret
           LINE_CHANNEL_ACCESS_TOKEN: !Ref LineChannelAccessToken
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          TABLE_NAME: !Ref Table
       # 実コードは、デプロイworkflowがbot/index.jsを後からアップロードして置き換える
       Code:
         ZipFile: "exports.handler = async () => ({ statusCode: 200, body: 'ok' });"

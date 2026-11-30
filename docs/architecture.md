@@ -16,7 +16,7 @@
 | `site/` | 画面。表示と入力だけを担う | GitHub Pages |
 | `backend/` | 位置判定・回答判定・進捗の保存 | API Gateway + Lambda |
 | DynamoDB | コンテンツと進捗 | 単一テーブル |
-| `bot/` | LINE botのWebhook | Lambda（Function URL） |
+| `bot/` | LINE botのWebhook。つぶやきの受付・フィルター | Lambda（Function URL）+ DynamoDB（つぶやき用テーブル） |
 
 ## 秘匿の方針
 
@@ -69,3 +69,15 @@
 - 店主向けの画面と、窓口以外の管理画面（管理画面のIssue）。窓口用の画面は、`site/staff.html`
 - 参加者同士の共有（WebSocket。標準の構成で追加する）
 - LINEのbotは、CloudFormationで作成している。標準のOSLSへ統一するかは、別途判断する
+
+## つぶやきの受付（bot）
+
+流れは、「つぶやく」→ 説明と同意 → 次の1通を受け取る、である。方針は、[`privacy.md`](privacy.md)を参照する。
+
+- 状態（受け付け待ち）は、DynamoDBに10分だけ持つ
+- LINEのユーザーIDは、ソルト付きのハッシュにして、保存する。元のIDは、保存しない
+- 判定は、ルール→LLM（`bot/moderation.js`）。通過は`approved`、迷うものは`review`、却下は`rejected`
+- 却下した原文は、保存しない。理由のコードだけを残す
+- 1日3通まで。「削除」で、自分のつぶやきを取り下げられる
+- つぶやきは30日で、TTLにより消える
+- Secretsの`GEMINI_API_KEY`が未設定のときは、LLMの判定が使えず、すべて`review`になる（安全側）
