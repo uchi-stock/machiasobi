@@ -3,6 +3,7 @@
 // つぶやきの不適切表現フィルター。安全側に倒す: 迷うものは「review」（掲示せず、運営の確認へ）にする。
 //   1段目: ルール（個人情報の形・URL・禁止語・指示の上書き）。該当したら、LLMを呼ばずに却下する
 //   2段目: LLM（誹謗中傷・差別・性的表現・暴力・個人や店の特定・宣伝など）。失敗・不明は、review
+const { parseLlmJson } = require("./llm-json");
 const MAX_LENGTH = 140;
 
 const normalize = (t) => String(t).normalize("NFKC").toLowerCase();
@@ -56,8 +57,8 @@ async function judgeWithLlm(text, { fetch: fetchFn = fetch, apiKey, model = "gem
     if (!res.ok) return { verdict: "unsure", category: "llm_http_error" };
     const data = await res.json();
     const raw = data && data.candidates && data.candidates[0] && data.candidates[0].content.parts[0].text;
-    const out = JSON.parse(raw);
-    if (!VERDICTS.has(out.verdict)) return { verdict: "unsure", category: "llm_bad_output" };
+    const out = parseLlmJson(raw);
+    if (!out || !VERDICTS.has(out.verdict)) return { verdict: "unsure", category: "llm_bad_output" };
     return { verdict: out.verdict, category: String(out.category || "").slice(0, 40) };
   } catch (e) {
     return { verdict: "unsure", category: "llm_error" };

@@ -51,3 +51,8 @@ test("定期実行: 要約の失敗・再フィルターで却下なら、下書
   assert.equal(store.memories.length, 0);
   assert.ok(store.tweets.every((t) => t.status === "approved"));
 });
+
+test("要約: 前後に文章が付いても、生の改行を含んでも、読み取れる", async () => {
+  const raw = (text) => async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }) });
+  assert.equal(await summarize(T, { apiKey: "k", fetch: raw('どうぞ\n{"memory":"朝のパンの町。\n桜の町。"}') }), "朝のパンの町。\n桜の町。");
+});
