@@ -1,0 +1,54 @@
+"use strict";
+const crypto = require("crypto");
+
+const APP_URL = process.env.APP_URL || "https://uchi-stock.github.io/machiasobi/";
+
+function verify(body, signature) {
+  const expected = crypto
+    .createHmac("sha256", process.env.LINE_CHANNEL_SECRET || "")
+    .update(body)
+    .digest("base64");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signature || "");
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function answer(event) {
+  if (event.type === "follow") {
+    return `友だち追加ありがとう。仙川の「千の釜」が弱まり、街の記憶が薄れている。記憶の聴き手として力を貸してほしい。\n\n「スタート」と送ると入口を案内する。\n${APP_URL}`;
+  }
+  if (event.type !== "message" || !event.message || event.message.type !== "text") return null;
+  const text = event.message.text.normalize("NFKC").replace(/\s+/g, "");
+  if (/スタート|始め|はじめ/.test(text)) return `気配をたどる旅へ。ここから始めよう。\n${APP_URL}`;
+  if (/ヒント/.test(text)) return "立ち止まって、周りの看板や景色をよく見てみよう。アプリの「ヒントを見る」も使える。";
+  if (text.includes("千の釜")) return "その合言葉は、アプリの最後の画面で唱えてほしい。\n" + APP_URL;
+  return "「スタート」で入口を案内する。「ヒント」で手がかりを出す。";
+}
+
+async function reply(token, text) {
+  const res = await fetch("https://api.line.me/v2/bot/message/reply", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}`,
+    },
+    body: JSON.stringify({ replyToken: token, messages: [{ type: "text", text }] }),
+  });
+  if (!res.ok) console.error("reply failed", res.status);
+}
+
+exports.handler = async (e) => {
+  const body = e.isBase64Encoded ? Buffer.from(e.body || "", "base64").toString() : e.body || "";
+  const sig = (e.headers || {})["x-line-signature"];
+  if (!verify(body, sig)) return { statusCode: 401, body: "invalid signature" };
+  const events = JSON.parse(body).events || [];
+  await Promise.allSettled(
+    events.map((ev) => {
+      const text = answer(ev);
+      return text && ev.replyToken ? reply(ev.replyToken, text) : null;
+    }),
+  );
+  return { statusCode: 200, body: "ok" };
+};
+exports.answer = answer;
+exports.verify = verify;
