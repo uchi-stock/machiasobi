@@ -13,16 +13,34 @@ function verify(body, signature) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-function answer(event) {
+function answer(event, name = null) {
+  const call = name ? `${name}さん` : "あなた";
   if (event.type === "follow") {
-    return `友だち追加ありがとう。仙川の「千の釜」が弱まり、街の記憶が薄れている。記憶の聴き手として力を貸してほしい。\n\n「スタート」と送ると入口を案内する。\n${APP_URL}`;
+    return `${call}、友だち追加ありがとう。仙川の「千の釜」が弱まり、街の記憶が薄れている。記憶の聴き手として力を貸してほしい。\n\n「スタート」と送ると入口を案内する。\n${APP_URL}`;
   }
   if (event.type !== "message" || !event.message || event.message.type !== "text") return null;
   const text = event.message.text.normalize("NFKC").replace(/\s+/g, "");
-  if (/スタート|始め|はじめ/.test(text)) return `気配をたどる旅へ。ここから始めよう。\n${APP_URL}`;
+  if (/スタート|始め|はじめ/.test(text)) return `${call}、気配をたどる旅へ。ここから始めよう。\n${APP_URL}`;
   if (/ヒント/.test(text)) return "立ち止まって、周りの看板や景色をよく見てみよう。アプリの「ヒントを見る」も使える。";
   if (text.includes("千の釜")) return "その合言葉は、アプリの最後の画面で唱えてほしい。\n" + APP_URL;
   return "「スタート」で入口を案内する。「ヒント」で手がかりを出す。";
+}
+
+// 表示名を取得する。友だちでない・ブロック済み・グループ等で失敗したらnull（「あなた」と呼ぶ）にする。
+// 個人情報のため、保存もログ出力もしない
+async function displayName(event) {
+  const userId = event.source && event.source.userId;
+  if (!userId || event.source.type !== "user") return null;
+  try {
+    const res = await fetch(`https://api.line.me/v2/bot/profile/${encodeURIComponent(userId)}`, {
+      headers: { Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}` },
+    });
+    if (!res.ok) return null;
+    const p = await res.json();
+    return (p.displayName || "").slice(0, 30) || null;
+  } catch (e) {
+    return null;
+  }
 }
 
 async function reply(token, text) {
@@ -43,8 +61,8 @@ exports.handler = async (e) => {
   if (!verify(body, sig)) return { statusCode: 401, body: "invalid signature" };
   const events = JSON.parse(body).events || [];
   await Promise.allSettled(
-    events.map((ev) => {
-      const text = answer(ev);
+    events.map(async (ev) => {
+      const text = answer(ev, await displayName(ev));
       return text && ev.replyToken ? reply(ev.replyToken, text) : null;
     }),
   );
