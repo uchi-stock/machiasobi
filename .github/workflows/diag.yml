@@ -1,0 +1,33 @@
+name: Diag (temporary)
+on:
+  push:
+    paths: [".github/workflows/diag.yml"]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 実ブラウザで公開URLを開く
+        run: |
+          mkdir -p "$RUNNER_TEMP/d" && cd "$RUNNER_TEMP/d"
+          npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          cat > run.js <<'JS'
+          const { chromium } = require("playwright");
+          const note = (m) => console.log("::notice::" + String(m).replace(/\n/g, " ").slice(0, 400));
+          (async () => {
+            const b = await chromium.launch();
+            const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, geolocation: { latitude: 35.66, longitude: 139.58 }, permissions: ["geolocation"] });
+            const p = await ctx.newPage();
+            p.on("console", (m) => note("console." + m.type() + ": " + m.text()));
+            p.on("pageerror", (e) => note("pageerror: " + e.message));
+            p.on("requestfailed", (r) => note("requestfailed: " + r.method() + " " + r.url() + " " + (r.failure() && r.failure().errorText)));
+            p.on("response", async (r) => { if (r.url().includes("amazonaws") || r.url().includes("config.js")) note("response: " + r.request().method() + " " + r.url() + " " + r.status()); });
+            await p.goto("https://uchi-stock.github.io/machiasobi/", { waitUntil: "networkidle" });
+            await p.waitForTimeout(3000);
+            note("prep-msg: " + (await p.textContent("#prep-msg")));
+            note("visible: " + JSON.stringify(await p.evaluate(() => [...document.querySelectorAll("section")].filter((s) => !s.hidden).map((s) => s.id))));
+            await b.close();
+          })();
+          JS
+          node run.js
