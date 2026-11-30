@@ -1,13 +1,14 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { createTweetFlow, DAILY_LIMIT, REPLY } = require("./tweets");
+const { createTweetFlow, DAILY_LIMIT, MIN_INTERVAL_MS, REPLY } = require("./tweets");
 const { createMemoryStore, hashUser } = require("./store");
 
 const make = (decision = "pass", reasons = []) => {
   const store = createMemoryStore();
-  const flow = createTweetFlow({ store, moderate: async () => ({ decision, reasons }), now: () => Date.parse("2026-12-01T00:00:00Z") });
-  return { store, flow };
+  const clock = { t: Date.parse("2026-12-01T00:00:00Z") };
+  const flow = createTweetFlow({ store, moderate: async () => ({ decision, reasons }), now: () => clock.t });
+  return { store, flow, clock };
 };
 
 test("つぶやきと関係ないメッセージは、nullを返す", async () => {
@@ -44,10 +45,11 @@ test("「やめる」で取り消せる", async () => {
 });
 
 test("1日の上限を超えると、受け付けない", async () => {
-  const { flow } = make();
+  const { flow, clock } = make();
   for (let i = 0; i < DAILY_LIMIT; i++) {
     await flow.handle("u", "つぶやく");
     await flow.handle("u", `話${i}`);
+    clock.t += MIN_INTERVAL_MS + 1;
   }
   assert.equal(await flow.handle("u", "つぶやく"), REPLY.limit);
 });
@@ -65,4 +67,32 @@ test("ユーザーIDは、ソルト付きのハッシュにして、元のIDを�
   assert.equal(h.length, 32);
   assert.ok(!h.includes("abc123"));
   assert.notEqual(h, hashUser("Uabc123", "other"));
+});
+
+test("連投: 30秒以内の2通目は受け付けず、間隔をあければ受け付ける", async () => {
+  const { flow, store, clock } = make();
+  await flow.handle("u", "つぶやく"); await flow.handle("u", "ひとつめ");
+  clock.t += 5000;
+  await flow.handle("u", "つぶやく");
+  assert.equal(await flow.handle("u", "ふたつめ"), REPLY.tooFast);
+  assert.equal(store.tweets.length, 1);
+  clock.t += MIN_INTERVAL_MS;
+  await flow.handle("u", "つぶやく");
+  assert.equal(await flow.handle("u", "ふたつめ"), REPLY.accepted);
+});
+
+test("重複: 同じ内容（空白・全半角の違いを含む）は受け付けない", async () => {
+  const { flow, store, clock } = make();
+  await flow.handle("u", "つぶやく"); await flow.handle("u", "朝の パン");
+  clock.t += MIN_INTERVAL_MS + 1;
+  await flow.handle("u", "つぶやく");
+  assert.equal(await flow.handle("u", "朝のパン"), REPLY.duplicate);
+  assert.equal(store.tweets.length, 1);
+});
+
+test("LLMの1日の上限: 上限を超えると、LLMを使わない扱いになる", async () => {
+  const store = createMemoryStore();
+  assert.equal(await store.takeLlmBudget("d", 2), true);
+  assert.equal(await store.takeLlmBudget("d", 2), true);
+  assert.equal(await store.takeLlmBudget("d", 2), false);
 });
