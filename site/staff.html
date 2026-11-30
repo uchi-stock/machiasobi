@@ -53,6 +53,13 @@
 </div>
 
 <div class="card">
+  <h1 style="font-size:18px">店先のQR（店主の一言）</h1>
+  <p class="mute">店先に貼るQR。読むと、その店の店主の一言が出て、来店が数えられる。</p>
+  <button id="qload" class="sub">QRを表示する</button>
+  <div id="qrs"></div>
+</div>
+
+<div class="card">
   <label class="mute" for="code">引換コード（8けた）</label>
   <input id="code" autocomplete="off" autocapitalize="characters" maxlength="8">
   <button id="check">確認する</button>
@@ -149,6 +156,27 @@ async function loadTweets() {
   } catch (e) { $("tmsg").textContent = e.message; }
 }
 $("tload").onclick = loadTweets;
+// 店のQR。ライブラリは、バージョンを固定して読み込む
+function loadScript(src) { return new Promise((ok, ng) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); }); }
+$("qload").onclick = async () => {
+  const box = $("qrs"); box.textContent = "読み込み中…";
+  try {
+    const c = await staffApi("/staff/content", "GET");
+    const shops = (c.meta.shops || []);
+    if (!shops.length) { box.textContent = "協力店が、コンテンツに登録されていません（meta.shops）"; return; }
+    if (!window.qrcode) await loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js");
+    box.textContent = "";
+    shops.forEach((sh) => {
+      const url = location.origin + location.pathname.replace(/staff\.html$/, "") + "?shop=" + sh.id;
+      const q = qrcode(0, "M"); q.addData(url); q.make();
+      const d = document.createElement("div"); d.className = "tw";
+      const t = document.createElement("p"); t.style.color = "var(--fg)"; t.textContent = sh.name; d.appendChild(t);
+      const img = document.createElement("img"); img.src = q.createDataURL(6, 8); img.alt = sh.name + "のQR"; img.style.cssText = "background:#fff;border-radius:8px;width:200px;height:200px"; d.appendChild(img);
+      const u = document.createElement("p"); u.className = "mute"; u.textContent = url; d.appendChild(u);
+      box.appendChild(d);
+    });
+  } catch (e) { box.textContent = e.message || "QRを作れませんでした"; }
+};
 // テスト用: スタッフだけが、各スポットの問題・答え・ヒントを一覧で見られる（答えは、公開の画面・リポジトリには出ない）
 $("canswers").onclick = async () => {
   try {
@@ -183,7 +211,8 @@ $("sload").onclick = async () => {
     const box = $("stats"); box.textContent = "";
     const line = (t) => { const p = document.createElement("p"); p.textContent = t; box.appendChild(p); };
     line("開始 " + st.started + "人 ／ 完走 " + st.done + "人 ／ 完走率 " + (st.completionRate == null ? "—" : st.completionRate + "%"));
-    st.spots.forEach((sp, i) => line((i + 1) + ". " + sp.name + "：到達 " + sp.reached + " ／ 正解 " + sp.solved + " ／ ヒント " + sp.hints));
+    st.spots.forEach((sp, i) => line((i + 1) + ". " + sp.name + "：到達 " + sp.reached + " ／ 正解 " + sp.solved + " ／ ヒント " + sp.hints + " ／ 救済 " + (sp.rescued || 0)));
+    (st.shops || []).forEach((sh) => line("店 " + sh.name + "：来店（QR） " + sh.visits));
   } catch (e) { $("stats").textContent = e.message; }
 };
 $("check").onclick = async () => { try { render(await call(false)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; $("redeem").hidden = true; } };

@@ -204,3 +204,35 @@ test("動作: じっとする秒数が足りないと進めない。動作の無
   await plain.locate("p", HERE);
   await assert.rejects(() => plain.action("p", "start"), { status: 409 });
 });
+
+test("ソロの救済: ヒントを使い切ると、ほかの役の手がかりが出る。使い切るまでは出ない", async () => {
+  const roleHints = { A役: "Aの手がかり", B役: "Bの手がかり", C役: "Cの手がかり" };
+  const c2 = { meta: { roles: ["A役", "B役", "C役"], finalAnswers: ["x"] }, spots: [
+    { name: "s1", lat: 35, lng: 139, question: "q", answers: ["a"], hints: ["h1", "h2"], roleHints },
+    { name: "s2", lat: 35, lng: 139, question: "q", answers: ["a"], roleHints },
+  ] };
+  const g = createGame(createMemoryRepo(c2));
+  await g.setRole("u", "A役");
+  await g.locate("u", { lat: 35, lng: 139, accuracy: 5 });
+  const r1 = await g.hint("u");
+  assert.equal(r1.more, true);
+  assert.deepEqual(r1.others, []); // まだ、使い切っていない
+  const r2 = await g.hint("u");
+  assert.equal(r2.more, false);
+  assert.deepEqual(r2.others.map((o) => o.role), ["B役", "C役"]); // 自分の役は、含めない
+  await g.answer("u", "a");
+  await g.locate("u", { lat: 35, lng: 139, accuracy: 5 });
+  const r3 = await g.hint("u"); // ヒントが無いスポットは、すぐに救済が出る
+  assert.equal(r3.hints.length, 0);
+  assert.equal(r3.others.length, 2);
+  assert.equal((await g.stats()).spots[0].rescued, 1);
+});
+
+test("店主の一言: 店のidで返し、来店を数える。無い店は404", async () => {
+  const c3 = { ...course, meta: { ...course.meta, shops: [{ id: "pan", name: "パン屋", line: "いらっしゃい。朝は焼きたてだよ。" }] } };
+  const g = createGame(createMemoryRepo(c3));
+  assert.deepEqual(await g.shop("pan"), { name: "パン屋", line: "いらっしゃい。朝は焼きたてだよ。" });
+  await g.shop("pan");
+  await assert.rejects(() => g.shop("none"), { status: 404 });
+  assert.deepEqual((await g.stats()).shops, [{ id: "pan", name: "パン屋", visits: 2 }]);
+});

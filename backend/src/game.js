@@ -167,13 +167,18 @@ function createGame(repo, now = () => Date.now()) {
       const p = await load(userId);
       requireRole(p);
       if (!p.unlocked) throw new HttpError(409, "まだ、その場所に着いていません");
-      const hints = c.spots[p.index].hints || [];
+      const spot = c.spots[p.index];
+      const hints = spot.hints || [];
       if (p.hintLevel < hints.length) {
         p.hintLevel += 1;
         await repo.putProgress(userId, p);
         await stat(`hint#${String(p.index + 1).padStart(3, "0")}`);
       }
-      return { hints: hints.slice(0, p.hintLevel), more: p.hintLevel < hints.length };
+      const more = p.hintLevel < hints.length;
+      // ヒントを使い切ったら、ほかの役の手がかりも見せる（仲間がいなくても、一人で進めるための救済）
+      const others = more ? [] : Object.entries(spot.roleHints || {}).filter(([role, text]) => role !== p.role && text).map(([role, text]) => ({ role, text }));
+      if (!more && others.length) await stat(`rescue#${String(p.index + 1).padStart(3, "0")}`);
+      return { hints: hints.slice(0, p.hintLevel), more, others };
     },
 
     // 運営用: 現在のコンテンツ（答えを含む）を返す／保存する。保存前に、形式を検証する
@@ -195,6 +200,15 @@ function createGame(repo, now = () => Date.now()) {
       return { ok: true, spots: content.spots.length };
     },
 
+    // 店先のQRから開く、店主の一言（認証なし）。見に来た回数を、店ごとに数える
+    async shop(shopId) {
+      const c = await course();
+      const sh = (c.meta.shops || []).find((x) => x.id === shopId);
+      if (!sh) throw new HttpError(404, "お店が見つかりません");
+      await stat(`shop#${sh.id}`);
+      return { name: sh.name, line: sh.line };
+    },
+
     // 運営用の集計。スポットごとの到達・正解・ヒント使用と、開始・完走の件数
     async stats() {
       const c = await course();
@@ -202,11 +216,12 @@ function createGame(repo, now = () => Date.now()) {
       const n = (k) => raw[k] || 0;
       const spots = c.spots.map((sp, i) => {
         const id = String(i + 1).padStart(3, "0");
-        return { name: sp.name, reached: n(`reached#${id}`), solved: n(`solved#${id}`), hints: n(`hint#${id}`) };
+        return { name: sp.name, reached: n(`reached#${id}`), solved: n(`solved#${id}`), hints: n(`hint#${id}`), rescued: n(`rescue#${id}`) };
       });
       const started = n("started");
       const done = n("done");
-      return { started, done, completionRate: started ? Math.round((done / started) * 100) : null, spots };
+      const shops = (c.meta.shops || []).map((sh) => ({ id: sh.id, name: sh.name, visits: n(`shop#${sh.id}`) }));
+      return { started, done, completionRate: started ? Math.round((done / started) * 100) : null, spots, shops };
     },
 
     // 窓口スタッフ用。confirmが真のときだけ、使用済みにする（二重引換を防ぐ）
