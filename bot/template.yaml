@@ -53,7 +53,7 @@ Resources:
             Version: "2012-10-17"
             Statement:
               - Effect: Allow
-                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query]
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query, dynamodb:UpdateItem]
                 Resource:
                   - !GetAtt Table.Arn
                   - !Sub "${Table.Arn}/index/GSI1"
@@ -74,6 +74,37 @@ Resources:
       # 実コードは、デプロイworkflowがbot/index.jsを後からアップロードして置き換える
       Code:
         ZipFile: "exports.handler = async () => ({ statusCode: 200, body: 'ok' });"
+  # 1日1回、承認済みのつぶやきを要約して、記憶の下書きを作る
+  SummarizeFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: machiasobi-summarize
+      Runtime: nodejs22.x
+      Handler: summarize.handler
+      Role: !GetAtt Role.Arn
+      Timeout: 60
+      Environment:
+        Variables:
+          LINE_CHANNEL_SECRET: !Ref LineChannelSecret
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          TABLE_NAME: !Ref Table
+      Code:
+        ZipFile: "exports.handler = async () => ({ created: false });"
+  SummarizeSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: cron(0 18 * * ? *)
+      State: ENABLED
+      Targets:
+        - Arn: !GetAtt SummarizeFunction.Arn
+          Id: summarize
+  SummarizeInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SummarizeFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt SummarizeSchedule.Arn
   Url:
     Type: AWS::Lambda::Url
     Properties:

@@ -10,7 +10,7 @@ const hashUser = (userId, salt) => crypto.createHmac("sha256", salt).update(user
 //   USER#<ハッシュ> / TWEET#<時刻>-<乱数> … つぶやき（TTL 30日）。GSI1PK=STATUS#<状態>で、運営が一覧できる
 function createDynamoStore({ tableName, salt, client, now = () => Date.now() }) {
   const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
-  const { DynamoDBDocumentClient, PutCommand, GetCommand, DeleteCommand, QueryCommand } = require("@aws-sdk/lib-dynamodb");
+  const { DynamoDBDocumentClient, PutCommand, GetCommand, DeleteCommand, QueryCommand, UpdateCommand } = require("@aws-sdk/lib-dynamodb");
   const doc = client || DynamoDBDocumentClient.from(new DynamoDBClient({}));
   const key = (uid) => `USER#${hashUser(uid, salt)}`;
   const ttl = (sec) => Math.floor(now() / 1000) + sec;
@@ -46,6 +46,39 @@ function createDynamoStore({ tableName, salt, client, now = () => Date.now() }) 
         }),
       );
     },
+    // 運営・要約用。承認済みなどの、状態ごとの一覧（原文を含む。判定の理由は、含めない）
+    async listByStatus(status, limit = 20) {
+      const r = await doc.send(
+        new QueryCommand({
+          TableName: tableName,
+          IndexName: "GSI1",
+          KeyConditionExpression: "GSI1PK = :s",
+          ExpressionAttributeValues: { ":s": `STATUS#${status}` },
+          Limit: limit,
+        }),
+      );
+      return (r.Items || []).map((i) => ({ pk: i.PK, sk: i.SK, text: i.text }));
+    },
+    async markSummarized(pk, sk) {
+      await doc.send(
+        new UpdateCommand({
+          TableName: tableName,
+          Key: { PK: pk, SK: sk },
+          UpdateExpression: "SET #st = :s, GSI1PK = :g",
+          ExpressionAttributeNames: { "#st": "status" },
+          ExpressionAttributeValues: { ":s": "summarized", ":g": "STATUS#summarized" },
+        }),
+      );
+    },
+    // 記憶（要約）の下書き。公開は、運営が承認してから
+    async putMemory(m) {
+      await doc.send(
+        new PutCommand({
+          TableName: tableName,
+          Item: { PK: "MEMORY#main", SK: `M#${m.createdAt}`, ...m, GSI1PK: `STATUS#memory-${m.status}`, GSI1SK: m.createdAt },
+        }),
+      );
+    },
     async deleteUserTweets(uid) {
       const r = await doc.send(
         new QueryCommand({
@@ -70,7 +103,11 @@ function createMemoryStore() {
     async setState(uid, s) { states.set(uid, s); },
     async clearState(uid) { states.delete(uid); },
     async countToday(uid, day) { return tweets.filter((t) => t.uid === uid && t.day === day).length; },
-    async putTweet(uid, t) { tweets.push({ uid, ...t }); },
+    async putTweet(uid, t) { tweets.push({ uid, id: tweets.length + 1 + Math.random(), ...t }); },
+    memories: [],
+    async listByStatus(status) { return tweets.filter((t) => t.status === status).map((t) => ({ pk: `USER#${t.uid}`, sk: `TWEET#${t.id}`, text: t.text })); },
+    async markSummarized(pk, sk) { const t = tweets.find((x) => `USER#${x.uid}` === pk && `TWEET#${x.id}` === sk); if (t) t.status = "summarized"; },
+    async putMemory(m) { this.memories.push(m); },
     async deleteUserTweets(uid) {
       const mine = tweets.filter((t) => t.uid === uid).length;
       for (let i = tweets.length - 1; i >= 0; i--) if (tweets[i].uid === uid) tweets.splice(i, 1);
