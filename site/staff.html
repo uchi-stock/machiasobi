@@ -18,6 +18,10 @@
   #result { font-size:20px; font-weight:700; min-height:1.6em; }
   .ok { color:var(--acc); } .ng { color:var(--warn); }
   .tw { border-top:1px solid #2a3548; padding:10px 0; } .tw p { margin:4px 0; word-break:break-word; }
+  label.f { display:block; color:var(--mute); font-size:13px; margin-top:10px; }
+  textarea.f, input.f, select.f { width:100%; padding:10px; border-radius:10px; border:1px solid #3a475e; background:#0d121b; color:var(--fg); font-size:16px; margin-top:4px; font-family:inherit; }
+  .sp { display:flex; align-items:center; gap:6px; border-top:1px solid #2a3548; padding:8px 0; } .sp span { flex:1; word-break:break-word; }
+  .sp button { width:auto; margin:0; padding:8px 10px; font-size:14px; }
   .row { display:flex; gap:8px; } .row button { margin-top:4px; padding:10px; font-size:15px; }
   [hidden] { display:none !important; }
 </style>
@@ -41,8 +45,54 @@
   <div id="stats" class="mute"></div>
 </div>
 
-<div class="card">
-  <h1 style="font-size:18px">コンテンツ（問題・答え・座標）</h1>
+<div class="card" id="editor">
+  <h1 style="font-size:18px">問題の登録（1問ずつ）</h1>
+  <p class="mute">問題を1問ずつ、入力欄で登録する。保存すると、すぐにゲームへ反映される。</p>
+  <button id="eload" class="sub">問題の一覧を読み込む</button>
+  <div id="elist"></div>
+  <button id="enew" hidden>＋ 問題を追加する</button>
+  <div id="eform" hidden>
+    <h1 id="etitle" style="font-size:16px;margin-top:14px"></h1>
+    <label class="f" for="f-name">スポットの名前</label><input class="f" id="f-name">
+    <label class="f" for="f-lat">緯度</label><input class="f" id="f-lat" inputmode="decimal" placeholder="35.66">
+    <label class="f" for="f-lng">経度</label><input class="f" id="f-lng" inputmode="decimal" placeholder="139.58">
+    <button id="f-here" class="sub">いまの位置を入れる</button>
+    <label class="f" for="f-radius">着いたと見なす半径（メートル。空なら、全体の設定）</label><input class="f" id="f-radius" inputmode="numeric">
+    <label class="f" for="f-intro">着いたときの導入（任意）</label><textarea class="f" id="f-intro" rows="2"></textarea>
+    <label class="f" for="f-question">問題</label><textarea class="f" id="f-question" rows="2"></textarea>
+    <label class="f" for="f-answers">答え（1行に1つ。ひらがな・カタカナ・全角・半角の違いは、自動で吸収する）</label><textarea class="f" id="f-answers" rows="3"></textarea>
+    <label class="f" for="f-hints">ヒント（1行に1つ。上から順に出る）</label><textarea class="f" id="f-hints" rows="3"></textarea>
+    <label class="f" for="f-image">画像（任意。img/配下の名前か、httpsのURL）</label><input class="f" id="f-image" placeholder="img/station.jpg">
+    <label class="f" for="f-imagealt">画像の説明（目が不自由な方向け）</label><input class="f" id="f-imagealt">
+    <label class="f" for="f-action">動作で進める（任意）</label>
+    <select class="f" id="f-action"><option value="">なし（答えを入力する）</option><option value="shake">スマホを振る</option><option value="still">じっとする</option></select>
+    <label class="f" for="f-actionn" id="f-actionl">回数・秒数</label><input class="f" id="f-actionn" inputmode="numeric">
+    <label class="f" for="f-actionp" id="f-actionpl">動作の案内（任意）</label><input class="f" id="f-actionp" placeholder="スマホを、3回、振って。">
+    <div id="f-roles"></div>
+    <button id="f-save">保存する</button>
+    <button id="f-cancel" class="sub">やめる</button>
+  </div>
+  <p id="emsg" class="mute"></p>
+</div>
+
+<div class="card" id="metaCard">
+  <h1 style="font-size:18px">全体の設定</h1>
+  <button id="mload" class="sub">設定を読み込む</button>
+  <div id="mform" hidden>
+    <label class="f" for="m-roles">役（1行に1つ）</label><textarea class="f" id="m-roles" rows="3"></textarea>
+    <label class="f" for="m-final">最後の合言葉（1行に1つ）</label><textarea class="f" id="m-final" rows="2"></textarea>
+    <label class="f" for="m-radius">標準の半径（メートル）</label><input class="f" id="m-radius" inputmode="numeric">
+    <label class="f"><input type="checkbox" id="m-test" style="width:auto;margin-right:8px">テストモード（「テスト用」ボタンで、現地に行かず進める。公開の前に、切る）</label>
+    <label class="f" for="m-shops">協力店（1行に1店。「id | 名前 | 一言」。idは、英小文字・数字・ハイフン）</label><textarea class="f" id="m-shops" rows="3" placeholder="pan | パン屋 | いらっしゃい。朝は焼きたてだよ。"></textarea>
+    <button id="m-save">設定を保存する</button>
+  </div>
+  <p id="mmsg" class="mute"></p>
+</div>
+
+<details class="card">
+<summary class="mute">上級: JSONで、まとめて編集する</summary>
+<div>
+  <h1 style="font-size:18px">コンテンツ（JSON）</h1>
   <p class="mute">JSONを貼って「保存する」と、ゲームに反映される。保存前に、形式を検査する。</p>
   <textarea id="content" rows="8" style="width:100%;padding:10px;border-radius:10px;border:1px solid #3a475e;background:#0d121b;color:var(--fg);font-size:13px;font-family:monospace"></textarea>
   <button id="canswers" class="sub">答え一覧を見る（テスト用）</button>
@@ -51,6 +101,7 @@
   <button id="csave">保存する</button>
   <p id="cmsg" class="mute"></p>
 </div>
+</details>
 
 <div class="card">
   <h1 style="font-size:18px">店先のQR（店主の一言）</h1>
@@ -155,6 +206,94 @@ async function loadTweets() {
     });
   } catch (e) { $("tmsg").textContent = e.message; }
 }
+
+// ---- 問題の登録（フォーム）----
+const E = { meta: null, spots: [], index: null };
+const lines = (v) => v.split("\n").map((x) => x.trim()).filter(Boolean);
+async function loadEditor() {
+  const c = await staffApi("/staff/content", "GET");
+  E.meta = c.meta; E.spots = c.spots; renderList(); $("enew").hidden = false;
+  return c;
+}
+function renderList() {
+  const box = $("elist"); box.textContent = "";
+  E.spots.forEach((sp, i) => {
+    const row = document.createElement("div"); row.className = "sp";
+    const t = document.createElement("span"); t.textContent = (i + 1) + ". " + sp.name; row.appendChild(t);
+    [["編集", () => openForm(i)], ["↑", () => act("/staff/spot/move", { index: i, direction: "up" })], ["↓", () => act("/staff/spot/move", { index: i, direction: "down" })],
+     ["削除", () => { if (confirm("「" + sp.name + "」を削除しますか？")) act("/staff/spot/delete", { index: i }); }]].forEach(([label, fn]) => {
+      const b = document.createElement("button"); b.className = "sub"; b.textContent = label; b.onclick = fn; row.appendChild(b);
+    });
+    box.appendChild(row);
+  });
+}
+async function act(path, body) {
+  try { await staffApi(path, "POST", body); await loadEditor(); $("emsg").textContent = "保存しました"; } catch (e) { $("emsg").textContent = e.message; }
+}
+function openForm(i) {
+  E.index = i; const sp = i === null ? {} : E.spots[i];
+  $("etitle").textContent = i === null ? "問題を追加する" : (i + 1) + "問目を編集する";
+  $("f-name").value = sp.name || ""; $("f-lat").value = sp.lat != null ? sp.lat : ""; $("f-lng").value = sp.lng != null ? sp.lng : "";
+  $("f-radius").value = sp.radius || ""; $("f-intro").value = sp.intro || ""; $("f-question").value = sp.question || "";
+  $("f-answers").value = (sp.answers || []).join("\n"); $("f-hints").value = (sp.hints || []).join("\n");
+  $("f-image").value = sp.image || ""; $("f-imagealt").value = sp.imageAlt || "";
+  const a = sp.action || {}; $("f-action").value = a.type || ""; $("f-actionn").value = a.count || a.seconds || ""; $("f-actionp").value = a.prompt || "";
+  syncAction();
+  const box = $("f-roles"); box.textContent = "";
+  ((E.meta && E.meta.roles) || []).forEach((role) => {
+    const l = document.createElement("label"); l.className = "f"; l.textContent = "「" + role + "」だけに見える手がかり（任意）";
+    const inp = document.createElement("input"); inp.className = "f"; inp.dataset.role = role; inp.value = (sp.roleHints && sp.roleHints[role]) || "";
+    l.appendChild(inp); box.appendChild(l);
+  });
+  $("eform").hidden = false; $("emsg").textContent = ""; $("eform").scrollIntoView({ behavior: "smooth" });
+}
+function syncAction() { const t = $("f-action").value; $("f-actionn").hidden = $("f-actionl").hidden = $("f-actionp").hidden = $("f-actionpl").hidden = !t; $("f-actionl").textContent = t === "shake" ? "振る回数" : "じっとする秒数"; }
+function collectSpot() {
+  const sp = { name: $("f-name").value.trim(), lat: parseFloat($("f-lat").value), lng: parseFloat($("f-lng").value), question: $("f-question").value.trim(), answers: lines($("f-answers").value) };
+  if ($("f-intro").value.trim()) sp.intro = $("f-intro").value.trim();
+  const h = lines($("f-hints").value); if (h.length) sp.hints = h;
+  const r = parseInt($("f-radius").value, 10); if (r > 0) sp.radius = r;
+  if ($("f-image").value.trim()) { sp.image = $("f-image").value.trim(); if ($("f-imagealt").value.trim()) sp.imageAlt = $("f-imagealt").value.trim(); }
+  const t = $("f-action").value;
+  if (t) { sp.action = { type: t }; const n = parseInt($("f-actionn").value, 10); sp.action[t === "shake" ? "count" : "seconds"] = n; if ($("f-actionp").value.trim()) sp.action.prompt = $("f-actionp").value.trim(); }
+  const rh = {}; document.querySelectorAll("#f-roles input").forEach((i) => { if (i.value.trim()) rh[i.dataset.role] = i.value.trim(); });
+  if (Object.keys(rh).length) sp.roleHints = rh;
+  return sp;
+}
+$("eload").onclick = async () => { try { await loadEditor(); $("emsg").textContent = "問題" + E.spots.length + "件"; } catch (e) { $("emsg").textContent = e.message; } };
+$("enew").onclick = () => openForm(null);
+$("f-action").onchange = syncAction;
+$("f-cancel").onclick = () => { $("eform").hidden = true; };
+$("f-here").onclick = () => {
+  if (!navigator.geolocation) { $("emsg").textContent = "この端末では、位置情報が使えません"; return; }
+  navigator.geolocation.getCurrentPosition((p) => { $("f-lat").value = p.coords.latitude.toFixed(5); $("f-lng").value = p.coords.longitude.toFixed(5); $("emsg").textContent = "位置を入れました（誤差 約" + Math.round(p.coords.accuracy) + "m）"; },
+    () => { $("emsg").textContent = "位置を取得できませんでした"; }, { enableHighAccuracy: true, timeout: 20000 });
+};
+$("f-save").onclick = async () => {
+  try {
+    await staffApi("/staff/spot", "POST", { index: E.index === null ? undefined : E.index, spot: collectSpot() });
+    $("eform").hidden = true; await loadEditor(); $("emsg").textContent = "保存しました";
+  } catch (e) { $("emsg").textContent = e.message; }
+};
+
+// ---- 全体の設定 ----
+$("mload").onclick = async () => {
+  try {
+    const c = await loadEditor(); const m = c.meta;
+    $("m-roles").value = (m.roles || []).join("\n"); $("m-final").value = (m.finalAnswers || []).join("\n");
+    $("m-radius").value = m.radius || ""; $("m-test").checked = Boolean(m.testMode);
+    $("m-shops").value = (m.shops || []).map((x) => [x.id, x.name, x.line].join(" | ")).join("\n");
+    $("mform").hidden = false; $("mmsg").textContent = "";
+  } catch (e) { $("mmsg").textContent = e.message; }
+};
+$("m-save").onclick = async () => {
+  try {
+    const shops = lines($("m-shops").value).map((l) => { const [id, name, ...rest] = l.split("|").map((x) => x.trim()); return { id, name, line: rest.join(" | ") }; });
+    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, shops };
+    const r = parseInt($("m-radius").value, 10); if (r > 0) meta.radius = r;
+    await staffApi("/staff/meta", "POST", { meta }); $("mmsg").textContent = "保存しました"; await loadEditor();
+  } catch (e) { $("mmsg").textContent = e.message; }
+};
 $("tload").onclick = loadTweets;
 // 店のQR。ライブラリは、バージョンを固定して読み込む
 function loadScript(src) { return new Promise((ok, ng) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); }); }

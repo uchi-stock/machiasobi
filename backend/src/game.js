@@ -181,6 +181,37 @@ function createGame(repo, now = () => Date.now()) {
       return { hints: hints.slice(0, p.hintLevel), more, others };
     },
 
+    // 運営用: 1問ずつの編集（フォーム用）。現在のコンテンツを読み、1か所だけ変えて、全体を検証して保存する。
+    // 注意: 進行中の参加者は、スポットの番号で進捗を持つため、公開中に並べ替え・削除をすると、位置がずれる
+    async upsertSpot(index, spot) {
+      const cur = await this.getContent();
+      const spots = [...cur.spots];
+      if (index === null || index === undefined) spots.push(spot);
+      else if (Number.isInteger(index) && index >= 0 && index < spots.length) spots[index] = spot;
+      else throw new HttpError(400, "スポットの番号が不正です");
+      return this.setContent({ meta: cur.meta, spots });
+    },
+    async deleteSpot(index) {
+      const cur = await this.getContent();
+      if (!Number.isInteger(index) || index < 0 || index >= cur.spots.length) throw new HttpError(400, "スポットの番号が不正です");
+      if (cur.spots.length <= 1) throw new HttpError(400, "最後の1問は、削除できません");
+      return this.setContent({ meta: cur.meta, spots: cur.spots.filter((_, i) => i !== index) });
+    },
+    async moveSpot(index, direction) {
+      const cur = await this.getContent();
+      const j = direction === "up" ? index - 1 : direction === "down" ? index + 1 : -1;
+      if (!Number.isInteger(index) || index < 0 || index >= cur.spots.length || j < 0 || j >= cur.spots.length) throw new HttpError(400, "並べ替えできません");
+      const spots = [...cur.spots];
+      [spots[index], spots[j]] = [spots[j], spots[index]];
+      return this.setContent({ meta: cur.meta, spots });
+    },
+    // 全体の設定（役・最終の合言葉・半径・テストモード・協力店）。知らない項目は、そのまま残す
+    async updateMeta(meta) {
+      const cur = await this.getContent();
+      if (!meta || typeof meta !== "object") throw new HttpError(400, "設定が不正です");
+      return this.setContent({ meta: { ...cur.meta, ...meta }, spots: cur.spots });
+    },
+
     // 運営用: 現在のコンテンツ（答えを含む）を返す／保存する。保存前に、形式を検証する
     async getContent() {
       cache = null;
