@@ -23,5 +23,5 @@ jobs:
       # 自動マージはCI成功後に実行される（既定で有効）
       enable_auto_merge: true
       enable_standards_check: true
-      # frontend/backendディレクトリが無い静的サイトのため、ルート直下の1パッケージとして扱う
-      packages: '[{"dir":".","node_version":"24"}]'
+      # frontend/backendディレクトリが無い静的サイトのため、ルート直下と、backend/（API）の2パッケージとして扱う
+      packages: '[{"dir":".","node_version":"24"},{"dir":"backend","node_version":"24"}]'

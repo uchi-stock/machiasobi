@@ -1,0 +1,67 @@
+service: machiasobi-api
+
+provider:
+  name: aws
+  runtime: nodejs24.x
+  region: ap-northeast-1
+  stage: ${opt:stage, 'prod'}
+  environment:
+    TABLE_NAME: !Ref Table
+    COURSE_ID: main
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:Query
+          Resource: !GetAtt Table.Arn
+  httpApi:
+    cors:
+      allowedOrigins:
+        - https://uchi-stock.github.io
+      allowedHeaders:
+        - Authorization
+        - Content-Type
+      allowedMethods:
+        - GET
+        - POST
+        - OPTIONS
+      maxAge: 3600
+
+functions:
+  api:
+    handler: src/handler.handler
+    timeout: 10
+    events:
+      - httpApi: "*"
+
+package:
+  patterns:
+    - "!scripts/**"
+    - "!src/**/*.test.js"
+    - "!content.sample.json"
+
+resources:
+  Resources:
+    Table:
+      Type: AWS::DynamoDB::Table
+      DeletionPolicy: Retain
+      Properties:
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: PK
+            AttributeType: S
+          - AttributeName: SK
+            AttributeType: S
+        KeySchema:
+          - AttributeName: PK
+            KeyType: HASH
+          - AttributeName: SK
+            KeyType: RANGE
+  Outputs:
+    ApiUrl:
+      Value: !GetAtt HttpApi.ApiEndpoint
+    TableName:
+      Value: !Ref Table
