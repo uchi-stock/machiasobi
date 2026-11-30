@@ -1,0 +1,13 @@
+{
+  "name": "machiasobi-backend",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "test": "node --test src/*.test.js scripts/*.test.js"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1181.0",
+    "@aws-sdk/lib-dynamodb": "^3.1181.0",
+    "osls": "^4.10.0"
+  }
+}

@@ -1,0 +1,63 @@
+name: Deploy API
+
+# backend/配下の変更をmainへマージすると、API(OSLS)をデプロイし、コンテンツを同期する。手動実行も可能
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/api-deploy.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: api-deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-northeast-1
+  AWS_DEFAULT_REGION: ap-northeast-1
+  STACK: machiasobi-api-prod
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: テストする
+        run: npm test
+      - name: デプロイする
+        run: npx osls deploy
+      - name: コンテンツを同期する
+        env:
+          CONTENT_JSON: ${{ secrets.CONTENT_JSON }}
+        run: |
+          # 答えを含む実コンテンツは、公開リポジトリに置かず、SecretsのCONTENT_JSONから渡す。
+          # 未設定のときは、動作確認用のサンプルを使う
+          if [ -n "$CONTENT_JSON" ]; then
+            printf '%s' "$CONTENT_JSON" > "$RUNNER_TEMP/content.json"
+            echo "コンテンツ: Secretsの実コンテンツ" >> "$GITHUB_STEP_SUMMARY"
+          else
+            cp content.sample.json "$RUNNER_TEMP/content.json"
+            echo "コンテンツ: サンプル（CONTENT_JSON未設定）" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          table=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='TableName'].OutputValue" --output text)
+          node scripts/seed.js "$RUNNER_TEMP/content.json" "$table" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Pagesへ反映する（APIのURLをフロントへ渡す）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"

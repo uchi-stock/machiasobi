@@ -1,0 +1,149 @@
+"use strict";
+
+const crypto = require("crypto");
+const { distance, bearing, isCorrect } = require("./geo");
+
+const MAX_ACCURACY_M = 50;
+const CACHE_MS = 60 * 1000;
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function newProgress() {
+  return { role: null, index: 0, unlocked: false, hintLevel: 0, attempts: 0, doneAt: null, rewardCode: null };
+}
+
+// ゲームの進行ロジック。AWS SDKに依存せず、repositoryを差し替えて単体テストできる。
+// 答え・座標などのコンテンツはサーバー側（DynamoDB）にだけ置き、レスポンスには含めない
+function createGame(repo, now = () => Date.now()) {
+  let cache = null;
+
+  async function course() {
+    if (!cache || now() - cache.at > CACHE_MS) cache = { at: now(), value: await repo.getCourse() };
+    return cache.value;
+  }
+
+  async function load(userId) {
+    return (await repo.getProgress(userId)) || newProgress();
+  }
+
+  function view(p, c) {
+    const spot = c.spots[p.index];
+    return {
+      role: p.role,
+      roles: c.meta.roles,
+      index: p.index,
+      total: c.spots.length,
+      unlocked: p.unlocked,
+      finished: p.index >= c.spots.length,
+      done: Boolean(p.doneAt),
+      rewardCode: p.rewardCode,
+      spotName: p.unlocked && spot ? spot.name : null,
+      // 動作確認用。コンテンツ側のmeta.testModeが真のときだけ、次のスポットの座標を返す（答えは返さない）
+      testSpot: c.meta.testMode && spot ? { lat: spot.lat, lng: spot.lng } : null,
+    };
+  }
+
+  function requireRole(p) {
+    if (!p.role) throw new HttpError(409, "役を選んでください");
+  }
+
+  return {
+    HttpError,
+
+    async getState(userId) {
+      const c = await course();
+      return view(await load(userId), c);
+    },
+
+    async setRole(userId, role) {
+      const c = await course();
+      if (!c.meta.roles.includes(role)) throw new HttpError(400, "知らない役です");
+      const p = await load(userId);
+      p.role = role;
+      await repo.putProgress(userId, p);
+      return view(p, c);
+    },
+
+    // 位置を受け取り、スポットに着いたかを、サーバー側で判定する
+    async locate(userId, body) {
+      const c = await course();
+      const p = await load(userId);
+      requireRole(p);
+      const { lat, lng, accuracy } = body || {};
+      if (![lat, lng].every((v) => typeof v === "number" && Number.isFinite(v))) throw new HttpError(400, "位置が不正です");
+      if (p.index >= c.spots.length) return { status: "finished", ...view(p, c) };
+      if (typeof accuracy === "number" && accuracy > MAX_ACCURACY_M) return { status: "low_accuracy", maxAccuracy: MAX_ACCURACY_M };
+      const spot = c.spots[p.index];
+      const d = distance({ lat, lng }, spot);
+      const radius = spot.radius || c.meta.radius || MAX_ACCURACY_M;
+      if (d <= radius) {
+        if (!p.unlocked) {
+          p.unlocked = true;
+          await repo.putProgress(userId, p);
+        }
+        return {
+          status: "at",
+          spotName: spot.name,
+          intro: spot.intro || "",
+          question: spot.question,
+          roleHint: (spot.roleHints && spot.roleHints[p.role]) || "",
+          hintLevel: p.hintLevel,
+          hints: (spot.hints || []).slice(0, p.hintLevel),
+        };
+      }
+      return { status: "far", distance: Math.round(d / 10) * 10, bearing: bearing({ lat, lng }, spot) };
+    },
+
+    async answer(userId, text) {
+      const c = await course();
+      const p = await load(userId);
+      requireRole(p);
+      if (!p.unlocked) throw new HttpError(409, "まだ、その場所に着いていません");
+      const spot = c.spots[p.index];
+      p.attempts += 1;
+      if (!isCorrect(text, spot.answers)) {
+        await repo.putProgress(userId, p);
+        return { correct: false };
+      }
+      p.index += 1;
+      p.unlocked = false;
+      p.hintLevel = 0;
+      await repo.putProgress(userId, p);
+      return { correct: true, ...view(p, c) };
+    },
+
+    async hint(userId) {
+      const c = await course();
+      const p = await load(userId);
+      requireRole(p);
+      if (!p.unlocked) throw new HttpError(409, "まだ、その場所に着いていません");
+      const hints = c.spots[p.index].hints || [];
+      if (p.hintLevel < hints.length) {
+        p.hintLevel += 1;
+        await repo.putProgress(userId, p);
+      }
+      return { hints: hints.slice(0, p.hintLevel), more: p.hintLevel < hints.length };
+    },
+
+    // 全スポットを解いたあとの合言葉。正解で、一回限りの引換コードを発行する
+    async final(userId, text) {
+      const c = await course();
+      const p = await load(userId);
+      requireRole(p);
+      if (p.index < c.spots.length) throw new HttpError(409, "まだ、すべての記憶を集めていません");
+      if (p.doneAt) return { correct: true, ...view(p, c) };
+      if (!isCorrect(text, c.meta.finalAnswers)) return { correct: false };
+      p.doneAt = new Date(now()).toISOString();
+      p.rewardCode = crypto.randomBytes(4).toString("hex").toUpperCase();
+      await repo.putProgress(userId, p);
+      return { correct: true, ...view(p, c) };
+    },
+  };
+}
+
+module.exports = { createGame, HttpError, newProgress };

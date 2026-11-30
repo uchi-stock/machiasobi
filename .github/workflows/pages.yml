@@ -24,6 +24,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - name: APIのURLをconfig.jsへ書く
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ap-northeast-1
+        run: |
+          url=$(aws cloudformation describe-stacks --stack-name machiasobi-api-prod \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text 2>/dev/null || true)
+          if [ "$url" = "None" ]; then url=""; fi
+          echo "window.APP_CONFIG = { apiUrl: \"$url\" };" > site/config.js
+          echo "API URL: ${url:-（未デプロイ）}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

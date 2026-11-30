@@ -28,11 +28,13 @@
 <button id="login" class="sub" hidden>LINEでログイン</button>
 <p class="mute">湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。</p>
 
-<section id="s-role" class="card">
+<section id="s-prep" class="card" hidden>
+  <p id="prep-msg">ただいま準備中です。しばらくしてから開き直してください。</p>
+</section>
+
+<section id="s-role" class="card" hidden>
   <h2>1. 役を選ぶ</h2>
-  <button data-role="古い記録を読む人">古い記録を読む人</button>
-  <button data-role="音を聴く人">音を聴く人</button>
-  <button data-role="地図を読む人">地図を読む人</button>
+  <div id="roles"></div>
 </section>
 
 <section id="s-play" class="card" hidden>
@@ -41,10 +43,13 @@
   <canvas id="radar" width="640" height="640"></canvas>
   <p id="radar-msg" class="msg"></p>
   <div id="riddle" hidden>
+    <p id="intro" class="mute"></p>
     <p id="q"></p>
+    <p id="role-hint" class="mute"></p>
     <input id="ans" placeholder="答えを入力" autocomplete="off">
     <button id="submit">答える</button>
     <button id="hintbtn" class="sub">ヒントを見る</button>
+    <p id="hints" class="mute"></p>
     <p id="msg" class="msg"></p>
   </div>
 </section>
@@ -59,109 +64,133 @@
 
 <section id="s-done" class="card" hidden>
   <h2>千の釜に水が戻った</h2>
-  <p>仙川の記憶が、小瓶いっぱいに溜まった。窓口で証を受け取ろう。</p>
-  <button id="reset" class="sub">最初からやり直す</button>
+  <p>仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。</p>
+  <p class="mute">引換コード</p>
+  <p id="reward" class="bottle"></p>
 </section>
 
-<section class="card">
+<section id="s-test" class="card" hidden>
   <h2>テスト用</h2>
-  <p class="mute">現地に行けないときは、スポットを選ぶとその場所に着いたことにできる。</p>
-  <div id="debug"></div>
+  <p class="mute">現地に行けないときは、次のスポットに着いたことにできる。</p>
+  <button id="teleport" class="sub">次のスポットに着いたことにする</button>
   <button id="real" class="sub">実際の位置情報に戻す</button>
 </section>
 
+<script src="config.js"></script>
 <script>
-// 座標は仮の概算値。現地で確認して直す
-const SPOTS = [
-  { name:"商店街の入口", lat:35.6606, lng:139.5877, q:"仙川商栄会が発足したのは西暦何年？", a:["1950"], hint:"戦後まもなく、ぬかるみの道の時代。当初は27店。" },
-  { name:"仙川駅", lat:35.6600, lng:139.5845, q:"京王線の開通と同時期に駅が生まれた。開通は西暦何年？", a:["1912"], hint:"大正の初め。" },
-  { name:"駐車場（おらほ祭りの場所）", lat:35.6612, lng:139.5862, q:"盆踊り→阿波おどり→？ 祭りの今の踊りは何？", a:["サンバ"], hint:"ブラジル生まれのリズム。" },
-  { name:"クイーンズ伊勢丹前", lat:35.6609, lng:139.5853, q:"1975年頃、この場所は何だった？", a:["畑","はたけ"], hint:"野菜が育つ場所。" },
-  { name:"八幡神社", lat:35.6625, lng:139.5880, q:"秋祭りは何月末に行われる？（数字で）", a:["9","9月","九月"], hint:"二つの村が守った鎮守。秋の初め。" },
-  { name:"昌翁寺", lat:35.6634, lng:139.5871, q:"学童疎開の寺で開かれていた塾は？", a:["そろばん","算盤"], hint:"計算の道具。" },
-  { name:"実篤公園", lat:35.6648, lng:139.5846, q:"公園の緑を潤す、崖線から湧くものは？", a:["湧水","湧き水","わき水","わきみず"], hint:"水音に耳を澄ます。" },
-];
-// LINE LoginチャネルのLIFF ID（秘密ではない）。空のときはログイン機能を使わない
-const LIFF_ID = "";
-const RADIUS = 50;
-const KEY = "machiasobi-v1";
+// 答え・座標などのコンテンツは、サーバー（API）だけが持つ。この画面は、表示と入力だけを担う
+const API = (window.APP_CONFIG && window.APP_CONFIG.apiUrl) || "";
+const TOKEN_KEY = "machiasobi-token";
 const $ = (id) => document.getElementById(id);
-let st = load();
-let pos = null, fake = null, watchId = null;
+let state = null, pos = null, fake = null, testSpot = null, watchId = null, busy = false, lastSent = 0;
 
-function load(){ try { return Object.assign({role:null, idx:0, solved:false, done:false}, JSON.parse(localStorage.getItem(KEY)||"{}")); } catch(e){ return {role:null, idx:0, solved:false, done:false}; } }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} }
-function norm(s){ return s.normalize("NFKC").trim().replace(/\s+/g,"").replace(/[ァ-ン]/g, c=>String.fromCharCode(c.charCodeAt(0)-96)); }
-function dist(a,b){ const R=6371000, r=Math.PI/180, dLat=(b.lat-a.lat)*r, dLng=(b.lng-a.lng)*r;
-  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
-function bearing(a,b){ const r=Math.PI/180, y=Math.sin((b.lng-a.lng)*r)*Math.cos(b.lat*r);
-  const x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lng-a.lng)*r); return Math.atan2(y,x); }
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-function show(){
-  $("s-role").hidden = !!st.role;
-  const playing = st.role && !st.done && st.idx < SPOTS.length;
+async function api(path, method, body) {
+  let token = lsGet(TOKEN_KEY);
+  if (!token) {
+    const r = await fetch(API + "/session", { method: "POST" });
+    token = (await r.json()).token; lsSet(TOKEN_KEY, token);
+  }
+  const res = await fetch(API + path, {
+    method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "通信に失敗しました");
+  return data;
+}
+
+function show() {
+  const playing = state && state.role && !state.finished && !state.done;
+  $("s-role").hidden = !(state && !state.role);
   $("s-play").hidden = !playing;
-  $("s-end").hidden = !(st.role && !st.done && st.idx >= SPOTS.length);
-  $("s-done").hidden = !st.done;
-  if (!st.role) return;
-  $("role").textContent = st.role;
-  $("bottle").textContent = "●".repeat(Math.min(st.idx,SPOTS.length)) + "○".repeat(Math.max(0,SPOTS.length-st.idx));
-  if (playing) { const sp = SPOTS[st.idx]; $("spot-title").textContent = st.solved ? "次の気配を探そう" : "気配をたどる（" + (st.idx+1) + "/" + SPOTS.length + "）"; render(); }
+  $("s-end").hidden = !(state && state.role && state.finished && !state.done);
+  $("s-done").hidden = !(state && state.done);
+  if (!state) return;
+  testSpot = state.testSpot || null; $("s-test").hidden = !testSpot;
+  if (!state.role) {
+    $("roles").textContent = "";
+    state.roles.forEach((r) => { const b = document.createElement("button"); b.textContent = r;
+      b.onclick = async () => { state = await api("/role", "POST", { role: r }); show(); startGps(); }; $("roles").appendChild(b); });
+  }
+  $("role").textContent = state.role || "";
+  $("bottle").textContent = "●".repeat(state.index) + "○".repeat(Math.max(0, state.total - state.index));
+  $("spot-title").textContent = "気配をたどる（" + Math.min(state.index + 1, state.total) + "/" + state.total + "）";
+  if (state.done) $("reward").textContent = state.rewardCode || "";
 }
 
-function render(){
-  const sp = SPOTS[st.idx], cv = $("radar"), c = cv.getContext("2d"), W = cv.width, cx = W/2;
-  c.clearRect(0,0,W,W);
+function drawRadar(distance, bearing) {
+  const cv = $("radar"), c = cv.getContext("2d"), W = cv.width, cx = W / 2;
+  c.clearRect(0, 0, W, W);
   c.strokeStyle = "#2a3548"; c.lineWidth = 2;
-  for (const r of [0.3,0.6,0.95]) { c.beginPath(); c.arc(cx,cx,cx*r,0,7); c.stroke(); }
-  c.fillStyle = "#e8ecf3"; c.beginPath(); c.arc(cx,cx,8,0,7); c.fill();
-  if (!pos) { $("radar-msg").textContent = "位置情報を待っている…"; $("riddle").hidden = true; return; }
-  const d = dist(pos, sp), b = bearing(pos, sp);
-  const strength = Math.max(0, Math.min(1, 1 - d/600));
-  const rr = cx*0.95*(1 - strength*0.85);
-  const x = cx + Math.sin(b)*rr, y = cx - Math.cos(b)*rr;
-  const g = c.createRadialGradient(x,y,0,x,y,40+60*strength);
-  g.addColorStop(0,"rgba(79,209,197,"+(0.3+0.7*strength)+")"); g.addColorStop(1,"rgba(79,209,197,0)");
-  c.fillStyle = g; c.beginPath(); c.arc(x,y,40+60*strength,0,7); c.fill();
-  c.fillStyle = "#8b96a8"; c.font = "28px sans-serif"; c.fillText("北", cx-14, 34);
-  const near = d <= RADIUS;
-  $("riddle").hidden = !near || st.solved;
-  if (near && !st.solved) { $("q").textContent = sp.name + "に着いた。" + sp.q; $("radar-msg").textContent = "気配がとても濃い。"; }
-  else if (st.solved) { $("radar-msg").textContent = ""; }
-  else { $("radar-msg").textContent = d>400 ? "かすかな気配がする…" : d>150 ? "気配が強まってきた。" : "すぐ近くにいる。"; }
+  for (const r of [0.3, 0.6, 0.95]) { c.beginPath(); c.arc(cx, cx, cx * r, 0, 7); c.stroke(); }
+  c.fillStyle = "#e8ecf3"; c.beginPath(); c.arc(cx, cx, 8, 0, 7); c.fill();
+  c.fillStyle = "#8b96a8"; c.font = "28px sans-serif"; c.fillText("北", cx - 14, 34);
+  if (distance == null) return;
+  const strength = Math.max(0, Math.min(1, 1 - distance / 600));
+  const rr = cx * 0.95 * (1 - strength * 0.85);
+  const x = cx + Math.sin(bearing) * rr, y = cx - Math.cos(bearing) * rr;
+  const g = c.createRadialGradient(x, y, 0, x, y, 40 + 60 * strength);
+  g.addColorStop(0, "rgba(79,209,197," + (0.3 + 0.7 * strength) + ")"); g.addColorStop(1, "rgba(79,209,197,0)");
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, 40 + 60 * strength, 0, 7); c.fill();
 }
 
-function onPos(p){ pos = p; show(); }
-function startGps(){
-  if (!("geolocation" in navigator)) { $("radar-msg").textContent = "この端末では位置情報が使えません。テスト用の選択を使ってください。"; return; }
+async function locate(p) {
+  if (busy || !state || !state.role || state.finished || state.done) return;
+  const t = Date.now(); if (t - lastSent < 3000) return; lastSent = t; busy = true;
+  try {
+    const r = await api("/locate", "POST", p);
+    $("riddle").hidden = r.status !== "at";
+    if (r.status === "at") {
+      $("spot-title").textContent = r.spotName;
+      $("intro").textContent = r.intro; $("q").textContent = r.question;
+      $("role-hint").textContent = r.roleHint ? "（" + state.role + "だけに見える手がかり）" + r.roleHint : "";
+      $("hints").textContent = (r.hints || []).join(" ／ ");
+      $("radar-msg").textContent = "気配がとても濃い。"; drawRadar(0, 0);
+    } else if (r.status === "far") {
+      drawRadar(r.distance, r.bearing);
+      $("radar-msg").textContent = r.distance > 400 ? "かすかな気配がする…" : r.distance > 150 ? "気配が強まってきた。" : "すぐ近くにいる。";
+    } else if (r.status === "low_accuracy") {
+      drawRadar(null); $("radar-msg").textContent = "位置が定まらない。空の開けた所で、少し待ってみよう。";
+    }
+  } catch (e) { $("radar-msg").textContent = e.message; } finally { busy = false; }
+}
+
+function startGps() {
+  if (!("geolocation" in navigator)) { $("radar-msg").textContent = "この端末では位置情報が使えません。"; return; }
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = navigator.geolocation.watchPosition(
-    (p) => { if (!fake) onPos({lat:p.coords.latitude, lng:p.coords.longitude}); },
-    () => { if (!fake) $("radar-msg").textContent = "位置情報が許可されていません。テスト用の選択を使ってください。"; },
-    { enableHighAccuracy:true, maximumAge:3000 });
+    (p) => { if (!fake) locate({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }); },
+    () => { if (!fake) $("radar-msg").textContent = "位置情報が許可されていません。"; },
+    { enableHighAccuracy: true, maximumAge: 3000 });
 }
 
-document.querySelectorAll("[data-role]").forEach(b => b.onclick = () => { st.role = b.dataset.role; save(); show(); startGps(); });
-$("submit").onclick = () => {
-  const sp = SPOTS[st.idx];
-  if (sp.a.some(a => norm(a) === norm($("ans").value))) {
-    st.idx++; st.solved = false; save(); $("ans").value = ""; $("msg").textContent = "";
-    if (typeof navigator.vibrate === "function") navigator.vibrate(200);
-    show();
-  } else { $("msg").textContent = "違うようだ。もう一度。"; $("msg").className = "msg ng"; }
+$("submit").onclick = async () => {
+  try {
+    const r = await api("/answer", "POST", { answer: $("ans").value });
+    if (r.correct) {
+      state = r; $("ans").value = ""; $("msg").textContent = ""; $("riddle").hidden = true;
+      if (typeof navigator.vibrate === "function") navigator.vibrate(200);
+      show(); drawRadar(null);
+    } else { $("msg").textContent = "違うようだ。もう一度。"; $("msg").className = "msg ng"; }
+  } catch (e) { $("msg").textContent = e.message; }
 };
-$("hintbtn").onclick = () => { $("msg").textContent = "ヒント: " + SPOTS[st.idx].hint; $("msg").className = "msg"; };
-$("final-submit").onclick = () => {
-  if (norm($("final").value) === norm("千の釜")) { st.done = true; save(); show(); }
-  else { $("final-msg").textContent = "まだ記憶が足りない…"; $("final-msg").className = "msg ng"; }
+$("hintbtn").onclick = async () => {
+  try { const r = await api("/hint", "POST"); $("hints").textContent = r.hints.join(" ／ "); $("msg").textContent = r.more ? "" : "ヒントは、ここまで。"; }
+  catch (e) { $("msg").textContent = e.message; }
 };
-$("reset").onclick = () => { st = {role:null, idx:0, solved:false, done:false}; fake = null; save(); show(); };
-$("real").onclick = () => { fake = null; pos = null; show(); startGps(); };
-
-SPOTS.forEach((sp, i) => { const b = document.createElement("button"); b.className = "sub"; b.textContent = (i+1)+". "+sp.name;
-  b.onclick = () => { fake = true; onPos({lat:sp.lat, lng:sp.lng}); }; $("debug").appendChild(b); });
+$("final-submit").onclick = async () => {
+  try {
+    const r = await api("/final", "POST", { answer: $("final").value });
+    if (r.correct) { state = r; show(); } else { $("final-msg").textContent = "まだ記憶が足りない…"; $("final-msg").className = "msg ng"; }
+  } catch (e) { $("final-msg").textContent = e.message; }
+};
+$("teleport").onclick = () => { if (testSpot) { fake = true; lastSent = 0; locate({ lat: testSpot.lat, lng: testSpot.lng, accuracy: 5 }); } };
+$("real").onclick = () => { fake = null; lastSent = 0; startGps(); };
 
 // 表示名とアイコンは、この画面に表示するだけ。保存も送信もしない
+const LIFF_ID = "";
 function showMe(p) {
   $("me-name").textContent = (p.displayName || "").slice(0, 30) + "さん";
   const img = $("me-img");
@@ -182,7 +211,15 @@ function initLine() {
   document.head.appendChild(sc);
 }
 
-show(); if (st.role) startGps(); initLine();
+async function start() {
+  initLine();
+  if (!API) { $("s-prep").hidden = false; return; }
+  try {
+    state = await api("/state", "GET");
+    show(); drawRadar(null); if (state.role) startGps();
+  } catch (e) { $("prep-msg").textContent = "つながりません。電波のよい所で、開き直してください。"; $("s-prep").hidden = false; }
+}
+start();
 </script>
 </body>
 </html>
