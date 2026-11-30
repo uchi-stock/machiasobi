@@ -26,6 +26,7 @@
 <h1>仙川 千の釜の謎</h1>
 <div id="me" hidden><img id="me-img" alt=""><span id="me-name"></span></div>
 <button id="login" class="sub" hidden>LINEでログイン</button>
+<a id="staff-link" href="staff.html" hidden style="display:block;text-align:center;background:#2a3548;color:var(--fg);border-radius:10px;padding:12px;margin:8px 0;text-decoration:none">運営メニューを開く</a>
 <p class="mute">湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。</p>
 
 <section id="s-warn" class="card" hidden>
@@ -360,6 +361,14 @@ function showMe(p) {
   if (p.pictureUrl && /^https:\/\//.test(p.pictureUrl)) img.src = p.pictureUrl; else img.removeAttribute("src");
   $("me").hidden = false; $("login").hidden = true;
 }
+// スタッフ（LINEのスタッフ名簿にいる人）にだけ、運営メニューへのリンクを出す。失敗しても、何も出さない
+async function checkStaff() {
+  try {
+    if (!API) return;
+    const res = await fetch(API + "/staff/me", { headers: { "X-Line-Access-Token": liff.getAccessToken() } });
+    if (res.ok && (await res.json()).staff) $("staff-link").hidden = false;
+  } catch (e) { /* 運営メニューが出ないだけ */ }
+}
 function initLine() {
   if (!LIFF_ID) return;
   const sc = document.createElement("script");
@@ -367,7 +376,7 @@ function initLine() {
   sc.onload = async () => {
     try {
       await liff.init({ liffId: LIFF_ID });
-      if (liff.isLoggedIn()) showMe(await liff.getProfile());
+      if (liff.isLoggedIn()) { showMe(await liff.getProfile()); checkStaff(); }
       else { $("login").hidden = false; $("login").onclick = () => liff.login(); }
     } catch (e) { /* ログインできなくても、謎解きは続けられる */ }
   };

@@ -147,3 +147,11 @@ test("コンテンツAPI: 認証が要り、読み込みと保存ができる。
   assert.equal((await req("POST", "secret-key", { content: cur })).statusCode, 200);
   assert.equal((await req("POST", "secret-key", { content: { meta: {}, spots: [] } })).statusCode, 400);
 });
+
+test("スタッフ確認: スタッフなら真、そうでなければ401でなく偽を返す", async () => {
+  const h = createHandler(createGame(createMemoryRepo(course)), { staffKey: "", lineStaff: async (e) => (e.headers || {})["x-line-access-token"] === "good" });
+  const me = async (headers) => JSON.parse((await h({ requestContext: { http: { method: "GET" } }, rawPath: "/staff/me", headers })).body);
+  assert.deepEqual(await me({ "x-line-access-token": "good" }), { staff: true });
+  assert.deepEqual(await me({ "x-line-access-token": "bad" }), { staff: false });
+  assert.deepEqual(await me({}), { staff: false });
+});
