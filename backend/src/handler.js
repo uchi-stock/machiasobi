@@ -93,6 +93,9 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } 
         if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
         return json(200, await game.stats());
       }
+      // 公開用: 店先のQRから開く、店主の一言
+      const shopMatch = method === "GET" && path.match(/^\/shop\/([a-z0-9-]{1,30})$/);
+      if (shopMatch) return json(200, await game.shop(shopMatch[1]));
       // 公開用: 運営が承認した記憶だけを返す。原文のつぶやきは、返さない
       if (method === "GET" && path === "/memories") {
         const list = tweets ? await tweets.listMemories("approved") : [];

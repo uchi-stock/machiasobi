@@ -33,3 +33,12 @@ test("画像・動作の検証: 正しいものは通り、不正なものは拒
   assert.throws(() => validate(spot({ action: { type: "still", seconds: 99 } })), /seconds/);
   assert.throws(() => validate(spot({ answers: undefined })), /answers/);
 });
+
+test("店の検証: 正しい店は通り、不正なid・重複・長すぎる文は拒否する", () => {
+  const shops = (list) => ({ ...sample, meta: { ...sample.meta, shops: list } });
+  assert.doesNotThrow(() => validate(shops([{ id: "pan-ya", name: "パン屋", line: "いらっしゃい" }])));
+  assert.throws(() => validate(shops([{ id: "Pan", name: "x", line: "y" }])), /id/);
+  assert.throws(() => validate(shops([{ id: "a", name: "x", line: "y" }, { id: "a", name: "x", line: "y" }])), /重複/);
+  assert.throws(() => validate(shops([{ id: "a", name: "x", line: "あ".repeat(81) }])), /line/);
+  assert.throws(() => validate(shops("x")), /配列/);
+});

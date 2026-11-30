@@ -7,6 +7,18 @@ function validate(content) {
   if (!m || !Array.isArray(m.roles) || m.roles.length === 0) throw new Error("meta.rolesが必要です");
   if (!Array.isArray(m.finalAnswers) || m.finalAnswers.length === 0) throw new Error("meta.finalAnswersが必要です");
   if (!Array.isArray(content.spots) || content.spots.length === 0) throw new Error("spotsが必要です");
+  // 協力店。店先のQRから開く「店主の一言」。idは、QRのURLに入れる
+  if (m.shops !== undefined) {
+    if (!Array.isArray(m.shops)) throw new Error("meta.shopsは配列です");
+    const ids = new Set();
+    m.shops.forEach((sh, i) => {
+      if (!sh || !/^[a-z0-9-]{1,30}$/.test(sh.id || "")) throw new Error(`shops[${i}]: idは、英小文字・数字・ハイフンの30文字までです`);
+      if (ids.has(sh.id)) throw new Error(`shops[${i}]: idが重複しています`);
+      ids.add(sh.id);
+      if (!sh.name || String(sh.name).length > 30) throw new Error(`shops[${i}]: nameは30文字までです`);
+      if (!sh.line || String(sh.line).length > 80) throw new Error(`shops[${i}]: lineは80文字までです`);
+    });
+  }
   content.spots.forEach((s, i) => {
     const where = `spots[${i}]`;
     if (!s.name || !s.question) throw new Error(`${where}: nameとquestionが必要です`);

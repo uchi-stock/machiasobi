@@ -37,6 +37,11 @@
 <a id="staff-link" href="staff.html" hidden style="display:block;text-align:center;background:#2a3548;color:var(--fg);border-radius:10px;padding:12px;margin:8px 0;text-decoration:none">運営メニューを開く</a>
 <p class="mute">湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。</p>
 
+<section id="s-shop" class="card" hidden>
+  <p class="mute" id="shop-name"></p>
+  <p id="shop-line"></p>
+</section>
+
 <details id="guide">
   <summary>気配の聞き方</summary>
   <ol>
@@ -104,6 +109,7 @@
     </div>
     <button id="hintbtn" class="sub">ヒントを見る</button>
     <p id="hints" class="mute"></p>
+    <p id="others" class="mute"></p>
     <p id="msg" class="msg"></p>
   </div>
 </section>
@@ -395,7 +401,12 @@ $("submit").onclick = async () => {
   } catch (e) { $("msg").textContent = e.message; }
 };
 $("hintbtn").onclick = async () => {
-  try { const r = await api("/hint", "POST"); $("hints").textContent = r.hints.join(" ／ "); $("msg").textContent = r.more ? "" : "ヒントは、ここまで。"; }
+  try {
+    const r = await api("/hint", "POST"); $("hints").textContent = r.hints.join(" ／ ");
+    // ヒントを使い切ったら、ほかの役の手がかりも見える（仲間がいなくても、一人で進めるように）
+    $("others").textContent = (r.others || []).length ? "もう一人の聴き手の声: " + r.others.map((o) => o.text).join(" ／ ") : "";
+    $("msg").textContent = r.more ? "" : "ヒントは、ここまで。";
+  }
   catch (e) { $("msg").textContent = e.message; }
 };
 $("final-submit").onclick = async () => {
@@ -460,8 +471,28 @@ async function loadMemories() {
   g.addEventListener("toggle", () => { if (!g.open) lsSet(KEY, "1"); });
 })();
 
+// 店先のQR（?shop=店のid）から開いたとき、店主の一言を出す。同じ画面の再読み込みでは、数え直さない
+async function showShop() {
+  try {
+    const id = new URLSearchParams(location.search).get("shop");
+    if (!id || !API || !/^[a-z0-9-]{1,30}$/.test(id)) return;
+    const KEY = "machiasobi-shop-" + id;
+    let cached = null; try { cached = sessionStorage.getItem(KEY); } catch (e) {}
+    let data = cached ? JSON.parse(cached) : null;
+    if (!data) {
+      const res = await fetch(API + "/shop/" + id);
+      if (!res.ok) return;
+      data = await res.json();
+      try { sessionStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+    }
+    $("shop-name").textContent = data.name + " の店主より";
+    $("shop-line").textContent = data.line;
+    $("s-shop").hidden = false;
+  } catch (e) { /* 店主の一言が出ないだけ */ }
+}
+
 async function start() {
-  initLine(); setupVoice();
+  initLine(); setupVoice(); showShop();
   if (!API) { $("s-prep").hidden = false; return; }
   loadMemories();
   try {

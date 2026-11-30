@@ -155,3 +155,12 @@ test("スタッフ確認: スタッフなら真、そうでなければ401でな
   assert.deepEqual(await me({ "x-line-access-token": "bad" }), { staff: false });
   assert.deepEqual(await me({}), { staff: false });
 });
+
+test("店主の一言API: 認証なしで読め、不正なidは404", async () => {
+  const c3 = { ...course, meta: { ...course.meta, shops: [{ id: "pan", name: "パン屋", line: "いらっしゃい" }] } };
+  const h = createHandler(createGame(createMemoryRepo(c3)));
+  const get = (path) => h({ requestContext: { http: { method: "GET" } }, rawPath: path, headers: {} });
+  assert.deepEqual(JSON.parse((await get("/shop/pan")).body), { name: "パン屋", line: "いらっしゃい" });
+  assert.equal((await get("/shop/none")).statusCode, 404);
+  assert.equal((await get("/shop/BAD ID")).statusCode, 401); // idの形式に合わない: 通常の認証経路へ
+});
