@@ -121,6 +121,7 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } 
       if (method === "POST" && path === "/role") return json(200, await game.setRole(userId, body.role));
       if (method === "POST" && path === "/locate") return json(200, await game.locate(userId, body));
       if (method === "POST" && path === "/answer") return json(200, await game.answer(userId, body.answer));
+      if (method === "POST" && path === "/action") return json(200, await game.action(userId, body.phase));
       if (method === "POST" && path === "/hint") return json(200, await game.hint(userId));
       if (method === "POST" && path === "/final") return json(200, await game.final(userId, body.answer));
       return json(404, { message: "not found" });

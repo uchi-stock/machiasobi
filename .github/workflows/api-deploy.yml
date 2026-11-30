@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths: ["backend/**", ".github/workflows/api-deploy.yml"]
   workflow_dispatch:
+    inputs:
+      force_sample:
+        description: "動作確認用のサンプル（画像・動作つき）で、コンテンツを置き換える。実コンテンツを保存済みのときは、使わない"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -49,11 +54,16 @@ jobs:
       - name: コンテンツを同期する
         env:
           CONTENT_JSON: ${{ secrets.CONTENT_JSON }}
+          FORCE_SAMPLE: ${{ inputs.force_sample }}
         run: |
           # 実コンテンツは、運営画面から保存する（公開リポジトリには置かない）。
           # CONTENT_JSONを設定したときだけ、それで上書きする。未設定のときは、DBにコースが無い場合に限り、
           # 動作確認用のサンプルを入れる（保存済みの内容を、消さない）
-          if [ -n "$CONTENT_JSON" ]; then
+          flag=""
+          if [ "$FORCE_SAMPLE" = "true" ]; then
+            cp content.sample.json "$RUNNER_TEMP/content.json"
+            echo "コンテンツ: サンプルで置き換え（force_sample）" >> "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$CONTENT_JSON" ]; then
             printf '%s' "$CONTENT_JSON" > "$RUNNER_TEMP/content.json"
             echo "コンテンツ: Secretsの実コンテンツ" >> "$GITHUB_STEP_SUMMARY"
           else
@@ -62,8 +72,7 @@ jobs:
           fi
           table=$(aws cloudformation describe-stacks --stack-name "$STACK" \
             --query "Stacks[0].Outputs[?OutputKey=='TableName'].OutputValue" --output text)
-          flag=""
-          if [ -z "$CONTENT_JSON" ]; then flag="--if-empty"; fi
+          if [ "$FORCE_SAMPLE" != "true" ] && [ -z "$CONTENT_JSON" ]; then flag="--if-empty"; fi
           node scripts/seed.js "$RUNNER_TEMP/content.json" "$table" $flag | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 疎通を確認する（セッション発行・状態取得・CORS）
         run: |

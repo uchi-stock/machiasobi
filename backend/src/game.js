@@ -15,7 +15,7 @@ class HttpError extends Error {
 }
 
 function newProgress() {
-  return { role: null, index: 0, unlocked: false, hintLevel: 0, attempts: 0, doneAt: null, rewardCode: null };
+  return { role: null, index: 0, unlocked: false, hintLevel: 0, attempts: 0, doneAt: null, rewardCode: null, actionStartedAt: null };
 }
 
 // ゲームの進行ロジック。AWS SDKに依存せず、repositoryを差し替えて単体テストできる。
@@ -103,6 +103,11 @@ function createGame(repo, now = () => Date.now()) {
           spotName: spot.name,
           intro: spot.intro || "",
           question: spot.question,
+          textAnswer: Array.isArray(spot.answers) && spot.answers.length > 0,
+          image: spot.image || null,
+          imageAlt: spot.imageAlt || "",
+          // 動作で進むスポット。答えや、必要な経過時間は、返さない
+          action: spot.action ? { type: spot.action.type, count: spot.action.count || null, seconds: spot.action.seconds || null, prompt: spot.action.prompt || "" } : null,
           roleHint: (spot.roleHints && spot.roleHints[p.role]) || "",
           hintLevel: p.hintLevel,
           hints: (spot.hints || []).slice(0, p.hintLevel),
@@ -126,6 +131,33 @@ function createGame(repo, now = () => Date.now()) {
       p.index += 1;
       p.unlocked = false;
       p.hintLevel = 0;
+      await repo.putProgress(userId, p);
+      return { correct: true, ...view(p, c) };
+    },
+
+    // 動作で進むスポット（振る・じっとする）。start→doneの経過時間を、サーバーで判定する
+    async action(userId, phase) {
+      const c = await course();
+      const p = await load(userId);
+      requireRole(p);
+      if (!p.unlocked) throw new HttpError(409, "まだ、その場所に着いていません");
+      const spot = c.spots[p.index];
+      if (!spot.action) throw new HttpError(409, "このスポットでは、動作は要りません");
+      if (phase === "start") {
+        p.actionStartedAt = now();
+        await repo.putProgress(userId, p);
+        return { started: true };
+      }
+      if (phase !== "done") throw new HttpError(400, "phaseが不正です");
+      const a = spot.action;
+      // 振る: 1回あたり0.25秒以上、じっとする: 指定の秒数（0.5秒の誤差を許す）。端末の申告だけでは、通さない
+      const needMs = a.type === "shake" ? Math.max(1000, a.count * 250) : a.seconds * 1000 - 500;
+      if (!p.actionStartedAt || now() - p.actionStartedAt < needMs) return { correct: false, wait: true };
+      await stat(`solved#${String(p.index + 1).padStart(3, "0")}`);
+      p.index += 1;
+      p.unlocked = false;
+      p.hintLevel = 0;
+      p.actionStartedAt = null;
       await repo.putProgress(userId, p);
       return { correct: true, ...view(p, c) };
     },

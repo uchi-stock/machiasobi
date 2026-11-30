@@ -68,9 +68,19 @@
   <div id="riddle" hidden>
     <p id="intro" class="mute"></p>
     <p id="q"></p>
+    <img id="qimg" alt="" hidden style="width:100%;border-radius:10px;margin:8px 0">
+    <div id="act" hidden>
+      <p id="act-prompt"></p>
+      <p id="act-progress" class="bottle"></p>
+      <button id="act-start">はじめる</button>
+      <button id="act-tap" class="sub" hidden>センサーを使わず、タップで進める</button>
+    </div>
     <p id="role-hint" class="mute"></p>
-    <input id="ans" placeholder="答えを入力" autocomplete="off">
-    <button id="submit">答える</button>
+    <div id="answer-box">
+      <input id="ans" placeholder="答えを入力" autocomplete="off">
+      <button id="submit">答える</button>
+      <button id="voice" class="sub" hidden>🎤 声で答える</button>
+    </div>
     <button id="hintbtn" class="sub">ヒントを見る</button>
     <p id="hints" class="mute"></p>
     <p id="msg" class="msg"></p>
@@ -181,6 +191,7 @@ async function locate(p) {
     if (r.status === "at") {
       $("spot-title").textContent = r.spotName;
       $("intro").textContent = r.intro; $("q").textContent = r.question;
+      showImage(r); showAction(r);
       $("role-hint").textContent = r.roleHint ? "（" + state.role + "だけに見える手がかり）" + r.roleHint : "";
       $("hints").textContent = (r.hints || []).join(" ／ ");
       $("radar-msg").textContent = "気配がとても濃い。"; drawRadar(0, 0);
@@ -194,6 +205,99 @@ async function locate(p) {
 }
 
 function denied(title, msg) { permOk = false; permDenied = true; $("denied-title").textContent = title; $("denied-msg").textContent = msg; show(); }
+
+// ---- 出題の画像 ----
+function showImage(r) {
+  const img = $("qimg");
+  if (r.image) { img.src = r.image; img.alt = r.imageAlt || ""; img.hidden = false; } else { img.removeAttribute("src"); img.hidden = true; }
+}
+
+// ---- 声で答える（ブラウザの音声認識。対応していない環境では、ボタンを出さない）----
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+function setupVoice() {
+  if (!SpeechRec) return;
+  $("voice").hidden = false;
+  $("voice").onclick = () => {
+    try {
+      const rec = new SpeechRec();
+      rec.lang = "ja-JP"; rec.interimResults = false; rec.maxAlternatives = 1;
+      rec.onresult = (e) => { const t = e.results[0][0].transcript.replace(/[。、．，.,\s]/g, ""); $("ans").value = t; $("msg").textContent = "「" + t + "」と聞こえた。合っていたら、「答える」を押してね。"; $("msg").className = "msg"; };
+      rec.onerror = () => { $("msg").textContent = "うまく聞き取れなかった。文字で入力してね。"; $("msg").className = "msg ng"; };
+      rec.onend = () => { $("voice").disabled = false; };
+      $("voice").disabled = true; $("msg").textContent = "聞いています…"; $("msg").className = "msg";
+      rec.start();
+    } catch (e) { $("voice").hidden = true; $("msg").textContent = "この端末では、声での入力が使えない。文字で入力してね。"; }
+  };
+}
+
+// ---- 動作で進む出題（振る・じっとする）。センサーが使えないときは、タップで代替する ----
+let curAction = null, actRun = null;
+function showAction(r) {
+  curAction = r.action || null;
+  $("act").hidden = !curAction;
+  $("answer-box").hidden = Boolean(curAction) && !r.textAnswer;
+  if (!curAction) return;
+  stopAction();
+  $("act-prompt").textContent = curAction.prompt || (curAction.type === "shake" ? "スマホを振ろう" : "じっと耳を澄まそう");
+  $("act-progress").textContent = ""; $("act-start").hidden = false; $("act-tap").hidden = true;
+}
+function stopAction() { if (actRun) { actRun.stop(); actRun = null; } }
+
+async function askMotion() {
+  if (typeof DeviceMotionEvent === "undefined") return false;
+  if (typeof DeviceMotionEvent.requestPermission === "function") { // iPhoneは、ユーザー操作の中で許可が要る
+    try { return (await DeviceMotionEvent.requestPermission()) === "granted"; } catch (e) { return false; }
+  }
+  return true;
+}
+
+async function runAction(useSensor) {
+  const a = curAction; if (!a) return;
+  stopAction();
+  await api("/action", "POST", { phase: "start" });
+  let count = 0, last = 0, stillSince = Date.now(), finished = false, gotEvent = false, timer = null, probe = null;
+  const total = a.type === "shake" ? a.count : a.seconds;
+  const draw = (n) => { $("act-progress").textContent = "●".repeat(Math.min(n, total)) + "○".repeat(Math.max(0, total - n)); };
+  async function finish() {
+    if (finished) return; finished = true; stopAction();
+    for (let i = 0; i < 12; i++) { // サーバーの経過時間の判定に、少し足りないときは、待って再試行する
+      const r = await api("/action", "POST", { phase: "done" });
+      if (r.correct) { state = r; $("riddle").hidden = true; if (typeof navigator.vibrate === "function") navigator.vibrate(200); show(); drawRadar(null); return; }
+      await new Promise((ok) => setTimeout(ok, 500));
+    }
+    $("act-progress").textContent = "もう一度、試してね。"; $("act-start").hidden = false;
+  }
+  const onMotion = (e) => {
+    gotEvent = true;
+    const acc = e.acceleration && e.acceleration.x != null ? e.acceleration : null;
+    const g = e.accelerationIncludingGravity;
+    const dyn = acc ? Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0) : g ? Math.abs(Math.hypot(g.x || 0, g.y || 0, g.z || 0) - 9.81) : 0;
+    const now = Date.now();
+    if (a.type === "shake") { if (dyn > 10 && now - last > 250) { last = now; count++; draw(count); if (count >= a.count) finish(); } }
+    else { if (dyn > 1.5) stillSince = now; const sec = Math.floor((now - stillSince) / 1000); draw(sec); if (sec >= a.seconds) finish(); }
+  };
+  actRun = { stop() { window.removeEventListener("devicemotion", onMotion); clearInterval(timer); clearTimeout(probe); } };
+  draw(0); $("act-start").hidden = true;
+  if (useSensor) {
+    window.addEventListener("devicemotion", onMotion);
+    // しばらくセンサーの値が来なければ、タップでの代替を出す
+    probe = setTimeout(() => { if (!gotEvent) { $("act-progress").textContent = "センサーが反応しない。タップで進めよう。"; $("act-tap").hidden = false; } }, 2500);
+    if (a.type === "still") $("act-tap").hidden = false;
+  } else if (a.type === "still") {
+    stillSince = Date.now(); timer = setInterval(() => { const sec = Math.floor((Date.now() - stillSince) / 1000); draw(sec); if (sec >= a.seconds) finish(); }, 500);
+  } else { $("act-tap").hidden = false; }
+  // タップでの代替: 振る=1回タップで1回、じっとする=タイマー
+  $("act-tap").onclick = () => {
+    if (a.type === "shake") { if (Date.now() - last > 250) { last = Date.now(); count++; draw(count); if (count >= a.count) finish(); } }
+    else if (!timer) { stillSince = Date.now(); timer = setInterval(() => { const sec = Math.floor((Date.now() - stillSince) / 1000); draw(sec); if (sec >= a.seconds) finish(); }, 500); $("act-tap").hidden = true; }
+  };
+}
+$("act-start").onclick = async () => {
+  const ok = await askMotion();
+  if (!ok) { $("act-progress").textContent = "センサーが使えない。タップで進めよう。"; }
+  try { await runAction(ok); } catch (e) { $("act-progress").textContent = e.message; }
+  if (!ok) $("act-tap").hidden = false;
+};
 
 function startGps() {
   if (!("geolocation" in navigator)) { denied("位置情報が使えない", "この端末・ブラウザでは、位置情報が使えない。別のブラウザ（SafariやChrome）で開き直してみて。"); return; }
@@ -284,7 +388,7 @@ async function loadMemories() {
 }
 
 async function start() {
-  initLine();
+  initLine(); setupVoice();
   if (!API) { $("s-prep").hidden = false; return; }
   loadMemories();
   try {

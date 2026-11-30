@@ -11,7 +11,17 @@ function validate(content) {
     const where = `spots[${i}]`;
     if (!s.name || !s.question) throw new Error(`${where}: nameとquestionが必要です`);
     if (typeof s.lat !== "number" || typeof s.lng !== "number") throw new Error(`${where}: lat/lngが必要です`);
-    if (!Array.isArray(s.answers) || s.answers.length === 0) throw new Error(`${where}: answersが必要です`);
+    // 答えは、文字の回答のとき必須。動作（振る・じっとする）で進むスポットは、なくてよい
+    if (!s.action && (!Array.isArray(s.answers) || s.answers.length === 0)) throw new Error(`${where}: answersが必要です`);
+    if (s.answers !== undefined && !Array.isArray(s.answers)) throw new Error(`${where}: answersは配列です`);
+    if (s.image !== undefined && !/^(https:\/\/|img\/)[\w\-./%~+]+$/.test(s.image)) throw new Error(`${where}: imageは、img/配下かhttpsのURLにしてください`);
+    if (s.imageAlt !== undefined && String(s.imageAlt).length > 100) throw new Error(`${where}: imageAltは100文字までです`);
+    if (s.action !== undefined) {
+      const a = s.action;
+      if (!a || !["shake", "still"].includes(a.type)) throw new Error(`${where}: action.typeは shake か still です`);
+      if (a.type === "shake" && !(Number.isInteger(a.count) && a.count >= 1 && a.count <= 100)) throw new Error(`${where}: action.countは1〜100の整数です`);
+      if (a.type === "still" && !(Number.isInteger(a.seconds) && a.seconds >= 1 && a.seconds <= 60)) throw new Error(`${where}: action.secondsは1〜60の整数です`);
+    }
   });
 }
 
