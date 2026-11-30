@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>窓口用 引換確認</title>
+<style>
+  :root { --bg:#10151f; --fg:#e8ecf3; --mute:#8b96a8; --acc:#4fd1c5; --card:#1a2231; --warn:#f6ad55; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 -apple-system,"Hiragino Sans",sans-serif; padding:16px; }
+  h1 { font-size:20px; margin:0 0 8px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; margin:12px 0; }
+  .mute { color:var(--mute); font-size:14px; }
+  input { width:100%; padding:12px; border-radius:10px; border:1px solid #3a475e; background:#0d121b; color:var(--fg); font-size:18px; margin:6px 0; }
+  button { background:var(--acc); color:#06231f; border:0; border-radius:10px; padding:12px 16px; font-size:16px; font-weight:600; width:100%; margin-top:8px; }
+  button.sub { background:#2a3548; color:var(--fg); font-weight:400; }
+  #result { font-size:20px; font-weight:700; min-height:1.6em; }
+  .ok { color:var(--acc); } .ng { color:var(--warn); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<h1>窓口用 引換確認</h1>
+<p class="mute">参加者の画面に出ている引換コードを入れて、確認する。</p>
+
+<div class="card">
+  <label class="mute" for="key">窓口用の合言葉（この端末のタブを閉じるまで覚える）</label>
+  <input id="key" type="password" autocomplete="off">
+</div>
+
+<div class="card">
+  <label class="mute" for="code">引換コード（8けた）</label>
+  <input id="code" autocomplete="off" autocapitalize="characters" maxlength="8">
+  <button id="check">確認する</button>
+  <p id="result"></p>
+  <button id="redeem" hidden>引き換え済みにする</button>
+</div>
+
+<script src="config.js"></script>
+<script>
+const API = (window.APP_CONFIG && window.APP_CONFIG.apiUrl) || "";
+const $ = (id) => document.getElementById(id);
+try { $("key").value = sessionStorage.getItem("machiasobi-staff-key") || ""; } catch (e) {}
+
+async function call(confirm) {
+  const key = $("key").value;
+  try { sessionStorage.setItem("machiasobi-staff-key", key); } catch (e) {}
+  const res = await fetch(API + "/staff/redeem", {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Staff-Key": key },
+    body: JSON.stringify({ code: $("code").value, confirm }) });
+  if (res.status === 401) throw new Error("窓口用の合言葉が違います");
+  if (!res.ok) throw new Error("通信に失敗しました");
+  return res.json();
+}
+function render(r) {
+  const label = { valid: ["引換できます", "ok"], used: ["使用済みです（引換できません）", "ng"], invalid: ["無効なコードです", "ng"], redeemed: ["引換済みにしました", "ok"] }[r.status];
+  $("result").textContent = label[0]; $("result").className = label[1];
+  $("redeem").hidden = r.status !== "valid";
+}
+$("check").onclick = async () => { try { render(await call(false)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; $("redeem").hidden = true; } };
+$("redeem").onclick = async () => { try { render(await call(true)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; } };
+</script>
+</body>
+</html>

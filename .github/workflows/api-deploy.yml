@@ -40,6 +40,9 @@ jobs:
       - name: テストする
         run: npm test
       - name: デプロイする
+        env:
+          # 窓口スタッフ用の合言葉。未設定のときは、スタッフ用APIが無効になる
+          STAFF_KEY: ${{ secrets.STAFF_KEY }}
         run: npx osls deploy
       - name: コンテンツを同期する
         env:

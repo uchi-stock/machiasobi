@@ -28,11 +28,24 @@ function userIdFrom(event) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
-function createHandler(game) {
+function staffAuthorized(event, staffKey) {
+  const given = String((event.headers && event.headers["x-staff-key"]) || "");
+  const a = Buffer.from(given);
+  const b = Buffer.from(staffKey || "");
+  return b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function createHandler(game, { staffKey = "" } = {}) {
   return async (event) => {
     try {
       const method = event.requestContext.http.method;
       const path = event.rawPath;
+      // 窓口スタッフ用。STAFF_KEYが未設定のときは、無効にする
+      if (method === "POST" && path === "/staff/redeem") {
+        if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
+        const body = parseBody(event);
+        return json(200, await game.redeem(body.code, body.confirm === true));
+      }
       if (method === "POST" && path === "/session") return json(200, { token: crypto.randomBytes(32).toString("base64url") });
       const userId = userIdFrom(event);
       const body = method === "POST" ? parseBody(event) : {};
@@ -55,7 +68,9 @@ let cached;
 exports.handler = async (event) => {
   if (!cached) {
     const { createDynamoRepo } = require("./repo");
-    cached = createHandler(createGame(createDynamoRepo({ tableName: process.env.TABLE_NAME, courseId: process.env.COURSE_ID || "main" })));
+    cached = createHandler(createGame(createDynamoRepo({ tableName: process.env.TABLE_NAME, courseId: process.env.COURSE_ID || "main" })), {
+      staffKey: process.env.STAFF_KEY || "",
+    });
   }
   return cached(event);
 };
