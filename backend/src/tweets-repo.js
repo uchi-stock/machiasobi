@@ -5,7 +5,9 @@
 const encodeId = (pk, sk) => Buffer.from(`${pk}|${sk}`).toString("base64url");
 const decodeId = (id) => {
   const [pk, sk] = Buffer.from(String(id), "base64url").toString().split("|");
-  if (!pk || !sk || !pk.startsWith("USER#") || !sk.startsWith("TWEET#")) throw new Error("bad id");
+  const okTweet = pk && pk.startsWith("USER#") && sk && sk.startsWith("TWEET#");
+  const okMemory = pk === "MEMORY#main" && sk && sk.startsWith("M#");
+  if (!okTweet && !okMemory) throw new Error("bad id");
   return { pk, sk };
 };
 
@@ -25,6 +27,33 @@ function createDynamoTweetsRepo({ tableName, client } = {}) {
         }),
       );
       return (r.Items || []).map((i) => ({ id: encodeId(i.PK, i.SK), text: i.text, reasons: i.reasons || [], createdAt: i.createdAt, status: i.status }));
+    },
+    // 記憶（要約）。GSI1PKは STATUS#memory-<状態>。新しい順
+    async listMemories(status, limit = 20) {
+      const r = await doc.send(
+        new QueryCommand({
+          TableName: tableName,
+          IndexName: "GSI1",
+          KeyConditionExpression: "GSI1PK = :s",
+          ExpressionAttributeValues: { ":s": `STATUS#memory-${status}` },
+          ScanIndexForward: false,
+          Limit: limit,
+        }),
+      );
+      return (r.Items || []).map((i) => ({ id: encodeId(i.PK, i.SK), text: i.text, createdAt: i.createdAt, status: i.status, sourceCount: i.sourceCount }));
+    },
+    async setMemoryStatus(id, status) {
+      const { pk, sk } = decodeId(id);
+      await doc.send(
+        new UpdateCommand({
+          TableName: tableName,
+          Key: { PK: pk, SK: sk },
+          UpdateExpression: "SET #st = :s, GSI1PK = :g, decidedAt = :t",
+          ExpressionAttributeNames: { "#st": "status" },
+          ExpressionAttributeValues: { ":s": status, ":g": `STATUS#memory-${status}`, ":t": new Date().toISOString() },
+          ConditionExpression: "attribute_exists(PK)",
+        }),
+      );
     },
     async setStatus(id, status) {
       const { pk, sk } = decodeId(id);
@@ -51,8 +80,16 @@ function createDynamoTweetsRepo({ tableName, client } = {}) {
 
 function createMemoryTweetsRepo(items = []) {
   const rows = items.map((i) => ({ ...i }));
+  const memories = [];
   return {
     rows,
+    memories,
+    async listMemories(status) { return memories.filter((m) => m.status === status).map((m) => ({ ...m })); },
+    async setMemoryStatus(id, status) {
+      const m = memories.find((x) => x.id === id);
+      if (!m) throw new Error("not found");
+      m.status = status;
+    },
     async listByStatus(status) { return rows.filter((r) => r.status === status).map((r) => ({ ...r })); },
     async setStatus(id, status) {
       const r = rows.find((x) => x.id === id);

@@ -42,6 +42,9 @@
 <div class="card">
   <h1 style="font-size:18px">つぶやきの確認</h1>
   <p class="mute">迷う内容は、ここで、承認か却下を決める。迷ったら、却下する。</p>
+  <select id="tkind" style="width:100%;padding:12px;border-radius:10px;background:#0d121b;color:var(--fg);border:1px solid #3a475e;font-size:16px;margin-bottom:6px">
+    <option value="tweets">つぶやき</option><option value="memories">記憶（要約の下書き）</option>
+  </select>
   <select id="tstatus" style="width:100%;padding:12px;border-radius:10px;background:#0d121b;color:var(--fg);border:1px solid #3a475e;font-size:16px">
     <option value="review">確認待ち</option><option value="approved">承認済み</option><option value="rejected">却下済み</option>
   </select>
@@ -83,7 +86,9 @@ async function staffApi(path, method, body) {
 async function loadTweets() {
   $("tmsg").textContent = "読み込み中…";
   try {
-    const { tweets } = await staffApi("/staff/tweets?status=" + $("tstatus").value, "GET");
+    const kind = $("tkind").value;
+    const data = await staffApi("/staff/" + kind + "?status=" + $("tstatus").value, "GET");
+    const tweets = (kind === "tweets" ? data.tweets : data.memories).map((t) => ({ reasons: [], ...t }));
     $("tmsg").textContent = tweets.length + "件";
     $("tlist").textContent = "";
     tweets.forEach((t) => {
@@ -93,7 +98,7 @@ async function loadTweets() {
       const row = document.createElement("div"); row.className = "row";
       [["approve", "承認"], ["reject", "却下"], ["delete", "削除"]].forEach(([decision, label]) => {
         const b = document.createElement("button"); b.textContent = label; if (decision !== "approve") b.className = "sub";
-        b.onclick = async () => { try { await staffApi("/staff/tweets/decision", "POST", { id: t.id, decision }); d.remove(); } catch (e) { $("tmsg").textContent = e.message; } };
+        b.onclick = async () => { try { await staffApi("/staff/" + $("tkind").value + "/decision", "POST", { id: t.id, decision }); d.remove(); } catch (e) { $("tmsg").textContent = e.message; } };
         row.appendChild(b);
       });
       d.appendChild(row); $("tlist").appendChild(d);
