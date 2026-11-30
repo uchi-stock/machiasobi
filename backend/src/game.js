@@ -48,6 +48,15 @@ function createGame(repo, now = () => Date.now()) {
     };
   }
 
+  // 計測。個人を特定しない件数だけを数える（失敗しても、ゲームは止めない）
+  async function stat(name) {
+    try {
+      if (repo.incrStat) await repo.incrStat(name);
+    } catch (e) {
+      console.error("stat failed", name);
+    }
+  }
+
   function requireRole(p) {
     if (!p.role) throw new HttpError(409, "役を選んでください");
   }
@@ -64,6 +73,7 @@ function createGame(repo, now = () => Date.now()) {
       const c = await course();
       if (!c.meta.roles.includes(role)) throw new HttpError(400, "知らない役です");
       const p = await load(userId);
+      if (!p.role) await stat("started");
       p.role = role;
       await repo.putProgress(userId, p);
       return view(p, c);
@@ -85,6 +95,7 @@ function createGame(repo, now = () => Date.now()) {
         if (!p.unlocked) {
           p.unlocked = true;
           await repo.putProgress(userId, p);
+          await stat(`reached#${String(p.index + 1).padStart(3, "0")}`);
         }
         return {
           status: "at",
@@ -110,6 +121,7 @@ function createGame(repo, now = () => Date.now()) {
         await repo.putProgress(userId, p);
         return { correct: false };
       }
+      await stat(`solved#${String(p.index + 1).padStart(3, "0")}`);
       p.index += 1;
       p.unlocked = false;
       p.hintLevel = 0;
@@ -126,8 +138,23 @@ function createGame(repo, now = () => Date.now()) {
       if (p.hintLevel < hints.length) {
         p.hintLevel += 1;
         await repo.putProgress(userId, p);
+        await stat(`hint#${String(p.index + 1).padStart(3, "0")}`);
       }
       return { hints: hints.slice(0, p.hintLevel), more: p.hintLevel < hints.length };
+    },
+
+    // 運営用の集計。スポットごとの到達・正解・ヒント使用と、開始・完走の件数
+    async stats() {
+      const c = await course();
+      const raw = repo.getStats ? await repo.getStats() : {};
+      const n = (k) => raw[k] || 0;
+      const spots = c.spots.map((sp, i) => {
+        const id = String(i + 1).padStart(3, "0");
+        return { name: sp.name, reached: n(`reached#${id}`), solved: n(`solved#${id}`), hints: n(`hint#${id}`) };
+      });
+      const started = n("started");
+      const done = n("done");
+      return { started, done, completionRate: started ? Math.round((done / started) * 100) : null, spots };
     },
 
     // 窓口スタッフ用。confirmが真のときだけ、使用済みにする（二重引換を防ぐ）
@@ -154,6 +181,7 @@ function createGame(repo, now = () => Date.now()) {
       p.rewardCode = crypto.randomBytes(4).toString("hex").toUpperCase();
       await repo.putProgress(userId, p);
       await repo.putReward(p.rewardCode, { issuedAt: p.doneAt });
+      await stat("done");
       return { correct: true, ...view(p, c) };
     },
   };

@@ -4,6 +4,7 @@
 //   COURSE#<id> / META        … 役、最終の合言葉、既定の半径
 //   COURSE#<id> / SPOT#<連番>  … スポット（座標・問題・答え・ヒント）
 //   USER#<userId> / PROGRESS  … 参加者の進捗
+//   STATS#<コースID> / <名前>   … 計測の件数（個人を特定しない）。名前は started・done・reached#001 など
 //   REWARD#<コード> / REWARD   … 引換コード（発行したユーザー、発行・使用の時刻）
 function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
   const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
@@ -28,6 +29,17 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
     async getProgress(userId) {
       const res = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `USER#${userId}`, SK: "PROGRESS" } }));
       return res.Item ? res.Item.progress : null;
+    },
+    async incrStat(name) {
+      await doc.send(
+        new UpdateCommand({ TableName: tableName, Key: { PK: `STATS#${courseId}`, SK: name }, UpdateExpression: "ADD n :one", ExpressionAttributeValues: { ":one": 1 } }),
+      );
+    },
+    async getStats() {
+      const res = await doc.send(
+        new QueryCommand({ TableName: tableName, KeyConditionExpression: "PK = :pk", ExpressionAttributeValues: { ":pk": `STATS#${courseId}` } }),
+      );
+      return Object.fromEntries((res.Items || []).map((i) => [i.SK, i.n]));
     },
     async putReward(code, data) {
       await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `REWARD#${code}`, SK: "REWARD", ...data } }));
