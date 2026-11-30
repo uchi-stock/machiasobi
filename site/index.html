@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>仙川 千の釜の謎</title>
+<style>
+  :root { --bg:#10151f; --fg:#e8ecf3; --mute:#8b96a8; --acc:#4fd1c5; --card:#1a2231; --warn:#f6ad55; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 -apple-system,"Hiragino Sans",sans-serif; padding:16px; padding-bottom:40px; }
+  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:17px; margin:0 0 8px; }
+  p { margin:8px 0; } .mute { color:var(--mute); font-size:14px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; margin:12px 0; }
+  button { background:var(--acc); color:#06231f; border:0; border-radius:10px; padding:12px 16px; font-size:16px; font-weight:600; width:100%; margin-top:8px; }
+  button.sub { background:#2a3548; color:var(--fg); font-weight:400; }
+  input { width:100%; padding:12px; border-radius:10px; border:1px solid #3a475e; background:#0d121b; color:var(--fg); font-size:16px; }
+  canvas { width:100%; max-width:320px; display:block; margin:8px auto; }
+  .msg { min-height:1.6em; } .ok { color:var(--acc); } .ng { color:var(--warn); }
+  .bottle { letter-spacing:4px; font-size:22px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<h1>仙川 千の釜の謎</h1>
+<p class="mute">湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。</p>
+
+<section id="s-role" class="card">
+  <h2>1. 役を選ぶ</h2>
+  <button data-role="古い記録を読む人">古い記録を読む人</button>
+  <button data-role="音を聴く人">音を聴く人</button>
+  <button data-role="地図を読む人">地図を読む人</button>
+</section>
+
+<section id="s-play" class="card" hidden>
+  <p class="mute">役: <span id="role"></span> ／ 小瓶: <span id="bottle" class="bottle"></span></p>
+  <h2 id="spot-title"></h2>
+  <canvas id="radar" width="640" height="640"></canvas>
+  <p id="radar-msg" class="msg"></p>
+  <div id="riddle" hidden>
+    <p id="q"></p>
+    <input id="ans" placeholder="答えを入力" autocomplete="off">
+    <button id="submit">答える</button>
+    <button id="hintbtn" class="sub">ヒントを見る</button>
+    <p id="msg" class="msg"></p>
+  </div>
+</section>
+
+<section id="s-end" class="card" hidden>
+  <h2>最後の合言葉</h2>
+  <p>この街の名前は何から生まれた？</p>
+  <input id="final" placeholder="合言葉" autocomplete="off">
+  <button id="final-submit">唱える</button>
+  <p id="final-msg" class="msg"></p>
+</section>
+
+<section id="s-done" class="card" hidden>
+  <h2>千の釜に水が戻った</h2>
+  <p>仙川の記憶が、小瓶いっぱいに溜まった。窓口で証を受け取ろう。</p>
+  <button id="reset" class="sub">最初からやり直す</button>
+</section>
+
+<section class="card">
+  <h2>テスト用</h2>
+  <p class="mute">現地に行けないときは、スポットを選ぶとその場所に着いたことにできる。</p>
+  <div id="debug"></div>
+  <button id="real" class="sub">実際の位置情報に戻す</button>
+</section>
+
+<script>
+// 座標は仮の概算値。現地で確認して直す
+const SPOTS = [
+  { name:"商店街の入口", lat:35.6606, lng:139.5877, q:"仙川商栄会が発足したのは西暦何年？", a:["1950"], hint:"戦後まもなく、ぬかるみの道の時代。当初は27店。" },
+  { name:"仙川駅", lat:35.6600, lng:139.5845, q:"京王線の開通と同時期に駅が生まれた。開通は西暦何年？", a:["1912"], hint:"大正の初め。" },
+  { name:"駐車場（おらほ祭りの場所）", lat:35.6612, lng:139.5862, q:"盆踊り→阿波おどり→？ 祭りの今の踊りは何？", a:["サンバ"], hint:"ブラジル生まれのリズム。" },
+  { name:"クイーンズ伊勢丹前", lat:35.6609, lng:139.5853, q:"1975年頃、この場所は何だった？", a:["畑","はたけ"], hint:"野菜が育つ場所。" },
+  { name:"八幡神社", lat:35.6625, lng:139.5880, q:"秋祭りは何月末に行われる？（数字で）", a:["9","9月","九月"], hint:"二つの村が守った鎮守。秋の初め。" },
+  { name:"昌翁寺", lat:35.6634, lng:139.5871, q:"学童疎開の寺で開かれていた塾は？", a:["そろばん","算盤"], hint:"計算の道具。" },
+  { name:"実篤公園", lat:35.6648, lng:139.5846, q:"公園の緑を潤す、崖線から湧くものは？", a:["湧水","湧き水","わき水","わきみず"], hint:"水音に耳を澄ます。" },
+];
+const RADIUS = 50;
+const KEY = "machiasobi-v1";
+const $ = (id) => document.getElementById(id);
+let st = load();
+let pos = null, fake = null, watchId = null;
+
+function load(){ try { return Object.assign({role:null, idx:0, solved:false, done:false}, JSON.parse(localStorage.getItem(KEY)||"{}")); } catch(e){ return {role:null, idx:0, solved:false, done:false}; } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} }
+function norm(s){ return s.normalize("NFKC").trim().replace(/\s+/g,"").replace(/[ァ-ン]/g, c=>String.fromCharCode(c.charCodeAt(0)-96)); }
+function dist(a,b){ const R=6371000, r=Math.PI/180, dLat=(b.lat-a.lat)*r, dLng=(b.lng-a.lng)*r;
+  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function bearing(a,b){ const r=Math.PI/180, y=Math.sin((b.lng-a.lng)*r)*Math.cos(b.lat*r);
+  const x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lng-a.lng)*r); return Math.atan2(y,x); }
+
+function show(){
+  $("s-role").hidden = !!st.role;
+  const playing = st.role && !st.done && st.idx < SPOTS.length;
+  $("s-play").hidden = !playing;
+  $("s-end").hidden = !(st.role && !st.done && st.idx >= SPOTS.length);
+  $("s-done").hidden = !st.done;
+  if (!st.role) return;
+  $("role").textContent = st.role;
+  $("bottle").textContent = "●".repeat(Math.min(st.idx,SPOTS.length)) + "○".repeat(Math.max(0,SPOTS.length-st.idx));
+  if (playing) { const sp = SPOTS[st.idx]; $("spot-title").textContent = st.solved ? "次の気配を探そう" : "気配をたどる（" + (st.idx+1) + "/" + SPOTS.length + "）"; render(); }
+}
+
+function render(){
+  const sp = SPOTS[st.idx], cv = $("radar"), c = cv.getContext("2d"), W = cv.width, cx = W/2;
+  c.clearRect(0,0,W,W);
+  c.strokeStyle = "#2a3548"; c.lineWidth = 2;
+  for (const r of [0.3,0.6,0.95]) { c.beginPath(); c.arc(cx,cx,cx*r,0,7); c.stroke(); }
+  c.fillStyle = "#e8ecf3"; c.beginPath(); c.arc(cx,cx,8,0,7); c.fill();
+  if (!pos) { $("radar-msg").textContent = "位置情報を待っている…"; $("riddle").hidden = true; return; }
+  const d = dist(pos, sp), b = bearing(pos, sp);
+  const strength = Math.max(0, Math.min(1, 1 - d/600));
+  const rr = cx*0.95*(1 - strength*0.85);
+  const x = cx + Math.sin(b)*rr, y = cx - Math.cos(b)*rr;
+  const g = c.createRadialGradient(x,y,0,x,y,40+60*strength);
+  g.addColorStop(0,"rgba(79,209,197,"+(0.3+0.7*strength)+")"); g.addColorStop(1,"rgba(79,209,197,0)");
+  c.fillStyle = g; c.beginPath(); c.arc(x,y,40+60*strength,0,7); c.fill();
+  c.fillStyle = "#8b96a8"; c.font = "28px sans-serif"; c.fillText("北", cx-14, 34);
+  const near = d <= RADIUS;
+  $("riddle").hidden = !near || st.solved;
+  if (near && !st.solved) { $("q").textContent = sp.name + "に着いた。" + sp.q; $("radar-msg").textContent = "気配がとても濃い。"; }
+  else if (st.solved) { $("radar-msg").textContent = ""; }
+  else { $("radar-msg").textContent = d>400 ? "かすかな気配がする…" : d>150 ? "気配が強まってきた。" : "すぐ近くにいる。"; }
+}
+
+function onPos(p){ pos = p; show(); }
+function startGps(){
+  if (!("geolocation" in navigator)) { $("radar-msg").textContent = "この端末では位置情報が使えません。テスト用の選択を使ってください。"; return; }
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = navigator.geolocation.watchPosition(
+    (p) => { if (!fake) onPos({lat:p.coords.latitude, lng:p.coords.longitude}); },
+    () => { if (!fake) $("radar-msg").textContent = "位置情報が許可されていません。テスト用の選択を使ってください。"; },
+    { enableHighAccuracy:true, maximumAge:3000 });
+}
+
+document.querySelectorAll("[data-role]").forEach(b => b.onclick = () => { st.role = b.dataset.role; save(); show(); startGps(); });
+$("submit").onclick = () => {
+  const sp = SPOTS[st.idx];
+  if (sp.a.some(a => norm(a) === norm($("ans").value))) {
+    st.idx++; st.solved = false; save(); $("ans").value = ""; $("msg").textContent = "";
+    if (typeof navigator.vibrate === "function") navigator.vibrate(200);
+    show();
+  } else { $("msg").textContent = "違うようだ。もう一度。"; $("msg").className = "msg ng"; }
+};
+$("hintbtn").onclick = () => { $("msg").textContent = "ヒント: " + SPOTS[st.idx].hint; $("msg").className = "msg"; };
+$("final-submit").onclick = () => {
+  if (norm($("final").value) === norm("千の釜")) { st.done = true; save(); show(); }
+  else { $("final-msg").textContent = "まだ記憶が足りない…"; $("final-msg").className = "msg ng"; }
+};
+$("reset").onclick = () => { st = {role:null, idx:0, solved:false, done:false}; fake = null; save(); show(); };
+$("real").onclick = () => { fake = null; pos = null; show(); startGps(); };
+
+SPOTS.forEach((sp, i) => { const b = document.createElement("button"); b.className = "sub"; b.textContent = (i+1)+". "+sp.name;
+  b.onclick = () => { fake = true; onPos({lat:sp.lat, lng:sp.lng}); }; $("debug").appendChild(b); });
+
+show(); if (st.role) startGps();
+</script>
+</body>
+</html>

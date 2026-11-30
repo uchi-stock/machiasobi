@@ -1,0 +1,6 @@
+# machiasobi
+
+鬼太郎 × 仙川の歴史 没入型謎解きの検証用アプリ。
+
+- 公開URL: https://uchi-stock.github.io/machiasobi/
+- 構成: 静的HTML（`site/`）をGitHub Pagesで配信する。ログイン無し・ビルド無し
