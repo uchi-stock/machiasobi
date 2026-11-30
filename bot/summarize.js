@@ -1,6 +1,7 @@
 "use strict";
 
 const { checkRules, moderate } = require("./moderation");
+const { parseLlmJson } = require("./llm-json");
 
 const MIN_TWEETS = 3; // 1人の言葉が、そのまま見えないように、一定数たまってから作る
 const MAX_TWEETS = 20;
@@ -32,8 +33,8 @@ async function summarize(texts, { fetch: fetchFn = fetch, apiKey, model = "gemin
     });
     if (!res.ok) return null;
     const data = await res.json();
-    const out = JSON.parse(data.candidates[0].content.parts[0].text);
-    const memory = typeof out.memory === "string" ? out.memory.trim() : "";
+    const out = parseLlmJson(data.candidates[0].content.parts[0].text);
+    const memory = out && typeof out.memory === "string" ? out.memory.trim() : "";
     if (!memory || memory.length > MAX_MEMORY_LENGTH) return null;
     if (checkRules(memory).length > 0) return null;
     return memory;

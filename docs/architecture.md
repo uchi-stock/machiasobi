@@ -81,4 +81,6 @@
 - 却下した原文は、保存しない。理由のコードだけを残す
 - 1日3通まで。「削除」で、自分のつぶやきを取り下げられる
 - つぶやきは30日で、TTLにより消える
-- Secretsの`GEMINI_API_KEY`が未設定のときは、LLMの判定が使えず、すべて`review`になる（安全側）
+- `GEMINI_API_KEY`は、組織で登録済みのSecretsを参照する（モデルは`gemini-2.5-flash`）。キーが無い・LLMが失敗したときは、LLMの判定が使えず、すべて`review`になる（安全側）
+- LLMの出力は、JSONとして崩れることがある前提で、`bot/llm-json.js`で救済してから読む（dev-standardsの`llm-dual-format-response-pattern`）
+- LLMの1日の呼び出し上限は、`bot/store.js`の`takeLlmBudget`である。考え方は、dev-standardsの`daily-rate-limit-pattern`と同じ（`UpdateItem`の`ADD`+条件）。共通の`dailyRateLimit.js`は、パーティションキーだけのテーブルが前提で、このテーブルはPK+SKのため、同じ方式を、直接実装している

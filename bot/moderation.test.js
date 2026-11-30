@@ -59,3 +59,9 @@ test("LLM: つぶやきはデータとして渡し、タグの偽装を除く。
   assert.ok(!seen.url.includes("KEY"));
   assert.equal(seen.opts.headers["x-goog-api-key"], "KEY");
 });
+
+test("LLM: 前後に文章が付いたJSONや、生の改行を含む出力も、読み取れる", async () => {
+  const raw = (text) => async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }) });
+  assert.equal((await moderate("ふつうの話", { apiKey: "k", fetch: raw('判定です:\n{"verdict":"ok","category":"あ\nい"}') })).decision, "pass");
+  assert.equal((await moderate("ふつうの話", { apiKey: "k", fetch: raw("JSONではない") })).decision, "review");
+});
