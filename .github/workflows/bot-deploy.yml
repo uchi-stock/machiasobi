@@ -55,13 +55,4 @@ jobs:
           url=$(aws cloudformation describe-stacks --stack-name "$STACK" \
             --query "Stacks[0].Outputs[?OutputKey=='WebhookUrl'].OutputValue" --output text)
           echo "Webhook URL: $url" >> "$GITHUB_STEP_SUMMARY"
-          set_result=$(curl -sS -w " HTTP %{http_code}" -X PUT https://api.line.me/v2/bot/channel/webhook/endpoint \
-            -H "Authorization: Bearer $LINE_TOKEN" -H "Content-Type: application/json" \
-            -d "{\"endpoint\":\"$url\"}")
-          echo "URL設定: $set_result" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "::notice::URL設定: $set_result"
-          result=$(curl -sS -X POST https://api.line.me/v2/bot/channel/webhook/test \
-            -H "Authorization: Bearer $LINE_TOKEN" -H "Content-Type: application/json" \
-            -d "{\"endpoint\":\"$url\"}")
-          echo "疎通テスト: $result" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "::notice::疎通テスト: $result"
+          node bot/set-webhook.js "$url" | tee -a "$GITHUB_STEP_SUMMARY"
