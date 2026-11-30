@@ -45,6 +45,8 @@
   <h1 style="font-size:18px">コンテンツ（問題・答え・座標）</h1>
   <p class="mute">JSONを貼って「保存する」と、ゲームに反映される。保存前に、形式を検査する。</p>
   <textarea id="content" rows="8" style="width:100%;padding:10px;border-radius:10px;border:1px solid #3a475e;background:#0d121b;color:var(--fg);font-size:13px;font-family:monospace"></textarea>
+  <button id="canswers" class="sub">答え一覧を見る（テスト用）</button>
+  <div id="answers" class="mute"></div>
   <button id="cload" class="sub">いまの内容を読み込む</button>
   <button id="csave">保存する</button>
   <p id="cmsg" class="mute"></p>
@@ -147,6 +149,24 @@ async function loadTweets() {
   } catch (e) { $("tmsg").textContent = e.message; }
 }
 $("tload").onclick = loadTweets;
+// テスト用: スタッフだけが、各スポットの問題・答え・ヒントを一覧で見られる（答えは、公開の画面・リポジトリには出ない）
+$("canswers").onclick = async () => {
+  try {
+    const c = await staffApi("/staff/content", "GET");
+    const box = $("answers"); box.textContent = "";
+    c.spots.forEach((sp, i) => {
+      const d = document.createElement("div"); d.className = "tw";
+      const t = document.createElement("p"); t.style.color = "var(--fg)"; t.textContent = (i + 1) + ". " + sp.name; d.appendChild(t);
+      const q = document.createElement("p"); q.textContent = "問題: " + sp.question; d.appendChild(q);
+      const a = document.createElement("p"); a.style.color = "var(--acc)";
+      a.textContent = sp.action ? "動作: " + (sp.action.type === "shake" ? sp.action.count + "回振る" : sp.action.seconds + "秒じっとする") + ((sp.answers || []).length ? " ／ 答え: " : "") + (sp.answers || []).join("／") : "答え: " + (sp.answers || []).join("／");
+      d.appendChild(a);
+      if ((sp.hints || []).length) { const h = document.createElement("p"); h.textContent = "ヒント: " + sp.hints.join(" → "); d.appendChild(h); }
+      box.appendChild(d);
+    });
+    const f = document.createElement("p"); f.textContent = "最後の合言葉: " + c.meta.finalAnswers.join("／"); box.appendChild(f);
+  } catch (e) { $("answers").textContent = e.message; }
+};
 $("cload").onclick = async () => {
   try { const c = await staffApi("/staff/content", "GET"); $("content").value = JSON.stringify(c, null, 1); $("cmsg").textContent = "スポット" + c.spots.length + "件を読み込みました"; }
   catch (e) { $("cmsg").textContent = e.message; }
