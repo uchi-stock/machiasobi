@@ -1,0 +1,64 @@
+name: Deploy LINE bot
+
+# bot/配下の変更をmainへマージすると、Lambdaへ反映する。手動実行も可能
+on:
+  push:
+    branches: [main]
+    paths: ["bot/**", ".github/workflows/bot-deploy.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bot-deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-northeast-1
+  STACK: machiasobi-line-bot
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: テストする
+        run: node --test bot/index.test.js
+      - name: スタックを作成・更新する
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          aws cloudformation deploy \
+            --stack-name "$STACK" \
+            --template-file bot/template.yaml \
+            --capabilities CAPABILITY_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              "LineChannelSecret=${{ secrets.LINE_CHANNEL_SECRET }}" \
+              "LineChannelAccessToken=${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}"
+      - name: コードを反映する
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          (cd bot && zip -q ../bot.zip index.js)
+          aws lambda update-function-code --function-name machiasobi-line-bot --zip-file fileb://bot.zip > /dev/null
+          aws lambda wait function-updated --function-name machiasobi-line-bot
+      - name: WebhookのURLをLINEへ設定して疎通を確認する
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          LINE_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+        run: |
+          url=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='WebhookUrl'].OutputValue" --output text)
+          echo "Webhook URL: $url" >> "$GITHUB_STEP_SUMMARY"
+          curl -fsS -X PUT https://api.line.me/v2/bot/channel/webhook/endpoint \
+            -H "Authorization: Bearer $LINE_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"endpoint\":\"$url\"}"
+          result=$(curl -sS -X POST https://api.line.me/v2/bot/channel/webhook/test \
+            -H "Authorization: Bearer $LINE_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"endpoint\":\"$url\"}")
+          echo "疎通テスト: $result" | tee -a "$GITHUB_STEP_SUMMARY"
