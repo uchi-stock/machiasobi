@@ -92,6 +92,12 @@
   <p id="reward" class="bottle"></p>
 </section>
 
+<section id="s-memories" class="card" hidden>
+  <h2>町の記憶</h2>
+  <p class="mute">町の人のつぶやきから生まれた、新しい記憶。LINEで「つぶやく」と送ると、あなたの言葉も、加わるかもしれない。</p>
+  <div id="memories"></div>
+</section>
+
 <section id="s-test" class="card" hidden>
   <h2>テスト用</h2>
   <p class="mute">現地に行けないときは、次のスポットに着いたことにできる。</p>
@@ -264,9 +270,23 @@ function initLine() {
   document.head.appendChild(sc);
 }
 
+// 運営が承認した記憶だけが、表示される。無ければ、何も出さない
+async function loadMemories() {
+  try {
+    const res = await fetch(API + "/memories");
+    if (!res.ok) return;
+    const { memories } = await res.json();
+    if (!memories || memories.length === 0) return;
+    $("memories").textContent = "";
+    memories.forEach((m) => { const p = document.createElement("p"); p.textContent = m.text; $("memories").appendChild(p); });
+    $("s-memories").hidden = false;
+  } catch (e) { /* 記憶が読めなくても、謎解きは続けられる */ }
+}
+
 async function start() {
   initLine();
   if (!API) { $("s-prep").hidden = false; return; }
+  loadMemories();
   try {
     state = await api("/state", "GET");
     show(); drawRadar(null); if (lsGet(ACK_KEY) === "1") ensurePerm();

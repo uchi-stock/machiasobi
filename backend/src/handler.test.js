@@ -92,3 +92,26 @@ test("運営用つぶやきAPI: テーブルが無いときは503", async () => 
   const r = await h({ requestContext: { http: { method: "GET" } }, rawPath: "/staff/tweets", headers: { "x-staff-key": "secret-key" } });
   assert.equal(r.statusCode, 503);
 });
+
+test("記憶: 公開は承認済みだけ。運営が承認すると公開され、削除すると消える", async () => {
+  const tweets = createMemoryTweetsRepo([]);
+  tweets.memories.push({ id: "m1", text: "朝のパンの町", status: "review", createdAt: "t1", sourceCount: 4 });
+  tweets.memories.push({ id: "m2", text: "桜の町", status: "approved", createdAt: "t2" });
+  const h = createHandler(createGame(createMemoryRepo(course)), { staffKey: "secret-key", tweets });
+  const req = (method, path, key, body) =>
+    h({ requestContext: { http: { method } }, rawPath: path, headers: key ? { "x-staff-key": key } : {}, body: body ? JSON.stringify(body) : undefined });
+  const pub = JSON.parse((await req("GET", "/memories")).body);
+  assert.deepEqual(pub.memories, [{ text: "桜の町", createdAt: "t2" }]);
+  assert.equal((await req("GET", "/staff/memories")).statusCode, 401);
+  assert.equal(JSON.parse((await req("GET", "/staff/memories", "secret-key")).body).memories.length, 1);
+  await req("POST", "/staff/memories/decision", "secret-key", { id: "m1", decision: "approve" });
+  assert.equal(JSON.parse((await req("GET", "/memories")).body).memories.length, 2);
+  await req("POST", "/staff/memories/decision", "secret-key", { id: "m1", decision: "reject" });
+  assert.equal(JSON.parse((await req("GET", "/memories")).body).memories.length, 1);
+});
+
+test("記憶: テーブルが無いときの公開は、空を返す", async () => {
+  const h = createHandler(createGame(createMemoryRepo(course)));
+  const r = await h({ requestContext: { http: { method: "GET" } }, rawPath: "/memories", headers: {} });
+  assert.deepEqual(JSON.parse(r.body), { memories: [] });
+});

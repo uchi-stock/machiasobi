@@ -79,6 +79,29 @@ function createHandler(game, { staffKey = "", tweets = null } = {}) {
         else throw new HttpError(400, "操作が不正です");
         return json(200, { ok: true });
       }
+      // 公開用: 運営が承認した記憶だけを返す。原文のつぶやきは、返さない
+      if (method === "GET" && path === "/memories") {
+        const list = tweets ? await tweets.listMemories("approved") : [];
+        return json(200, { memories: list.map((m) => ({ text: m.text, createdAt: m.createdAt })) });
+      }
+      // 運営用: 記憶（要約の下書き）の確認・承認・却下・削除
+      if (path === "/staff/memories" && method === "GET") {
+        if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
+        if (!tweets) return json(503, { message: "つぶやきのテーブルが、まだ使えません" });
+        const status = (event.queryStringParameters && event.queryStringParameters.status) || "review";
+        if (!STATUSES.has(status)) throw new HttpError(400, "状態が不正です");
+        return json(200, { memories: await tweets.listMemories(status) });
+      }
+      if (path === "/staff/memories/decision" && method === "POST") {
+        if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
+        if (!tweets) return json(503, { message: "つぶやきのテーブルが、まだ使えません" });
+        const body = parseBody(event);
+        if (!body.id) throw new HttpError(400, "idが必要です");
+        if (body.decision === "delete") await tweets.remove(body.id);
+        else if (DECISIONS[body.decision]) await tweets.setMemoryStatus(body.id, DECISIONS[body.decision]);
+        else throw new HttpError(400, "操作が不正です");
+        return json(200, { ok: true });
+      }
       if (method === "POST" && path === "/session") return json(200, { token: crypto.randomBytes(32).toString("base64url") });
       const userId = userIdFrom(event);
       const body = method === "POST" ? parseBody(event) : {};
