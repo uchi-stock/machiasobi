@@ -15,6 +15,8 @@ jobs:
   ci:
     name: "CI"
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.193.1
+    # 組織のBOT_TOKENを引き継ぐ。自動マージ後のpushでworkflow(Pages配信等)を起動させるため
+    secrets: inherit
     with:
       self_ref: v2.193.1
       # 最小構成: frontend/backendのパッケージは無い（静的HTMLのみ）。
