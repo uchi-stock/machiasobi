@@ -23,7 +23,7 @@ function answer(event, name = null) {
   if (/スタート|始め|はじめ/.test(text)) return `${call}、気配をたどる旅へ。ここから始めよう。\n${APP_URL}`;
   if (/ヒント/.test(text)) return "立ち止まって、周りの看板や景色をよく見てみよう。アプリの「ヒントを見る」も使える。";
   if (text.includes("千の釜")) return "その合言葉は、アプリの最後の画面で唱えてほしい。\n" + APP_URL;
-  return "「スタート」で入口を案内する。「ヒント」で手がかりを出す。";
+  return "「スタート」で入口を案内する。「ヒント」で手がかりを出す。「つぶやく」で、町へのつぶやきを受け付ける。";
 }
 
 // 表示名を取得する。友だちでない・ブロック済み・グループ等で失敗したらnull（「あなた」と呼ぶ）にする。
@@ -55,6 +55,36 @@ async function reply(token, text) {
   if (!res.ok) console.error("reply failed", res.status);
 }
 
+let flow;
+function getFlow() {
+  if (!flow) {
+    const { createDynamoStore } = require("./store");
+    const { moderate } = require("./moderation");
+    const { createTweetFlow } = require("./tweets");
+    const store = createDynamoStore({ tableName: process.env.TABLE_NAME, salt: process.env.LINE_CHANNEL_SECRET });
+    flow = createTweetFlow({
+      store,
+      moderate: (t) => moderate(t, { apiKey: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || undefined }),
+    });
+  }
+  return flow;
+}
+
+// つぶやきの受付を先に試し、関係なければ、従来の返信にする。失敗しても、本文はログに出さない
+async function respond(ev) {
+  const isText = ev.type === "message" && ev.message && ev.message.type === "text";
+  if (isText && ev.source && ev.source.type === "user" && ev.source.userId) {
+    try {
+      const t = await getFlow().handle(ev.source.userId, ev.message.text);
+      if (t !== null) return t;
+    } catch (e) {
+      console.error("tweet flow failed", e && e.message);
+      return "ごめんね、いまは受け取れなかった。少し待って、もう一度ね。";
+    }
+  }
+  return answer(ev, await displayName(ev));
+}
+
 exports.handler = async (e) => {
   const body = e.isBase64Encoded ? Buffer.from(e.body || "", "base64").toString() : e.body || "";
   const sig = (e.headers || {})["x-line-signature"];
@@ -62,7 +92,7 @@ exports.handler = async (e) => {
   const events = JSON.parse(body).events || [];
   await Promise.allSettled(
     events.map(async (ev) => {
-      const text = answer(ev, await displayName(ev));
+      const text = await respond(ev);
       return text && ev.replyToken ? reply(ev.replyToken, text) : null;
     }),
   );
