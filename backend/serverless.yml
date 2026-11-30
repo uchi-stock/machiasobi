@@ -10,6 +10,8 @@ provider:
     COURSE_ID: main
     STAFF_KEY: ${env:STAFF_KEY, ''}
     ALLOWED_ORIGIN: https://uchi-stock.github.io
+    # つぶやきのテーブルは、botのスタックが作る。未デプロイのときは、空になる
+    TWEETS_TABLE: ${cf:machiasobi-line-bot.TweetsTableName, ''}
   iam:
     role:
       statements:
@@ -20,6 +22,14 @@ provider:
             - dynamodb:Query
             - dynamodb:UpdateItem
           Resource: !GetAtt Table.Arn
+        - Effect: Allow
+          Action:
+            - dynamodb:Query
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+          Resource:
+            - ${cf:machiasobi-line-bot.TweetsTableArn, 'arn:aws:dynamodb:ap-northeast-1:000000000000:table/none'}
+            - ${cf:machiasobi-line-bot.TweetsTableArn, 'arn:aws:dynamodb:ap-northeast-1:000000000000:table/none'}/index/GSI1
 
 functions:
   api:

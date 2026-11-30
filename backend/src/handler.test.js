@@ -63,3 +63,32 @@ test("CORS: プリフライト(OPTIONS)は認証なしで204を返し、通常�
   const res = await call("POST", "/session");
   assert.equal(res.headers["Access-Control-Allow-Origin"], "https://uchi-stock.github.io");
 });
+
+const { createMemoryTweetsRepo } = require("./tweets-repo");
+test("運営用つぶやきAPI: 認証・一覧・承認・却下（原文を消す）・削除", async () => {
+  const tweets = createMemoryTweetsRepo([
+    { id: "a", text: "朝のパン", status: "review", reasons: ["llm:unsure"], createdAt: "t1" },
+    { id: "b", text: "べつの話", status: "review", reasons: [], createdAt: "t2" },
+  ]);
+  const h = createHandler(createGame(createMemoryRepo(course)), { staffKey: "secret-key", tweets });
+  const req = (method, path, key, body, query) =>
+    h({ requestContext: { http: { method } }, rawPath: path, headers: key ? { "x-staff-key": key } : {}, queryStringParameters: query, body: body ? JSON.stringify(body) : undefined });
+  assert.equal((await req("GET", "/staff/tweets", undefined)).statusCode, 401);
+  const list = JSON.parse((await req("GET", "/staff/tweets", "secret-key")).body);
+  assert.equal(list.tweets.length, 2);
+  assert.equal((await req("GET", "/staff/tweets", "secret-key", undefined, { status: "x" })).statusCode, 400);
+  assert.equal((await req("POST", "/staff/tweets/decision", "secret-key", { id: "a", decision: "approve" })).statusCode, 200);
+  assert.equal(tweets.rows[0].status, "approved");
+  await req("POST", "/staff/tweets/decision", "secret-key", { id: "b", decision: "reject" });
+  assert.equal(tweets.rows[1].status, "rejected");
+  assert.equal(tweets.rows[1].text, undefined);
+  await req("POST", "/staff/tweets/decision", "secret-key", { id: "a", decision: "delete" });
+  assert.equal(tweets.rows.length, 1);
+  assert.equal((await req("POST", "/staff/tweets/decision", "secret-key", { id: "b", decision: "x" })).statusCode, 400);
+});
+
+test("運営用つぶやきAPI: テーブルが無いときは503", async () => {
+  const h = createHandler(createGame(createMemoryRepo(course)), { staffKey: "secret-key" });
+  const r = await h({ requestContext: { http: { method: "GET" } }, rawPath: "/staff/tweets", headers: { "x-staff-key": "secret-key" } });
+  assert.equal(r.statusCode, 503);
+});
