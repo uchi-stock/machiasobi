@@ -21,6 +21,11 @@
   #act-progress { font-size:28px; font-weight:700; letter-spacing:2px; }
   #act-count { font-size:64px; font-weight:800; text-align:center; color:var(--acc); line-height:1.1; margin:4px 0; }
   .pop { animation: pop .22s ease-out; } @keyframes pop { 0% { transform:scale(1); } 40% { transform:scale(1.35); } 100% { transform:scale(1); } }
+  #guide { margin:12px 0; border-left:2px solid var(--acc); padding:2px 0 2px 12px; }
+  #guide summary { cursor:pointer; color:var(--acc); font-size:15px; letter-spacing:2px; }
+  #guide ol { list-style:none; margin:8px 0 2px; padding:0; counter-reset:g; }
+  #guide li { counter-increment:g; margin:4px 0; color:var(--fg); }
+  #guide li::before { content: counter(g, cjk-ideographic) "　"; color:var(--mute); }
   #me { display:flex; align-items:center; gap:10px; margin:8px 0; }
   #me img { width:40px; height:40px; border-radius:50%; object-fit:cover; background:#2a3548; }
 </style>
@@ -31,6 +36,16 @@
 <button id="login" class="sub" hidden>LINEでログイン</button>
 <a id="staff-link" href="staff.html" hidden style="display:block;text-align:center;background:#2a3548;color:var(--fg);border-radius:10px;padding:12px;margin:8px 0;text-decoration:none">運営メニューを開く</a>
 <p class="mute">湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。</p>
+
+<details id="guide">
+  <summary>気配の聞き方</summary>
+  <ol>
+    <li>役を選び、記憶の聴き手になる。</li>
+    <li>気配の濃いほうへ、歩く。地図は、ない。</li>
+    <li>着いたら、立ち止まって、謎を解く。</li>
+    <li>記憶が集まったら、「千の釜」へ。</li>
+  </ol>
+</details>
 
 <section id="s-warn" class="card" hidden>
   <h2>はじめる前に</h2>
@@ -437,6 +452,13 @@ async function loadMemories() {
     $("s-memories").hidden = false;
   } catch (e) { /* 記憶が読めなくても、謎解きは続けられる */ }
 }
+
+// 遊び方は、初回だけ開いておく。閉じたら、次からは閉じたままにする（いつでも、開き直せる）
+(function guide() {
+  const g = $("guide"), KEY = "machiasobi-guide-seen";
+  g.open = lsGet(KEY) !== "1";
+  g.addEventListener("toggle", () => { if (!g.open) lsSet(KEY, "1"); });
+})();
 
 async function start() {
   initLine(); setupVoice();
