@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: テストする
-        run: node --test bot/index.test.js
+        run: node --test bot/*.test.js
       - name: スタックを作成・更新する
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
