@@ -5,7 +5,14 @@ function createMemoryRepo(course) {
   const progress = new Map();
   const rewards = new Map();
   const stats = {};
+  let current = course;
   return {
+    async replaceCourse(items) {
+      const strip = ({ PK, SK, ...rest }) => rest;
+      const meta = items.find((i) => i.SK === "META");
+      const spots = items.filter((i) => i.SK.startsWith("SPOT#")).sort((a, b) => a.SK.localeCompare(b.SK));
+      current = { meta: strip(meta), spots: spots.map(strip) };
+    },
     async incrStat(name) {
       stats[name] = (stats[name] || 0) + 1;
     },
@@ -26,7 +33,7 @@ function createMemoryRepo(course) {
       return true;
     },
     async getCourse() {
-      return course;
+      return current;
     },
     async getProgress(id) {
       return progress.get(id) ? JSON.parse(JSON.stringify(progress.get(id))) : null;

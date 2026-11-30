@@ -8,7 +8,7 @@
 //   REWARD#<コード> / REWARD   … 引換コード（発行したユーザー、発行・使用の時刻）
 function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
   const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
-  const { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, UpdateCommand } = require("@aws-sdk/lib-dynamodb");
+  const { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, UpdateCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb");
   const doc = client || DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
   return {
@@ -25,6 +25,16 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
       if (!meta) throw new Error("コースが登録されていません");
       const spots = items.filter((i) => i.SK.startsWith("SPOT#")).sort((a, b) => a.SK.localeCompare(b.SK));
       return { meta, spots };
+    },
+    // コース全体を、置き換える。新しいアイテムを書いてから、古いスポットを消す
+    async replaceCourse(items) {
+      const PK = `COURSE#${courseId}`;
+      const existing = await doc.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "PK = :pk", ExpressionAttributeValues: { ":pk": PK } }));
+      for (const item of items) await doc.send(new PutCommand({ TableName: tableName, Item: item }));
+      const keep = new Set(items.map((i) => i.SK));
+      for (const old of existing.Items || []) {
+        if (!keep.has(old.SK)) await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK, SK: old.SK } }));
+      }
     },
     async getProgress(userId) {
       const res = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `USER#${userId}`, SK: "PROGRESS" } }));

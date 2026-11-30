@@ -4,30 +4,12 @@
 // 答えを含むため、実コンテンツはリポジトリに置かず、GitHub SecretsのCONTENT_JSONから渡す
 const fs = require("fs");
 
-function validate(content) {
-  const m = content && content.meta;
-  if (!m || !Array.isArray(m.roles) || m.roles.length === 0) throw new Error("meta.rolesが必要です");
-  if (!Array.isArray(m.finalAnswers) || m.finalAnswers.length === 0) throw new Error("meta.finalAnswersが必要です");
-  if (!Array.isArray(content.spots) || content.spots.length === 0) throw new Error("spotsが必要です");
-  content.spots.forEach((s, i) => {
-    const where = `spots[${i}]`;
-    if (!s.name || !s.question) throw new Error(`${where}: nameとquestionが必要です`);
-    if (typeof s.lat !== "number" || typeof s.lng !== "number") throw new Error(`${where}: lat/lngが必要です`);
-    if (!Array.isArray(s.answers) || s.answers.length === 0) throw new Error(`${where}: answersが必要です`);
-  });
-}
-
-function buildItems(content, courseId = "main") {
-  validate(content);
-  const PK = `COURSE#${courseId}`;
-  return [
-    { PK, SK: "META", ...content.meta },
-    ...content.spots.map((s, i) => ({ PK, SK: `SPOT#${String(i + 1).padStart(3, "0")}`, ...s })),
-  ];
-}
+const { validate, buildItems } = require("../src/content");
 
 async function main() {
-  const [file, tableName, courseId = "main"] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const ifEmpty = args.includes("--if-empty");
+  const [file, tableName, courseId = "main"] = args.filter((a) => !a.startsWith("--"));
   const content = JSON.parse(fs.readFileSync(file, "utf-8"));
   const items = buildItems(content, courseId);
   const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
@@ -38,6 +20,11 @@ async function main() {
   const existing = await doc.send(
     new QueryCommand({ TableName: tableName, KeyConditionExpression: "PK = :pk", ExpressionAttributeValues: { ":pk": PK } }),
   );
+  // 保存済みの内容(運営画面から保存したもの)を、上書きしない
+  if (ifEmpty && (existing.Items || []).some((i) => i.SK === "META")) {
+    console.log("保存済みのコンテンツがあるため、同期しませんでした");
+    return;
+  }
   for (const old of existing.Items || []) {
     if (!keep.has(old.SK)) await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK, SK: old.SK } }));
   }
