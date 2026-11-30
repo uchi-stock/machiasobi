@@ -37,6 +37,37 @@ function createDynamoStore({ tableName, salt, client, now = () => Date.now() }) 
       );
       return r.Count || 0;
     },
+    // 重複・連投の判定用（その日の、自分のつぶやきのハッシュと時刻）
+    async recentTweets(uid, day) {
+      const r = await doc.send(
+        new QueryCommand({
+          TableName: tableName,
+          KeyConditionExpression: "PK = :pk AND begins_with(SK, :p)",
+          ExpressionAttributeValues: { ":pk": key(uid), ":p": `TWEET#${day}` },
+          ProjectionExpression: "#h, createdAt",
+          ExpressionAttributeNames: { "#h": "hash" },
+        }),
+      );
+      return (r.Items || []).map((i) => ({ hash: i.hash, createdAt: i.createdAt }));
+    },
+    // LLMの1日の呼び出し数に上限を設ける（費用の急増対策）。取れたらtrue
+    async takeLlmBudget(day, cap) {
+      try {
+        await doc.send(
+          new UpdateCommand({
+            TableName: tableName,
+            Key: { PK: `COUNTER#llm#${day}`, SK: "N" },
+            UpdateExpression: "ADD n :one SET expiresAt = :ttl",
+            ConditionExpression: "attribute_not_exists(n) OR n < :cap",
+            ExpressionAttributeValues: { ":one": 1, ":cap": cap, ":ttl": ttl(2 * DAY) },
+          }),
+        );
+        return true;
+      } catch (e) {
+        if (e && e.name === "ConditionalCheckFailedException") return false;
+        throw e;
+      }
+    },
     async putTweet(uid, t) {
       const id = `${t.createdAt}-${crypto.randomBytes(3).toString("hex")}`;
       await doc.send(
@@ -103,6 +134,9 @@ function createMemoryStore() {
     async setState(uid, s) { states.set(uid, s); },
     async clearState(uid) { states.delete(uid); },
     async countToday(uid, day) { return tweets.filter((t) => t.uid === uid && t.day === day).length; },
+    async recentTweets(uid, day) { return tweets.filter((t) => t.uid === uid && t.day === day).map((t) => ({ hash: t.hash, createdAt: t.createdAt })); },
+    llmCalls: 0,
+    async takeLlmBudget(day, cap) { if (this.llmCalls >= cap) return false; this.llmCalls += 1; return true; },
     async putTweet(uid, t) { tweets.push({ uid, id: tweets.length + 1 + Math.random(), ...t }); },
     memories: [],
     async listByStatus(status) { return tweets.filter((t) => t.status === status).map((t) => ({ pk: `USER#${t.uid}`, sk: `TWEET#${t.id}`, text: t.text })); },

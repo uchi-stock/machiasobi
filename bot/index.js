@@ -62,9 +62,15 @@ function getFlow() {
     const { moderate } = require("./moderation");
     const { createTweetFlow } = require("./tweets");
     const store = createDynamoStore({ tableName: process.env.TABLE_NAME, salt: process.env.LINE_CHANNEL_SECRET });
+    const LLM_DAILY_CAP = Number(process.env.LLM_DAILY_CAP || 300);
     flow = createTweetFlow({
       store,
-      moderate: (t) => moderate(t, { apiKey: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || undefined }),
+      // LLMの呼び出しが1日の上限に達したら、キー無しと同じ扱いにして、運営の確認へ回す
+      moderate: async (t) => {
+        const day = new Date().toISOString().slice(0, 10);
+        const ok = await store.takeLlmBudget(day, LLM_DAILY_CAP);
+        return moderate(t, { apiKey: ok ? process.env.GEMINI_API_KEY : undefined, model: process.env.GEMINI_MODEL || undefined });
+      },
     });
   }
   return flow;
