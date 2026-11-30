@@ -16,4 +16,7 @@ test("返信の分岐", () => {
   assert.match(answer({ type: "message", message: { type: "text", text: "スタート" } }), /https:/);
   assert.match(answer({ type: "message", message: { type: "text", text: "ヒント" } }), /立ち止まって/);
   assert.equal(answer({ type: "message", message: { type: "image" } }), null);
+  assert.match(answer({ type: "follow" }, "テスト"), /テストさん/);
+  assert.match(answer({ type: "message", message: { type: "text", text: "スタート" } }, "テスト"), /テストさん/);
+  assert.match(answer({ type: "follow" }), /^あなた、/);
 });
