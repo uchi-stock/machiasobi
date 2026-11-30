@@ -54,3 +54,12 @@ test("スタッフ用API: STAFF_KEYが未設定なら、どんなキーでも無
   const r = await h({ requestContext: { http: { method: "POST" } }, rawPath: "/staff/redeem", headers: { "x-staff-key": "" }, body: "{}" });
   assert.equal(r.statusCode, 401);
 });
+
+test("CORS: プリフライト(OPTIONS)は認証なしで204を返し、通常の応答にも許可ヘッダーが付く", async () => {
+  const pre = await call("OPTIONS", "/state");
+  assert.equal(pre.statusCode, 204);
+  assert.equal(pre.headers["Access-Control-Allow-Origin"], "https://uchi-stock.github.io");
+  assert.match(pre.headers["Access-Control-Allow-Headers"], /Authorization/);
+  const res = await call("POST", "/session");
+  assert.equal(res.headers["Access-Control-Allow-Origin"], "https://uchi-stock.github.io");
+});

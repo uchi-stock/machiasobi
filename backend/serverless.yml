@@ -9,6 +9,7 @@ provider:
     TABLE_NAME: !Ref Table
     COURSE_ID: main
     STAFF_KEY: ${env:STAFF_KEY, ''}
+    ALLOWED_ORIGIN: https://uchi-stock.github.io
   iam:
     role:
       statements:
@@ -19,19 +20,6 @@ provider:
             - dynamodb:Query
             - dynamodb:UpdateItem
           Resource: !GetAtt Table.Arn
-  httpApi:
-    cors:
-      allowedOrigins:
-        - https://uchi-stock.github.io
-      allowedHeaders:
-        - Authorization
-        - Content-Type
-        - X-Staff-Key
-      allowedMethods:
-        - GET
-        - POST
-        - OPTIONS
-      maxAge: 3600
 
 functions:
   api:
