@@ -8,7 +8,7 @@ const { createGame, HttpError } = require("./game");
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://uchi-stock.github.io";
 const CORS = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Staff-Key",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Staff-Key, X-Line-Access-Token",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Max-Age": "3600",
   Vary: "Origin",
@@ -49,7 +49,9 @@ function staffAuthorized(event, staffKey) {
 const STATUSES = new Set(["review", "approved", "rejected"]);
 const DECISIONS = { approve: "approved", reject: "rejected" };
 
-function createHandler(game, { staffKey = "", tweets = null } = {}) {
+function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } = {}) {
+  // 運営の認証: 予備の合言葉（STAFF_KEYが設定されたとき）か、LINEログインのスタッフ名簿
+  const authorize = async (event) => staffAuthorized(event, staffKey) || (lineStaff ? lineStaff(event) : false);
   return async (event) => {
     try {
       const method = event.requestContext.http.method;
@@ -57,20 +59,20 @@ function createHandler(game, { staffKey = "", tweets = null } = {}) {
       if (method === "OPTIONS") return { statusCode: 204, headers: CORS, body: "" };
       // 窓口スタッフ用。STAFF_KEYが未設定のときは、無効にする
       if (method === "POST" && path === "/staff/redeem") {
-        if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
+        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
         const body = parseBody(event);
         return json(200, await game.redeem(body.code, body.confirm === true));
       }
       // 運営用: つぶやきの確認・承認・却下・削除。窓口用と同じ合言葉で保護する
       if (path === "/staff/tweets" && method === "GET") {
-        if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
+        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
         if (!tweets) return json(503, { message: "つぶやきのテーブルが、まだ使えません" });
         const status = (event.queryStringParameters && event.queryStringParameters.status) || "review";
         if (!STATUSES.has(status)) throw new HttpError(400, "状態が不正です");
         return json(200, { tweets: await tweets.listByStatus(status) });
       }
       if (path === "/staff/tweets/decision" && method === "POST") {
-        if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
+        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
         if (!tweets) return json(503, { message: "つぶやきのテーブルが、まだ使えません" });
         const body = parseBody(event);
         if (!body.id) throw new HttpError(400, "idが必要です");
@@ -80,7 +82,7 @@ function createHandler(game, { staffKey = "", tweets = null } = {}) {
         return json(200, { ok: true });
       }
       if (method === "GET" && path === "/staff/stats") {
-        if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
+        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
         return json(200, await game.stats());
       }
       // 公開用: 運営が承認した記憶だけを返す。原文のつぶやきは、返さない
@@ -90,14 +92,14 @@ function createHandler(game, { staffKey = "", tweets = null } = {}) {
       }
       // 運営用: 記憶（要約の下書き）の確認・承認・却下・削除
       if (path === "/staff/memories" && method === "GET") {
-        if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
+        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
         if (!tweets) return json(503, { message: "つぶやきのテーブルが、まだ使えません" });
         const status = (event.queryStringParameters && event.queryStringParameters.status) || "review";
         if (!STATUSES.has(status)) throw new HttpError(400, "状態が不正です");
         return json(200, { memories: await tweets.listMemories(status) });
       }
       if (path === "/staff/memories/decision" && method === "POST") {
-        if (!staffAuthorized(event, staffKey)) return json(401, { message: "認証が必要です" });
+        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
         if (!tweets) return json(503, { message: "つぶやきのテーブルが、まだ使えません" });
         const body = parseBody(event);
         if (!body.id) throw new HttpError(400, "idが必要です");
@@ -128,9 +130,17 @@ let cached;
 exports.handler = async (event) => {
   if (!cached) {
     const { createDynamoRepo } = require("./repo");
+    const tweetsRepo = process.env.TWEETS_TABLE ? require("./tweets-repo").createDynamoTweetsRepo({ tableName: process.env.TWEETS_TABLE }) : null;
     cached = createHandler(createGame(createDynamoRepo({ tableName: process.env.TABLE_NAME, courseId: process.env.COURSE_ID || "main" })), {
       staffKey: process.env.STAFF_KEY || "",
-      tweets: process.env.TWEETS_TABLE ? require("./tweets-repo").createDynamoTweetsRepo({ tableName: process.env.TWEETS_TABLE }) : null,
+      tweets: tweetsRepo,
+      lineStaff: tweetsRepo
+        ? require("./line-staff").createLineStaffVerifier({
+            loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID,
+            salt: process.env.LINE_CHANNEL_SECRET,
+            getStaff: (h) => tweetsRepo.getStaff(h),
+          })
+        : null,
     });
   }
   return cached(event);

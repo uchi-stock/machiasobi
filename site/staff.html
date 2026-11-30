@@ -27,8 +27,12 @@
 <p class="mute">参加者の画面に出ている引換コードを入れて、確認する。</p>
 
 <div class="card">
-  <label class="mute" for="key">窓口用の合言葉（この端末のタブを閉じるまで覚える）</label>
-  <input id="key" type="password" autocomplete="off">
+  <p id="who" class="mute">LINEログインの確認中…</p>
+  <p class="mute">スタッフでないLINEユーザーは、使えない。スタッフの登録は、LINEのbotで行う。</p>
+  <details>
+    <summary class="mute">予備: 合言葉で入る</summary>
+    <input id="key" type="password" autocomplete="off" placeholder="合言葉（通常は、不要）">
+  </details>
 </div>
 
 <div class="card">
@@ -65,13 +69,36 @@ const API = (window.APP_CONFIG && window.APP_CONFIG.apiUrl) || "";
 const $ = (id) => document.getElementById(id);
 try { $("key").value = sessionStorage.getItem("machiasobi-staff-key") || ""; } catch (e) {}
 
-async function call(confirm) {
+// 認証: 合言葉が入っていればそれを使い、無ければ、LINEログインのアクセストークンを使う
+const LIFF_ID = "2012884588-TX0bFpiC";
+function authHeaders() {
+  const h = { "Content-Type": "application/json" };
   const key = $("key").value;
-  try { sessionStorage.setItem("machiasobi-staff-key", key); } catch (e) {}
+  if (key) h["X-Staff-Key"] = key;
+  else if (window.liff && liff.isLoggedIn && liff.isLoggedIn()) h["X-Line-Access-Token"] = liff.getAccessToken();
+  return h;
+}
+function initLiff() {
+  const sc = document.createElement("script");
+  sc.src = "https://static.line-scdn.net/liff/edge/2/sdk.js";
+  sc.onload = async () => {
+    try {
+      await liff.init({ liffId: LIFF_ID });
+      if (!liff.isLoggedIn()) { $("who").textContent = "LINEログインへ移動します…"; liff.login({ redirectUri: location.href }); return; }
+      $("who").textContent = "LINEでログイン中。スタッフの方は、そのまま使えます。";
+    } catch (e) { $("who").textContent = "LINEログインを開始できませんでした。予備の合言葉も使えます。"; }
+  };
+  sc.onerror = () => { $("who").textContent = "LINEログインを読み込めませんでした。予備の合言葉も使えます。"; };
+  document.head.appendChild(sc);
+}
+initLiff();
+
+async function call(confirm) {
+  try { sessionStorage.setItem("machiasobi-staff-key", $("key").value); } catch (e) {}
   const res = await fetch(API + "/staff/redeem", {
-    method: "POST", headers: { "Content-Type": "application/json", "X-Staff-Key": key },
+    method: "POST", headers: authHeaders(),
     body: JSON.stringify({ code: $("code").value, confirm }) });
-  if (res.status === 401) throw new Error("窓口用の合言葉が違います");
+  if (res.status === 401) throw new Error("スタッフとして認められませんでした（LINEで、スタッフ登録が必要です）");
   if (!res.ok) throw new Error("通信に失敗しました");
   return res.json();
 }
@@ -81,10 +108,9 @@ function render(r) {
   $("redeem").hidden = r.status !== "valid";
 }
 async function staffApi(path, method, body) {
-  const key = $("key").value;
-  try { sessionStorage.setItem("machiasobi-staff-key", key); } catch (e) {}
-  const res = await fetch(API + path, { method, headers: { "Content-Type": "application/json", "X-Staff-Key": key }, body: body ? JSON.stringify(body) : undefined });
-  if (res.status === 401) throw new Error("窓口用の合言葉が違います");
+  try { sessionStorage.setItem("machiasobi-staff-key", $("key").value); } catch (e) {}
+  const res = await fetch(API + path, { method, headers: authHeaders(), body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401) throw new Error("スタッフとして認められませんでした（LINEで、スタッフ登録が必要です）");
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "通信に失敗しました");
   return data;

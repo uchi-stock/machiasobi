@@ -41,8 +41,10 @@ jobs:
         run: npm test
       - name: デプロイする
         env:
-          # 窓口スタッフ用の合言葉。未設定のときは、スタッフ用APIが無効になる
+          # 予備の合言葉。通常は、LINEログインのスタッフ名簿で認証する
           STAFF_KEY: ${{ secrets.STAFF_KEY }}
+          # スタッフ名簿のIDのハッシュ用（botと同じソルト）
+          LINE_CHANNEL_SECRET: ${{ secrets.LINE_CHANNEL_SECRET }}
         run: npx osls deploy
       - name: コンテンツを同期する
         env:

@@ -96,3 +96,7 @@ test("LLMの1日の上限: 上限を超えると、LLMを使わない扱いに�
   assert.equal(await store.takeLlmBudget("d", 2), true);
   assert.equal(await store.takeLlmBudget("d", 2), false);
 });
+
+test("ハッシュは、APIのスタッフ認証(backend/src/line-staff.js)と同じ値になる", () => {
+  assert.equal(hashUser("Uabc123", "salt"), "342fb93f2b0ff47c361be47d7f0b2971");
+});

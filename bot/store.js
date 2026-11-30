@@ -77,6 +77,68 @@ function createDynamoStore({ tableName, salt, client, now = () => Date.now() }) 
         }),
       );
     },
+    // ---- スタッフ名簿（LINEのIDのハッシュで保存する）----
+    async getStaffRole(uid) {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `STAFF#${hashUser(uid, salt)}`, SK: "ROLE" } }));
+      return r.Item ? r.Item.role : null;
+    },
+    async addStaff(uid, role) {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `STAFF#${hashUser(uid, salt)}`, SK: "ROLE", role, addedAt: new Date(now()).toISOString() } }));
+    },
+    async removeStaff(uid) {
+      await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK: `STAFF#${hashUser(uid, salt)}`, SK: "ROLE" } }));
+    },
+    // 登録の受付（デプロイ用のworkflowが、15分だけ開く）
+    async isSetupOpen() {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: "SETUP#owner", SK: "WINDOW" } }));
+      return Boolean(r.Item && r.Item.expiresAt > Math.floor(now() / 1000));
+    },
+    async closeSetup() {
+      await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK: "SETUP#owner", SK: "WINDOW" } }));
+    },
+    // オーナーは、1人だけ。すでにいれば、false（原子的に判定する）
+    async setOwner(uid) {
+      try {
+        await doc.send(new PutCommand({ TableName: tableName, Item: { PK: "STAFF#OWNER", SK: "O", at: new Date(now()).toISOString() }, ConditionExpression: "attribute_not_exists(PK)" }));
+      } catch (e) {
+        if (e && e.name === "ConditionalCheckFailedException") return false;
+        throw e;
+      }
+      await this.addStaff(uid, "owner");
+      return true;
+    },
+    async createInvite(code) {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `INVITE#${code}`, SK: "I", expiresAt: ttl(600) } }));
+    },
+    // 有効なコードを、1回だけ使う。使えたらtrue
+    async consumeInvite(code) {
+      try {
+        await doc.send(
+          new DeleteCommand({
+            TableName: tableName,
+            Key: { PK: `INVITE#${code}`, SK: "I" },
+            ConditionExpression: "attribute_exists(PK) AND expiresAt > :now",
+            ExpressionAttributeValues: { ":now": Math.floor(now() / 1000) },
+          }),
+        );
+        return true;
+      } catch (e) {
+        if (e && e.name === "ConditionalCheckFailedException") return false;
+        throw e;
+      }
+    },
+    async bumpAttempts(uid) {
+      const r = await doc.send(
+        new UpdateCommand({
+          TableName: tableName,
+          Key: { PK: `${key(uid)}`, SK: "ATTEMPTS" },
+          UpdateExpression: "ADD n :one SET expiresAt = :ttl",
+          ExpressionAttributeValues: { ":one": 1, ":ttl": ttl(600) },
+          ReturnValues: "UPDATED_NEW",
+        }),
+      );
+      return r.Attributes.n;
+    },
     // 運営・要約用。承認済みなどの、状態ごとの一覧（原文を含む。判定の理由は、含めない）
     async listByStatus(status, limit = 20) {
       const r = await doc.send(
@@ -135,6 +197,20 @@ function createMemoryStore() {
     async clearState(uid) { states.delete(uid); },
     async countToday(uid, day) { return tweets.filter((t) => t.uid === uid && t.day === day).length; },
     async recentTweets(uid, day) { return tweets.filter((t) => t.uid === uid && t.day === day).map((t) => ({ hash: t.hash, createdAt: t.createdAt })); },
+    staff: new Map(),
+    setup: false,
+    owner: false,
+    invites: new Set(),
+    attempts: new Map(),
+    async getStaffRole(uid) { return this.staff.get(uid) || null; },
+    async addStaff(uid, role) { this.staff.set(uid, role); },
+    async removeStaff(uid) { this.staff.delete(uid); },
+    async isSetupOpen() { return this.setup; },
+    async closeSetup() { this.setup = false; },
+    async setOwner(uid) { if (this.owner) return false; this.owner = true; this.staff.set(uid, "owner"); return true; },
+    async createInvite(code) { this.invites.add(code); },
+    async consumeInvite(code) { return this.invites.delete(code); },
+    async bumpAttempts(uid) { const n = (this.attempts.get(uid) || 0) + 1; this.attempts.set(uid, n); return n; },
     llmCalls: 0,
     async takeLlmBudget(day, cap) { if (this.llmCalls >= cap) return false; this.llmCalls += 1; return true; },
     async putTweet(uid, t) { tweets.push({ uid, id: tweets.length + 1 + Math.random(), ...t }); },

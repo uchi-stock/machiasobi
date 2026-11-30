@@ -5,5 +5,5 @@
 - 本リポジトリは「鬼太郎 × 仙川の歴史 没入型謎解き」のアイデア検証用である。フェーズ2のミニマム構成（ログイン無し・GitHub Pages配信・ビルド無しの静的サイト）で作る
 - lintの厳格化・カバレッジ閾値は、フェーズ4まで設定しない
 - 配信URL: https://uchi-stock.github.io/machiasobi/
-- 組織レベルで登録済みのSecrets（`GEMINI_API_KEY`・`AWS_ACCESS_KEY_ID`・`AWS_SECRET_ACCESS_KEY`等）の登録を、ユーザーへ依頼しない。存在と有効性は、値を表示しない一時workflowで確かめる（dev-standardsの`docs/cicd-pipeline-specification.md`「共通の環境変数」）。このリポジトリ固有のSecretsは、`STAFF_KEY`（窓口・運営画面の合言葉）と`CONTENT_JSON`（実コンテンツ）
+- 組織レベルで登録済みのSecrets（`GEMINI_API_KEY`・`AWS_ACCESS_KEY_ID`・`AWS_SECRET_ACCESS_KEY`等）の登録を、ユーザーへ依頼しない。存在と有効性は、値を表示しない一時workflowで確かめる（dev-standardsの`docs/cicd-pipeline-specification.md`「共通の環境変数」）。このリポジトリ固有のSecretsは、`CONTENT_JSON`（実コンテンツ）と、予備の`STAFF_KEY`（通常は不要。運営画面は、LINEのスタッフ名簿で認証する）
 - LLMの出力は、JSONとして崩れることがある前提で、`bot/llm-json.js`で読む。1日の呼び出し数には上限を設ける（dev-standardsの`docs/llm-dual-format-response-pattern.md`・`docs/daily-rate-limit-pattern.md`）
