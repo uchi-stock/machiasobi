@@ -42,3 +42,11 @@ test("店の検証: 正しい店は通り、不正なid・重複・長すぎる�
   assert.throws(() => validate(shops([{ id: "a", name: "x", line: "あ".repeat(81) }])), /line/);
   assert.throws(() => validate(shops("x")), /配列/);
 });
+
+test("半径・緯度経度の検証", () => {
+  const spot = (extra) => ({ ...sample, spots: [{ name: "x", question: "q", lat: 35, lng: 139, answers: ["a"], ...extra }] });
+  assert.doesNotThrow(() => validate(spot({ radius: 80 })));
+  assert.throws(() => validate(spot({ radius: 5 })), /radius/);
+  assert.throws(() => validate(spot({ lat: 200 })), /緯度/);
+  assert.throws(() => validate(spot({ lng: NaN })), /緯度/);
+});

@@ -236,3 +236,32 @@ test("店主の一言: 店のidで返し、来店を数える。無い店は404"
   await assert.rejects(() => g.shop("none"), { status: 404 });
   assert.deepEqual((await g.stats()).shops, [{ id: "pan", name: "パン屋", visits: 2 }]);
 });
+
+test("1問ずつの編集: 追加・更新・並べ替え・削除ができ、不正な内容は保存されない", async () => {
+  const g = make();
+  const spot = { name: "新地点", lat: 35.1, lng: 139.1, question: "新問題", answers: ["こたえ"] };
+  assert.equal((await g.upsertSpot(null, spot)).spots, 3);
+  assert.equal((await g.getContent()).spots[2].name, "新地点");
+  await g.upsertSpot(2, { ...spot, name: "直した地点" });
+  assert.equal((await g.getContent()).spots[2].name, "直した地点");
+  await g.moveSpot(2, "up");
+  assert.deepEqual((await g.getContent()).spots.map((s) => s.name), ["地点1", "直した地点", "地点2"]);
+  await assert.rejects(() => g.moveSpot(0, "up"), { status: 400 });
+  await assert.rejects(() => g.upsertSpot(null, { name: "x", question: "q", lat: 1, lng: 1, answers: [] }), { status: 400 });
+  await assert.rejects(() => g.upsertSpot(9, spot), { status: 400 });
+  await g.deleteSpot(1);
+  assert.deepEqual((await g.getContent()).spots.map((s) => s.name), ["地点1", "地点2"]);
+  assert.equal((await g.getContent()).spots.length, 2);
+});
+
+test("1問ずつの編集: 最後の1問は削除できない。全体の設定は、知らない項目を残して更新できる", async () => {
+  const one = { meta: { roles: ["A役"], finalAnswers: ["x"], custom: 1 }, spots: [{ name: "s", lat: 1, lng: 1, question: "q", answers: ["a"] }] };
+  const g = createGame(createMemoryRepo(one));
+  await assert.rejects(() => g.deleteSpot(0), { status: 400 });
+  await g.updateMeta({ finalAnswers: ["ひみつ"], testMode: true });
+  const m = (await g.getContent()).meta;
+  assert.deepEqual(m.finalAnswers, ["ひみつ"]);
+  assert.equal(m.testMode, true);
+  assert.equal(m.custom, 1);
+  await assert.rejects(() => g.updateMeta({ roles: [] }), { status: 400 });
+});
