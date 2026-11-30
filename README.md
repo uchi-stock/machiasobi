@@ -8,3 +8,4 @@
 ## ドキュメント
 
 - [構成・データ・APIの設計](docs/architecture.md)
+- [個人情報の扱いの方針](docs/privacy.md)

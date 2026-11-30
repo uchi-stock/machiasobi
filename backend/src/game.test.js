@@ -91,3 +91,27 @@ test("testModeが無ければ座標を返さず、有れば次のスポットの
   assert.deepEqual(s.testSpot, { lat: 35.0, lng: 139.0 });
   assert.ok(!JSON.stringify(s).includes("いち"));
 });
+
+async function finish(g, u) {
+  await g.setRole(u, "A役");
+  await g.locate(u, HERE);
+  await g.answer(u, "いち");
+  await g.locate(u, { lat: 35.01, lng: 139.0, accuracy: 5 });
+  await g.answer(u, "に");
+  return (await g.final(u, "千の釜")).rewardCode;
+}
+
+test("引換コード: 確認だけでは使用済みにならず、確定で一回だけ使用済みになる", async () => {
+  const g = make();
+  const code = await finish(g, "u");
+  assert.equal((await g.redeem(code, false)).status, "valid");
+  assert.equal((await g.redeem(code.toLowerCase(), true)).status, "redeemed");
+  assert.equal((await g.redeem(code, true)).status, "used");
+  assert.equal((await g.redeem(code, false)).status, "used");
+});
+
+test("引換コード: 存在しない・空のコードは無効", async () => {
+  const g = make();
+  assert.equal((await g.redeem("ZZZZZZZZ", true)).status, "invalid");
+  assert.equal((await g.redeem("", true)).status, "invalid");
+});

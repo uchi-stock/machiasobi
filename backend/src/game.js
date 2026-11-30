@@ -130,6 +130,18 @@ function createGame(repo, now = () => Date.now()) {
       return { hints: hints.slice(0, p.hintLevel), more: p.hintLevel < hints.length };
     },
 
+    // 窓口スタッフ用。confirmが真のときだけ、使用済みにする（二重引換を防ぐ）
+    async redeem(code, confirm) {
+      const c = String(code || "").trim().toUpperCase();
+      const r = c ? await repo.getReward(c) : null;
+      if (!r) return { status: "invalid" };
+      if (r.usedAt) return { status: "used", usedAt: r.usedAt };
+      if (!confirm) return { status: "valid", issuedAt: r.issuedAt };
+      const ok = await repo.markRewardUsed(c, new Date(now()).toISOString());
+      if (!ok) return { status: "used" };
+      return { status: "redeemed" };
+    },
+
     // 全スポットを解いたあとの合言葉。正解で、一回限りの引換コードを発行する
     async final(userId, text) {
       const c = await course();
@@ -141,6 +153,7 @@ function createGame(repo, now = () => Date.now()) {
       p.doneAt = new Date(now()).toISOString();
       p.rewardCode = crypto.randomBytes(4).toString("hex").toUpperCase();
       await repo.putProgress(userId, p);
+      await repo.putReward(p.rewardCode, { issuedAt: p.doneAt });
       return { correct: true, ...view(p, c) };
     },
   };

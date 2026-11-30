@@ -36,3 +36,21 @@ test("トークンが無い、または短いと401。不明なパスは404、�
   const bad = await handler({ requestContext: { http: { method: "POST" } }, rawPath: "/role", headers: { authorization: `Bearer ${token}` }, body: "{" });
   assert.equal(bad.statusCode, 400);
 });
+
+const staffHandler = createHandler(createGame(createMemoryRepo(course)), { staffKey: "secret-key" });
+const staffCall = (key, body) =>
+  staffHandler({ requestContext: { http: { method: "POST" } }, rawPath: "/staff/redeem", headers: key ? { "x-staff-key": key } : {}, body: JSON.stringify(body) });
+
+test("スタッフ用API: キーが違う・無いと401、正しければ判定を返す", async () => {
+  assert.equal((await staffCall(undefined, { code: "A" })).statusCode, 401);
+  assert.equal((await staffCall("wrong-key!", { code: "A" })).statusCode, 401);
+  const ok = await staffCall("secret-key", { code: "ZZZZZZZZ" });
+  assert.equal(ok.statusCode, 200);
+  assert.equal(JSON.parse(ok.body).status, "invalid");
+});
+
+test("スタッフ用API: STAFF_KEYが未設定なら、どんなキーでも無効", async () => {
+  const h = createHandler(createGame(createMemoryRepo(course)));
+  const r = await h({ requestContext: { http: { method: "POST" } }, rawPath: "/staff/redeem", headers: { "x-staff-key": "" }, body: "{}" });
+  assert.equal(r.statusCode, 401);
+});

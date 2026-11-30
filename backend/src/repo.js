@@ -4,9 +4,10 @@
 //   COURSE#<id> / META        … 役、最終の合言葉、既定の半径
 //   COURSE#<id> / SPOT#<連番>  … スポット（座標・問題・答え・ヒント）
 //   USER#<userId> / PROGRESS  … 参加者の進捗
+//   REWARD#<コード> / REWARD   … 引換コード（発行したユーザー、発行・使用の時刻）
 function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
   const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
-  const { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } = require("@aws-sdk/lib-dynamodb");
+  const { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, UpdateCommand } = require("@aws-sdk/lib-dynamodb");
   const doc = client || DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
   return {
@@ -27,6 +28,30 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
     async getProgress(userId) {
       const res = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `USER#${userId}`, SK: "PROGRESS" } }));
       return res.Item ? res.Item.progress : null;
+    },
+    async putReward(code, data) {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `REWARD#${code}`, SK: "REWARD", ...data } }));
+    },
+    async getReward(code) {
+      const res = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `REWARD#${code}`, SK: "REWARD" } }));
+      return res.Item || null;
+    },
+    async markRewardUsed(code, usedAt) {
+      try {
+        await doc.send(
+          new UpdateCommand({
+            TableName: tableName,
+            Key: { PK: `REWARD#${code}`, SK: "REWARD" },
+            UpdateExpression: "SET usedAt = :t",
+            ConditionExpression: "attribute_exists(PK) AND attribute_not_exists(usedAt)",
+            ExpressionAttributeValues: { ":t": usedAt },
+          }),
+        );
+        return true;
+      } catch (e) {
+        if (e && e.name === "ConditionalCheckFailedException") return false;
+        throw e;
+      }
     },
     async putProgress(userId, progress) {
       await doc.send(

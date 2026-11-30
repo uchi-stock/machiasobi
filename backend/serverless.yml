@@ -8,6 +8,7 @@ provider:
   environment:
     TABLE_NAME: !Ref Table
     COURSE_ID: main
+    STAFF_KEY: ${env:STAFF_KEY, ''}
   iam:
     role:
       statements:
@@ -16,6 +17,7 @@ provider:
             - dynamodb:GetItem
             - dynamodb:PutItem
             - dynamodb:Query
+            - dynamodb:UpdateItem
           Resource: !GetAtt Table.Arn
   httpApi:
     cors:
@@ -24,6 +26,7 @@ provider:
       allowedHeaders:
         - Authorization
         - Content-Type
+        - X-Staff-Key
       allowedMethods:
         - GET
         - POST
