@@ -28,6 +28,29 @@
 <button id="login" class="sub" hidden>LINEでログイン</button>
 <p class="mute">湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。</p>
 
+<section id="s-warn" class="card" hidden>
+  <h2>はじめる前に</h2>
+  <p>この旅は、街を歩いて進む。</p>
+  <p>歩きながらスマホを見ないこと。謎は、立ち止まって、安全な場所で解こう。</p>
+  <p>車や自転車、ほかの人にも気をつけて。</p>
+  <button id="warn-ok">わかった、はじめる</button>
+</section>
+
+<section id="s-perm" class="card" hidden>
+  <h2>気配を感じ取る力を貸して</h2>
+  <p>センの気配をたどるには、あなたの今いる場所が必要。</p>
+  <p class="mute">位置は、その場で距離を測るだけに使う。保存しない。画面を開いている間だけ使う。</p>
+  <button id="perm-ok">位置情報を使う</button>
+</section>
+
+<section id="s-denied" class="card" hidden>
+  <h2 id="denied-title">位置情報が使えない</h2>
+  <p id="denied-msg"></p>
+  <p class="mute">iPhone: 「設定」→「プライバシーとセキュリティ」→「位置情報サービス」で、LINEとSafariを「このAppの使用中のみ許可」にする。</p>
+  <p class="mute">Android: 「設定」→「アプリ」→ LINEまたはChrome →「権限」→「位置情報」を許可する。</p>
+  <button id="denied-retry">もう一度、試す</button>
+</section>
+
 <section id="s-prep" class="card" hidden>
   <p id="prep-msg">ただいま準備中です。しばらくしてから開き直してください。</p>
 </section>
@@ -82,6 +105,7 @@
 const API = (window.APP_CONFIG && window.APP_CONFIG.apiUrl) || "";
 const TOKEN_KEY = "machiasobi-token";
 const $ = (id) => document.getElementById(id);
+let permOk = false, permDenied = false;
 let state = null, pos = null, fake = null, testSpot = null, watchId = null, busy = false, lastSent = 0;
 
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -101,18 +125,24 @@ async function api(path, method, body) {
   return data;
 }
 
+const ACK_KEY = "machiasobi-ack";
 function show() {
-  const playing = state && state.role && !state.finished && !state.done;
-  $("s-role").hidden = !(state && !state.role);
-  $("s-play").hidden = !playing;
-  $("s-end").hidden = !(state && state.role && state.finished && !state.done);
-  $("s-done").hidden = !(state && state.done);
+  const acked = lsGet(ACK_KEY) === "1";
+  $("s-warn").hidden = !(state && !acked);
+  const ready = state && acked;
+  const playing = ready && state.role && !state.finished && !state.done;
+  $("s-role").hidden = !(ready && !state.role);
+  $("s-play").hidden = !(playing && permOk);
+  $("s-end").hidden = !(ready && state.role && state.finished && !state.done);
+  $("s-done").hidden = !(ready && state.done);
+  $("s-perm").hidden = !(playing && !permOk && !permDenied);
+  $("s-denied").hidden = !(playing && permDenied);
   if (!state) return;
   testSpot = state.testSpot || null; $("s-test").hidden = !testSpot;
   if (!state.role) {
     $("roles").textContent = "";
     state.roles.forEach((r) => { const b = document.createElement("button"); b.textContent = r;
-      b.onclick = async () => { state = await api("/role", "POST", { role: r }); show(); startGps(); }; $("roles").appendChild(b); });
+      b.onclick = async () => { state = await api("/role", "POST", { role: r }); show(); ensurePerm(); }; $("roles").appendChild(b); });
   }
   $("role").textContent = state.role || "";
   $("bottle").textContent = "●".repeat(state.index) + "○".repeat(Math.max(0, state.total - state.index));
@@ -157,13 +187,33 @@ async function locate(p) {
   } catch (e) { $("radar-msg").textContent = e.message; } finally { busy = false; }
 }
 
+function denied(title, msg) { permOk = false; permDenied = true; $("denied-title").textContent = title; $("denied-msg").textContent = msg; show(); }
+
 function startGps() {
-  if (!("geolocation" in navigator)) { $("radar-msg").textContent = "この端末では位置情報が使えません。"; return; }
+  if (!("geolocation" in navigator)) { denied("位置情報が使えない", "この端末・ブラウザでは、位置情報が使えない。別のブラウザ（SafariやChrome）で開き直してみて。"); return; }
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = navigator.geolocation.watchPosition(
-    (p) => { if (!fake) locate({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }); },
-    () => { if (!fake) $("radar-msg").textContent = "位置情報が許可されていません。"; },
-    { enableHighAccuracy: true, maximumAge: 3000 });
+    (p) => { if (!permOk) { permOk = true; permDenied = false; show(); } if (!fake) locate({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }); },
+    (e) => {
+      if (fake) return;
+      if (e.code === 1) denied("位置情報が許可されていない", "気配をたどるには、位置情報の許可が必要。端末の設定で、許可してから、もう一度試してみて。");
+      else if (e.code === 2) denied("位置が分からない", "いまは位置を取得できない。空の開けた所へ移動して、もう一度試してみて。");
+      else if (!permOk) denied("位置の取得に時間がかかっている", "電波のよい所で、もう一度試してみて。");
+    },
+    { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
+}
+
+// 許可ダイアログの前に、物語の言葉で理由を説明する。すでに許可済みなら、説明を省く
+async function ensurePerm() {
+  if (!state || !state.role) return;
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      const r = await navigator.permissions.query({ name: "geolocation" });
+      if (r.state === "granted") { permOk = true; permDenied = false; show(); startGps(); return; }
+      if (r.state === "denied") { denied("位置情報が許可されていない", "気配をたどるには、位置情報の許可が必要。端末の設定で、許可してから、もう一度試してみて。"); return; }
+    }
+  } catch (e) { /* 対応していない環境では、説明画面から始める */ }
+  show();
 }
 
 $("submit").onclick = async () => {
@@ -186,8 +236,11 @@ $("final-submit").onclick = async () => {
     if (r.correct) { state = r; show(); } else { $("final-msg").textContent = "まだ記憶が足りない…"; $("final-msg").className = "msg ng"; }
   } catch (e) { $("final-msg").textContent = e.message; }
 };
-$("teleport").onclick = () => { if (testSpot) { fake = true; lastSent = 0; locate({ lat: testSpot.lat, lng: testSpot.lng, accuracy: 5 }); } };
+$("teleport").onclick = () => { if (testSpot) { fake = true; permOk = true; permDenied = false; show(); lastSent = 0; locate({ lat: testSpot.lat, lng: testSpot.lng, accuracy: 5 }); } };
 $("real").onclick = () => { fake = null; lastSent = 0; startGps(); };
+$("warn-ok").onclick = () => { lsSet(ACK_KEY, "1"); show(); ensurePerm(); };
+$("perm-ok").onclick = () => startGps();
+$("denied-retry").onclick = () => { permDenied = false; show(); startGps(); };
 
 // 表示名とアイコンは、この画面に表示するだけ。保存も送信もしない
 const LIFF_ID = "";
@@ -216,7 +269,7 @@ async function start() {
   if (!API) { $("s-prep").hidden = false; return; }
   try {
     state = await api("/state", "GET");
-    show(); drawRadar(null); if (state.role) startGps();
+    show(); drawRadar(null); if (lsGet(ACK_KEY) === "1") ensurePerm();
   } catch (e) { $("prep-msg").textContent = "つながりません。電波のよい所で、開き直してください。"; $("s-prep").hidden = false; }
 }
 start();
