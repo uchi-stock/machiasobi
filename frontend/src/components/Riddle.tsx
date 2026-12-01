@@ -7,10 +7,12 @@ import { CoopPanel } from "./CoopPanel";
 
 type Msg = { text: string; ng: boolean };
 
-// 「u/<id>」は、運営画面で登録した画像(APIが配る)。それ以外は、img/配下かhttpsのURL
+// 「u/<id>」は、運営画面で登録した画像(APIが配る)。「img/…」は、サイトのルートの画像
+// (この画面は /next/ にあるため、ひとつ上から読む)。それ以外は、httpsのURL
 function imageSrc(image: string | null): string | null {
   if (!image) return null;
-  return /^u\/[a-f0-9]{16}$/.test(image) ? API + "/img/" + image.slice(2) : image;
+  if (/^u\/[a-f0-9]{16}$/.test(image)) return API + "/img/" + image.slice(2);
+  return image.startsWith("img/") ? new URL("../" + image, document.baseURI).href : image;
 }
 
 // 声で答える(ブラウザの音声認識)。対応していない環境では、ボタンを出さない

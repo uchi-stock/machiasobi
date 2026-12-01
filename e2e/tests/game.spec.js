@@ -1,7 +1,11 @@
 const { test, expect } = require("@playwright/test");
+const { captureScreenshot } = require("../screenshot");
 
 // 現行の静的な画面(/)と、移行先のReactの画面(/next/)で、同じテストを通す
 const APP = process.env.E2E_APP === "next" ? "/next/" : "/";
+// 新旧の画面のスクリーンショットを、名前で区別する
+const TAG = process.env.E2E_APP === "next" ? "next" : "static";
+const LABEL = process.env.E2E_APP === "next" ? "新しい画面(React)" : "現行の画面";
 
 // 位置の自動判定を待たず、テスト用ボタンで現地にいる扱いにする
 async function teleport(p) {
@@ -43,9 +47,10 @@ async function playToCoop(p) {
   await p.waitForSelector("#coop:not([hidden])");
 }
 
-test("遊び方: 初回は開き、閉じたあとの再訪では閉じたまま、開き直せる", async ({ page }) => {
+test("遊び方: 初回は開き、閉じたあとの再訪では閉じたまま、開き直せる", async ({ page }, testInfo) => {
   await page.goto(APP);
   await page.waitForSelector("#s-warn:not([hidden])");
+  await captureScreenshot(page, testInfo, `${TAG}-01-guide`, `${LABEL}: 初回の画面(遊び方と注意書き)`);
   expect(await page.evaluate(() => document.getElementById("guide").open)).toBe(true);
   await page.click("#guide summary");
   // toggleイベントは非同期で保存されるため、保存を待ってから再読み込みする
@@ -57,13 +62,15 @@ test("遊び方: 初回は開き、閉じたあとの再訪では閉じたまま
   expect(await page.evaluate(() => document.getElementById("guide").open)).toBe(true);
 });
 
-test("現地に着くまで出題は開かず、誤答は先へ進まず、正解で次へ進む", async ({ page }) => {
+test("現地に着くまで出題は開かず、誤答は先へ進まず、正解で次へ進む", async ({ page }, testInfo) => {
   const errs = [];
   page.on("pageerror", (e) => errs.push(e.message));
   await start(page);
   await expect(page.locator("#riddle")).toBeHidden();
+  await captureScreenshot(page, testInfo, `${TAG}-02-role`, `${LABEL}: 役を選んだあと(現地に着く前)`);
   await teleport(page);
   await page.waitForSelector("#riddle:not([hidden])");
+  await captureScreenshot(page, testInfo, `${TAG}-03-riddle`, `${LABEL}: 現地に着いて、出題が出た画面`);
   await answer(page, "ちがう");
   await expect(page.locator("#msg")).not.toHaveText("");
   await answer(page, "サンプル");
@@ -71,7 +78,7 @@ test("現地に着くまで出題は開かず、誤答は先へ進まず、正�
   expect(errs).toEqual([]);
 });
 
-test("二人で最後まで: 同時でないと進まず、同時に振ると進み、完走して引換えの画面に着く", async ({ browser }) => {
+test("二人で最後まで: 同時でないと進まず、同時に振ると進み、完走して引換えの画面に着く", async ({ browser }, testInfo) => {
   test.setTimeout(120000);
   const opts = { viewport: { width: 390, height: 800 }, geolocation: { latitude: 35.5, longitude: 139.5 }, permissions: ["geolocation"], baseURL: "http://localhost:8788" };
   const A = await (await browser.newContext(opts)).newPage();
@@ -87,6 +94,7 @@ test("二人で最後まで: 同時でないと進まず、同時に振ると進
   await B.click("#coop-join");
   await B.waitForSelector("#coop-room:not([hidden])");
   await A.waitForFunction(() => document.getElementById("coop-members").textContent.includes("2 / 2"), null, { timeout: 5000 });
+  await captureScreenshot(A, testInfo, `${TAG}-04-coop`, `${LABEL}: 協力の部屋(二人がそろった)`);
 
   // 同時でない: Aだけが先に振る
   await A.click("#coop-go");
@@ -106,5 +114,6 @@ test("二人で最後まで: 同時でないと進まず、同時に振ると進
   await A.fill("#final", "千の釜");
   await A.click("#final-submit");
   await A.waitForSelector("#s-done:not([hidden])");
+  await captureScreenshot(A, testInfo, `${TAG}-05-done`, `${LABEL}: クリアして、引換コードが出た画面`);
   await expect(A.locator("#reward")).not.toHaveText("");
 });
