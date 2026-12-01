@@ -29,6 +29,10 @@
   details.menu > summary::after { content:"＋"; float:right; color:var(--mute); }
   details.menu[open] > summary::after { content:"－"; }
   details.menu[open] > summary { margin-bottom:8px; }
+  .tw { overflow-x:auto; margin:8px 0 14px; } table.t { border-collapse:collapse; width:100%; font-size:14px; }
+  table.t caption { text-align:left; color:var(--mute); padding:4px 0; }
+  table.t th, table.t td { border-bottom:1px solid #2a3548; padding:6px 5px; text-align:left; } table.t th { white-space:nowrap; } table.t th { color:var(--mute); font-weight:400; }
+  table.t td.n, table.t th.n { text-align:right; }
 </style>
 </head>
 <body>
@@ -45,11 +49,10 @@
 </div>
 
 <details class="card menu">
-  <summary>参加状況</summary>
-  <button id="sload" class="sub">集計を見る</button>
-  <div id="stats" class="mute"></div>
-  <button id="pload" class="sub">参加者と進捗の一覧を見る</button>
-  <div id="players" class="mute"></div>
+  <summary>参加状況（集計と進捗）</summary>
+  <button id="sload" class="sub">最新にする</button>
+  <p id="smsg" class="mute"></p>
+  <div id="stats"></div>
 </details>
 
 <details class="card menu" id="editor">
@@ -381,22 +384,6 @@ $("qload").onclick = async () => {
     });
   } catch (e) { box.textContent = e.message || "QRを作れませんでした"; }
 };
-// 参加者の一覧。参加者は匿名(LINEの名前・IDは保存していない)。識別子は、端末ごとの短い符号
-$("pload").onclick = async () => {
-  const box = $("players");
-  try {
-    const r = await staffApi("/staff/players", "GET");
-    box.textContent = "";
-    const h = document.createElement("p"); h.textContent = "参加者 " + r.count + " 人（進んだ順。最大500人）"; box.appendChild(h);
-    r.players.forEach((p) => {
-      const d = document.createElement("p");
-      const prog = p.done ? "クリア" : p.role ? p.index + "/" + p.total + " 地点" : "役を選ぶ前";
-      const t = p.updatedAt ? new Date(p.updatedAt).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "-";
-      d.textContent = "#" + p.id + " ／ " + (p.role || "未選択") + " ／ " + prog + (p.hintLevel ? " ／ ヒント" + p.hintLevel : "") + " ／ 最終 " + t;
-      box.appendChild(d);
-    });
-  } catch (e) { box.textContent = e.message; }
-};
 // テスト用: スタッフだけが、各スポットの問題・答え・ヒントを一覧で見られる（答えは、公開の画面・リポジトリには出ない）
 $("canswers").onclick = async () => {
   try {
@@ -425,21 +412,45 @@ $("csave").onclick = async () => {
   try { const r = await staffApi("/staff/content", "POST", { content }); $("cmsg").textContent = "保存しました（スポット" + r.spots + "件）"; }
   catch (e) { $("cmsg").textContent = e.message; }
 };
-$("sload").onclick = async () => {
+// 集計と進捗は、ひとつの画面にまとめ、表で見せる。参加者は匿名(LINEの名前・IDは保存していない)
+function table(caption, heads, rows, numCols = []) {
+  const wrap = document.createElement("div"); wrap.className = "tw";
+  const t = document.createElement("table"); t.className = "t";
+  const cap = document.createElement("caption"); cap.textContent = caption; t.appendChild(cap);
+  const tr0 = document.createElement("tr");
+  heads.forEach((h, i) => { const th = document.createElement("th"); th.textContent = h; if (numCols.includes(i)) th.className = "n"; tr0.appendChild(th); });
+  t.appendChild(tr0);
+  rows.forEach((r) => { const tr = document.createElement("tr"); r.forEach((v, i) => { const td = document.createElement("td"); td.textContent = v == null ? "—" : String(v); if (numCols.includes(i)) td.className = "n"; tr.appendChild(td); }); t.appendChild(tr); });
+  wrap.appendChild(t); return wrap;
+}
+async function loadStats() {
+  const box = $("stats"), msg = $("smsg"); msg.textContent = "読み込み中…";
   try {
-    const st = await staffApi("/staff/stats", "GET");
-    const box = $("stats"); box.textContent = "";
-    const line = (t) => { const p = document.createElement("p"); p.textContent = t; box.appendChild(p); };
-    line("開始 " + st.started + "人 ／ 完走 " + st.done + "人 ／ 完走率 " + (st.completionRate == null ? "—" : st.completionRate + "%"));
-    line("所要時間（中央値） " + (st.durationMedianMin == null ? "—" : "約" + Math.round(st.durationMedianMin) + "分") + "（" + (st.durationCount || 0) + "人）");
-    line("引換 " + (st.redeemed || 0) + "人 ／ 引換率 " + (st.redemptionRate == null ? "—" : st.redemptionRate + "%"));
-    if ((st.hours || []).length) line("時間帯別の開始（日本時間）: " + st.hours.map((h) => h.hour + "時 " + h.count + "人").join(" ／ "));
-    if (st.survey) line("また歩きたい: はい " + st.survey.again.yes + " / いいえ " + st.survey.again.no + " ／ 知らなかった話があった: はい " + st.survey.learned.yes + " / いいえ " + st.survey.learned.no);
-    if (st.tweets) line("つぶやき: 承認 " + st.tweets.approved + " ／ 確認待ち " + st.tweets.review + " ／ 却下 " + st.tweets.rejected + " ／ 要約済み " + st.tweets.summarized + " ／ 記憶（公開） " + st.tweets.memoriesApproved + " ／ 記憶（確認待ち） " + st.tweets.memoriesReview);
-    st.spots.forEach((sp, i) => line((i + 1) + ". " + sp.name + "：到達 " + sp.reached + " ／ 正解 " + sp.solved + " ／ ヒント " + sp.hints + " ／ 救済 " + (sp.rescued || 0)));
-    (st.shops || []).forEach((sh) => line("店 " + sh.name + "：来店（QR） " + sh.visits));
-  } catch (e) { $("stats").textContent = e.message; }
-};
+    const [st, pl] = await Promise.all([staffApi("/staff/stats", "GET"), staffApi("/staff/players", "GET")]);
+    box.textContent = "";
+    const pct = (v) => (v == null ? "—" : v + "%");
+    const sv = st.survey;
+    const sum = [
+      ["開始", st.started + "人"], ["完走", st.done + "人"], ["完走率", pct(st.completionRate)],
+      ["所要時間（中央値）", st.durationMedianMin == null ? "—" : "約" + Math.round(st.durationMedianMin) + "分（" + (st.durationCount || 0) + "人）"],
+      ["引換", (st.redeemed || 0) + "人"], ["引換率", pct(st.redemptionRate)],
+    ];
+    if (sv) sum.push(["また歩きたい（はい/いいえ）", sv.again.yes + " / " + sv.again.no], ["知らなかった話（はい/いいえ）", sv.learned.yes + " / " + sv.learned.no]);
+    if (st.tweets) sum.push(["つぶやき（承認/確認待ち/却下）", st.tweets.approved + " / " + st.tweets.review + " / " + st.tweets.rejected], ["記憶（公開/確認待ち）", st.tweets.memoriesApproved + " / " + st.tweets.memoriesReview]);
+    box.appendChild(table("全体", ["指標", "値"], sum));
+    if ((st.hours || []).length) box.appendChild(table("時間帯別の開始（日本時間）", ["時", "人数"], st.hours.map((h) => [h.hour + "時", h.count]), [1]));
+    box.appendChild(table("スポット別", ["#", "スポット", "到達", "正解", "ヒント", "救済"], st.spots.map((sp, i) => [i + 1, sp.name, sp.reached, sp.solved, sp.hints, sp.rescued || 0]), [0, 2, 3, 4, 5]));
+    if ((st.shops || []).length) box.appendChild(table("店別（QR）", ["店", "来店"], st.shops.map((sh) => [sh.name, sh.visits]), [1]));
+    const fmt = (v) => (v ? new Date(v).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : null);
+    box.appendChild(table("参加者（" + pl.count + "人。進んだ順。匿名の符号）", ["符号", "役", "進捗", "ヒント", "最終操作"],
+      pl.players.map((p) => [p.id, p.role || "未選択", p.done ? "クリア" : p.role ? p.index + "/" + p.total : "—", p.hintLevel || 0, fmt(p.updatedAt)]), [3]));
+    msg.textContent = "";
+  } catch (e) { msg.textContent = e.message; }
+}
+$("sload").onclick = loadStats;
+// 初めて開いたときに、自動で読み込む
+let statsLoaded = false;
+$("sload").closest("details").addEventListener("toggle", (e) => { if (e.target.open && !statsLoaded) { statsLoaded = true; loadStats(); } });
 $("check").onclick = async () => { try { render(await call(false)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; $("redeem").hidden = true; } };
 $("redeem").onclick = async () => { try { render(await call(true)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; } };
 </script>
