@@ -41,3 +41,18 @@ jobs:
         CLAUDE.md
       # 依存更新PRで、更新されたパッケージごとの種別(major/minor/patch)をPRコメントへ出す(#143)
       enable_dependency_risk_summary: true
+      # ドキュメントのリンク切れ・孤立(READMEから辿れない)・丸ごとコピペの検知(#147)
+      enable_dead_link_check: true
+      dead_link_check_paths: |
+        docs/*.md
+        README.md
+        CLAUDE.md
+      enable_doc_reachability_check: true
+      doc_reachability_entry_points: README.md
+      doc_reachability_paths: docs/*.md
+      enable_doc_duplication_check: true
+      doc_duplication_threshold: 1
+      doc_duplication_paths: |
+        docs
+        README.md
+        CLAUDE.md
