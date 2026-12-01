@@ -24,7 +24,7 @@ jobs:
       enable_auto_merge: true
       enable_standards_check: true
       # frontend/backendディレクトリが無い静的サイトのため、ルート直下と、backend/（API）の2パッケージとして扱う
-      packages: '[{"dir":".","node_version":"24"},{"dir":"backend","node_version":"24"}]'
+      packages: '[{"dir":".","node_version":"24"},{"dir":"backend","node_version":"24"},{"dir":"frontend","node_version":"24","build":true}]'
       # 画面の回帰テスト(Playwright)。技術構成の移行の安全網(#100)
       enable_e2e_test: true
       e2e_packages: '[{"dir":"e2e"}]'
