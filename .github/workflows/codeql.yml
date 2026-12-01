@@ -1,0 +1,22 @@
+name: CodeQL
+
+# セキュリティの静的解析(CodeQL)。PRとmainへのpushに加え、週1回の定期実行をする(#141)。
+# 定期実行は、コードの変更が無い期間も、クエリセットの更新を検知するために必要
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+
+jobs:
+  codeql:
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-codeql.yml@v2.193.1
+    with:
+      languages: '["javascript-typescript"]'
