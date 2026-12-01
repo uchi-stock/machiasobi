@@ -70,6 +70,7 @@
     <label class="f" for="f-action">動作で進める（任意）</label>
     <select class="f" id="f-action"><option value="">なし（答えを入力する）</option><option value="shake">スマホを振る</option><option value="still">じっとする</option></select>
     <label class="f" for="f-actionn" id="f-actionl">回数・秒数</label><input class="f" id="f-actionn" inputmode="numeric">
+    <label class="f" for="f-players" id="f-playersl">協力する人数（2〜4。空なら、一人用。同時にそろって振る）</label><input class="f" id="f-players" inputmode="numeric" placeholder="2">
     <label class="f" for="f-actionp" id="f-actionpl">動作の案内（任意）</label><input class="f" id="f-actionp" placeholder="スマホを、3回、振って。">
     <div id="f-roles"></div>
     <button id="f-save">保存する</button>
@@ -263,7 +264,7 @@ function openForm(i) {
   $("f-radius").value = sp.radius || ""; $("f-intro").value = sp.intro || ""; $("f-question").value = sp.question || "";
   $("f-answers").value = (sp.answers || []).join("\n"); $("f-hints").value = (sp.hints || []).join("\n");
   $("f-image").value = sp.image || ""; $("f-imagealt").value = sp.imageAlt || ""; showPreview();
-  const a = sp.action || {}; $("f-action").value = a.type || ""; $("f-actionn").value = a.count || a.seconds || ""; $("f-actionp").value = a.prompt || "";
+  const a = sp.action || {}; $("f-action").value = a.type || ""; $("f-actionn").value = a.count || a.seconds || ""; $("f-actionp").value = a.prompt || ""; $("f-players").value = a.players || "";
   syncAction();
   const box = $("f-roles"); box.textContent = "";
   ((E.meta && E.meta.roles) || []).forEach((role) => {
@@ -273,7 +274,8 @@ function openForm(i) {
   });
   $("eform").hidden = false; $("emsg").textContent = ""; $("eform").scrollIntoView({ behavior: "smooth" });
 }
-function syncAction() { const t = $("f-action").value; $("f-actionn").hidden = $("f-actionl").hidden = $("f-actionp").hidden = $("f-actionpl").hidden = !t; $("f-actionl").textContent = t === "shake" ? "振る回数" : "じっとする秒数"; }
+function syncAction() { const t = $("f-action").value; $("f-actionn").hidden = $("f-actionl").hidden = $("f-actionp").hidden = $("f-actionpl").hidden = !t;
+  $("f-players").hidden = $("f-playersl").hidden = t !== "shake"; $("f-actionl").textContent = t === "shake" ? "振る回数" : "じっとする秒数"; }
 function collectSpot() {
   const sp = { name: $("f-name").value.trim(), lat: parseFloat($("f-lat").value), lng: parseFloat($("f-lng").value), question: $("f-question").value.trim(), answers: lines($("f-answers").value) };
   if ($("f-intro").value.trim()) sp.intro = $("f-intro").value.trim();
@@ -281,7 +283,7 @@ function collectSpot() {
   const r = parseInt($("f-radius").value, 10); if (r > 0) sp.radius = r;
   if ($("f-image").value.trim()) { sp.image = $("f-image").value.trim(); if ($("f-imagealt").value.trim()) sp.imageAlt = $("f-imagealt").value.trim(); }
   const t = $("f-action").value;
-  if (t) { sp.action = { type: t }; const n = parseInt($("f-actionn").value, 10); sp.action[t === "shake" ? "count" : "seconds"] = n; if ($("f-actionp").value.trim()) sp.action.prompt = $("f-actionp").value.trim(); }
+  if (t) { sp.action = { type: t }; const n = parseInt($("f-actionn").value, 10); sp.action[t === "shake" ? "count" : "seconds"] = n; if ($("f-actionp").value.trim()) sp.action.prompt = $("f-actionp").value.trim(); const pl = parseInt($("f-players").value, 10); if (t === "shake" && pl >= 2) sp.action.players = pl; }
   const rh = {}; document.querySelectorAll("#f-roles input").forEach((i) => { if (i.value.trim()) rh[i.dataset.role] = i.value.trim(); });
   if (Object.keys(rh).length) sp.roleHints = rh;
   return sp;
