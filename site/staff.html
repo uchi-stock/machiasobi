@@ -24,6 +24,11 @@
   .sp button { width:auto; margin:0; padding:8px 10px; font-size:14px; }
   .row { display:flex; gap:8px; } .row button { margin-top:4px; padding:10px; font-size:15px; }
   [hidden] { display:none !important; }
+  details.menu > summary { font-size:18px; font-weight:700; cursor:pointer; list-style:none; }
+  details.menu > summary::-webkit-details-marker { display:none; }
+  details.menu > summary::after { content:"＋"; float:right; color:var(--mute); }
+  details.menu[open] > summary::after { content:"－"; }
+  details.menu[open] > summary { margin-bottom:8px; }
 </style>
 </head>
 <body>
@@ -39,14 +44,14 @@
   </details>
 </div>
 
-<div class="card">
-  <h1 style="font-size:18px">参加状況</h1>
+<details class="card menu">
+  <summary>参加状況</summary>
   <button id="sload" class="sub">集計を見る</button>
   <div id="stats" class="mute"></div>
-</div>
+</details>
 
-<div class="card" id="editor">
-  <h1 style="font-size:18px">問題の登録（1問ずつ）</h1>
+<details class="card menu" id="editor">
+  <summary>問題の登録（1問ずつ）</summary>
   <p class="mute">問題を1問ずつ、入力欄で登録する。保存すると、すぐにゲームへ反映される。</p>
   <button id="eload" class="sub">問題の一覧を読み込む</button>
   <div id="elist"></div>
@@ -77,10 +82,10 @@
     <button id="f-cancel" class="sub">やめる</button>
   </div>
   <p id="emsg" class="mute"></p>
-</div>
+</details>
 
-<div class="card" id="metaCard">
-  <h1 style="font-size:18px">全体の設定</h1>
+<details class="card menu" id="metaCard">
+  <summary>全体の設定</summary>
   <button id="mload" class="sub">設定を読み込む</button>
   <div id="mform" hidden>
     <label class="f" for="m-roles">役（1行に1つ）</label><textarea class="f" id="m-roles" rows="3"></textarea>
@@ -97,10 +102,10 @@
     <button id="m-save">設定を保存する</button>
   </div>
   <p id="mmsg" class="mute"></p>
-</div>
+</details>
 
-<details class="card">
-<summary class="mute">上級: JSONで、まとめて編集する</summary>
+<details class="card menu">
+<summary>上級: JSONで、まとめて編集する</summary>
 <div>
   <h1 style="font-size:18px">コンテンツ（JSON）</h1>
   <p class="mute">JSONを貼って「保存する」と、ゲームに反映される。保存前に、形式を検査する。</p>
@@ -113,23 +118,24 @@
 </div>
 </details>
 
-<div class="card">
-  <h1 style="font-size:18px">店先のQR（店主の一言）</h1>
+<details class="card menu">
+  <summary>店先のQR（店主の一言）</summary>
   <p class="mute">店先に貼るQR。読むと、その店の店主の一言が出て、来店が数えられる。</p>
   <button id="qload" class="sub">QRを表示する</button>
   <div id="qrs"></div>
-</div>
+</details>
 
-<div class="card">
+<details class="card menu" open>
+  <summary>引換コードの確認</summary>
   <label class="mute" for="code">引換コード（8けた）</label>
   <input id="code" autocomplete="off" autocapitalize="characters" maxlength="8">
   <button id="check">確認する</button>
   <p id="result"></p>
   <button id="redeem" hidden>引き換え済みにする</button>
-</div>
+</details>
 
-<div class="card">
-  <h1 style="font-size:18px">つぶやきの確認</h1>
+<details class="card menu">
+  <summary>つぶやきの確認</summary>
   <p class="mute">迷う内容は、ここで、承認か却下を決める。迷ったら、却下する。</p>
   <select id="tkind" style="width:100%;padding:12px;border-radius:10px;background:#0d121b;color:var(--fg);border:1px solid #3a475e;font-size:16px;margin-bottom:6px">
     <option value="tweets">つぶやき</option><option value="memories">記憶（要約の下書き）</option>
@@ -140,7 +146,7 @@
   <button id="tload" class="sub">読み込む</button>
   <p id="tmsg" class="mute"></p>
   <div id="tlist"></div>
-</div>
+</details>
 
 <script src="config.js"></script>
 <script>
@@ -321,14 +327,23 @@ $("f-save").onclick = async () => {
 };
 
 // ---- 全体の設定 ----
+// 画面の文言の標準値。サーバー(backend/src/game.js の DEFAULT_TEXTS)と同じ内容にする
+const TEXT_DEFAULTS = {
+  intro: "湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。",
+  finalTitle: "最後の合言葉",
+  finalQuestion: "この街の名前は何から生まれた？",
+  doneTitle: "千の釜に水が戻った",
+  doneMessage: "仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。",
+};
 $("mload").onclick = async () => {
   try {
     const c = await loadEditor(); const m = c.meta;
     $("m-roles").value = (m.roles || []).join("\n"); $("m-final").value = (m.finalAnswers || []).join("\n");
-    const t = m.texts || {};
-    $("t-intro").value = t.intro || ""; $("t-ftitle").value = t.finalTitle || ""; $("t-fq").value = t.finalQuestion || "";
-    $("t-dtitle").value = t.doneTitle || ""; $("t-dmsg").value = t.doneMessage || "";
-    $("m-radius").value = m.radius || ""; $("m-test").checked = Boolean(m.testMode);
+    // 未設定の欄は、標準の値を入れておく(空のままにしない)。保存すると、その値が設定になる
+    const t = { ...TEXT_DEFAULTS, ...Object.fromEntries(Object.entries(m.texts || {}).filter(([, v]) => String(v).trim())) };
+    $("t-intro").value = t.intro; $("t-ftitle").value = t.finalTitle; $("t-fq").value = t.finalQuestion;
+    $("t-dtitle").value = t.doneTitle; $("t-dmsg").value = t.doneMessage;
+    $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode);
     $("m-shops").value = (m.shops || []).map((x) => [x.id, x.name, x.line].join(" | ")).join("\n");
     $("mform").hidden = false; $("mmsg").textContent = "";
   } catch (e) { $("mmsg").textContent = e.message; }
@@ -409,6 +424,17 @@ $("sload").onclick = async () => {
 };
 $("check").onclick = async () => { try { render(await call(false)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; $("redeem").hidden = true; } };
 $("redeem").onclick = async () => { try { render(await call(true)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; } };
+</script>
+<script>
+// メニューは、見出しを押して、開閉する。ひとつを開くと、ほかは閉じる
+(function () {
+  const menus = Array.from(document.querySelectorAll("details.menu"));
+  menus.forEach((d) => d.addEventListener("toggle", () => {
+    if (!d.open) return;
+    menus.forEach((o) => { if (o !== d) o.open = false; });
+    d.scrollIntoView({ block: "start" });
+  }));
+})();
 </script>
 </body>
 </html>
