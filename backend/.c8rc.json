@@ -1,0 +1,6 @@
+{
+  "all": true,
+  "src": ["src"],
+  "exclude": ["**/*.test.js", "scripts/**"],
+  "reporter": ["json-summary", "text"]
+}
