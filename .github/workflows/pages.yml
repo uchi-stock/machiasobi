@@ -4,7 +4,7 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "frontend/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,19 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # 移行中の新しい画面は、既存の画面の下の /next/ へ置く(#101)
+      - name: 新しい画面をビルドして置く
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          mkdir -p ../site/next
+          cp -r dist/. ../site/next/
       - name: APIのURLをconfig.jsへ書く
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
