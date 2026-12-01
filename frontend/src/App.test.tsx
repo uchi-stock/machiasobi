@@ -1,0 +1,134 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+// APIのURLは、読み込み時に決まる。テストでは、固定のURLを入れてから、画面を読み込む
+async function mountWith(state: Record<string, unknown>, extra: Record<string, unknown> = {}) {
+  vi.resetModules();
+  (window as unknown as { APP_CONFIG: unknown }).APP_CONFIG = { apiUrl: "http://api.test" };
+  localStorage.setItem("machiasobi-token", "tok");
+  const calls: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    const path = String(url).replace("http://api.test", "");
+    calls.push((init?.method ?? "GET") + " " + path);
+    const table: Record<string, unknown> = {
+      "GET /state": state,
+      "GET /memories": { memories: [{ text: "町の記憶です" }] },
+      "POST /role": { ...state, role: "語り部", roles: ["語り部"] },
+      "POST /final": { ...state, correct: true, done: true, rewardCode: "ABCD1234" },
+      "POST /survey": { ok: true },
+      ...extra,
+    };
+    const key = (init?.method ?? "GET") + " " + path;
+    return { ok: key in table, json: async () => table[key] ?? { message: "なし" } } as Response;
+  }));
+  const { App } = await import("./App");
+  render(<App />);
+  return calls;
+}
+
+const base = { role: null, roles: ["語り部", "探し手"], index: 0, total: 2, finished: false, done: false, surveyed: false, rewardCode: null };
+
+describe("App", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("初回は、注意書きを出し、確認すると役の選択に進む", async () => {
+    await mountWith(base);
+    expect(await screen.findByText("はじめる前に")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("わかった、はじめる"));
+    expect(await screen.findByText("1. 役を選ぶ")).toBeInTheDocument();
+    expect(screen.getByText("探し手")).toBeInTheDocument();
+  });
+
+  it("導入文は、運営が設定した文言があれば、それを出す", async () => {
+    await mountWith({ ...base, texts: { intro: "設定した導入文" } });
+    expect(await screen.findByText("設定した導入文")).toBeInTheDocument();
+  });
+
+  it("全スポットを解いたら、最後の合言葉を唱えられ、引換コードが出る", async () => {
+    localStorage.setItem("machiasobi-ack", "1");
+    await mountWith({ ...base, role: "語り部", index: 2, finished: true, texts: { finalQuestion: "最後の問い" } });
+    expect(await screen.findByText("最後の問い")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("合言葉"), { target: { value: "ひみつ" } });
+    fireEvent.click(screen.getByText("唱える"));
+    expect(await screen.findByText("ABCD1234")).toBeInTheDocument();
+    expect(screen.getByText("はい")).toBeInTheDocument();
+  });
+
+  it("まだ記憶が足りないときは、メッセージを出す", async () => {
+    localStorage.setItem("machiasobi-ack", "1");
+    await mountWith({ ...base, role: "語り部", index: 2, finished: true }, { "POST /final": { correct: false, ...base, role: "語り部", index: 2, finished: true } });
+    fireEvent.click(await screen.findByText("唱える"));
+    expect(await screen.findByText("まだ記憶が足りない…")).toBeInTheDocument();
+  });
+
+  it("アンケートに2問答えると、お礼を出す", async () => {
+    localStorage.setItem("machiasobi-ack", "1");
+    await mountWith({ ...base, role: "語り部", index: 2, finished: true, done: true, rewardCode: "ZZ99" });
+    fireEvent.click(await screen.findByText("はい"));
+    fireEvent.click(screen.getByText("いいえ"));
+    await waitFor(() => expect(screen.getByText("ありがとう。")).toBeInTheDocument());
+  });
+
+  it("承認された町の記憶を、一覧で出す", async () => {
+    await mountWith(base);
+    expect(await screen.findByText("町の記憶です")).toBeInTheDocument();
+  });
+
+  it("接続できないときは、開き直す案内を出す", async () => {
+    vi.resetModules();
+    (window as unknown as { APP_CONFIG: unknown }).APP_CONFIG = { apiUrl: "http://api.test" };
+    localStorage.setItem("machiasobi-token", "tok");
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("net"); }));
+    const { App } = await import("./App");
+    render(<App />);
+    expect(await screen.findByText(/つながりません/)).toBeInTheDocument();
+  });
+
+  it("遊び方の案内は、閉じると次から閉じたままにする", async () => {
+    await mountWith(base);
+    const guide = document.getElementById("guide") as HTMLDetailsElement;
+    expect(guide.open).toBe(true);
+    guide.open = false;
+    fireEvent(guide, new Event("toggle"));
+    expect(localStorage.getItem("machiasobi-guide-seen")).toBe("1");
+  });
+
+  it("位置が取れて現地に着くと、出題が出て、ヒントを見て、正解すると先へ進む", async () => {
+    localStorage.setItem("machiasobi-ack", "1");
+    localStorage.setItem("machiasobi-geo-ok", "1"); // 承諾済みの記録があれば、説明を省いて位置を取る
+    vi.stubGlobal("navigator", {
+      geolocation: {
+        watchPosition: (ok: (p: unknown) => void) => { ok({ coords: { latitude: 35, longitude: 139, accuracy: 5 } }); return 1; },
+        clearWatch: () => {},
+      },
+    });
+    const playing = { ...base, role: "語り部" };
+    await mountWith(playing, {
+      "POST /locate": { status: "at", spotName: "湧き水", intro: "導入", question: "ここは？", hints: ["ひとつめ"], roleHint: "語り部だけの手がかり" },
+      "POST /hint": { hints: ["ひとつめ", "ふたつめ"], more: false, others: [{ text: "別の声" }] },
+      "POST /answer": { correct: true, ...playing, index: 1 },
+    });
+    expect(await screen.findByText("ここは？")).toBeInTheDocument();
+    expect(screen.getByText("（語り部だけに見える手がかり）語り部だけの手がかり")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("ヒントを見る"));
+    expect(await screen.findByText("ひとつめ ／ ふたつめ")).toBeInTheDocument();
+    expect(screen.getByText("もう一人の聴き手の声: 別の声")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("答えを入力"), { target: { value: "こたえ" } });
+    fireEvent.click(screen.getByText("答える"));
+    await waitFor(() => expect(screen.queryByText("ここは？")).not.toBeInTheDocument());
+  });
+
+  it("遠いときは、気配の強さで、メッセージを変える", async () => {
+    localStorage.setItem("machiasobi-ack", "1");
+    localStorage.setItem("machiasobi-geo-ok", "1");
+    vi.stubGlobal("navigator", {
+      geolocation: {
+        watchPosition: (ok: (p: unknown) => void) => { ok({ coords: { latitude: 35, longitude: 139, accuracy: 5 } }); return 1; },
+        clearWatch: () => {},
+      },
+    });
+    await mountWith({ ...base, role: "語り部" }, { "POST /locate": { status: "far", distance: 500, bearing: 1 } });
+    expect(await screen.findByText("かすかな気配がする…")).toBeInTheDocument();
+  });
+});

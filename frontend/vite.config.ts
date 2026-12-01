@@ -9,5 +9,7 @@ export default defineConfig(
     base: process.env.VITE_BASE ?? '/machiasobi/next/',
     plugins: [react()],
     vitestExclude: configDefaults.exclude,
+    // srcの全ソースを集計する(テストの無いファイルも0%として載る)
+    overrides: { test: { coverage: { include: ['src/**/*.{ts,tsx}'], exclude: ['src/**/*.test.{ts,tsx}', 'src/setupTests.ts', 'src/vite-env.d.ts'] } } },
   }),
 )

@@ -59,7 +59,7 @@ export function useGeo(active: boolean, onPos: (p: Pos) => void) {
   useEffect(() => {
     if (active) void ensurePerm();
   }, [active, ensurePerm]);
-  useEffect(() => () => { if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current); }, []);
+  useEffect(() => () => { if (watchId.current !== null) navigator.geolocation?.clearWatch(watchId.current); }, []);
 
   return {
     permOk,
