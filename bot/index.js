@@ -1,6 +1,8 @@
 "use strict";
 const crypto = require("crypto");
 
+const { cardFor } = require("./flex");
+
 const APP_URL = process.env.APP_URL || "https://uchi-stock.github.io/machiasobi/";
 
 function verify(body, signature) {
@@ -43,15 +45,25 @@ async function displayName(event) {
   }
 }
 
-async function reply(token, text) {
-  const res = await fetch("https://api.line.me/v2/bot/message/reply", {
+async function postReply(token, messages) {
+  return fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}`,
     },
-    body: JSON.stringify({ replyToken: token, messages: [{ type: "text", text }] }),
+    body: JSON.stringify({ replyToken: token, messages }),
   });
+}
+
+// カード(Flex Message)で返す。送れなかったときは、テキストで返し直す(カードが使えない環境の保険)
+async function reply(token, text, flexMessage = null) {
+  if (flexMessage) {
+    const res = await postReply(token, [flexMessage]);
+    if (res.ok) return;
+    console.error("flex reply failed", res.status);
+  }
+  const res = await postReply(token, [{ type: "text", text }]);
   if (!res.ok) console.error("reply failed", res.status);
 }
 
@@ -94,15 +106,17 @@ async function respond(ev) {
   if (isText && ev.source && ev.source.type === "user" && ev.source.userId) {
     try {
       const st = await getStaffFlow().handle(ev.source.userId, ev.message.text);
-      if (st !== null) return st;
+      if (st !== null) return { text: st };
       const t = await getFlow().handle(ev.source.userId, ev.message.text);
-      if (t !== null) return t;
+      if (t !== null) return { text: t };
     } catch (e) {
       console.error("tweet flow failed", e && e.message);
-      return "ごめんね、いまは受け取れなかった。少し待って、もう一度ね。";
+      return { text: "ごめんね、いまは受け取れなかった。少し待って、もう一度ね。" };
     }
   }
-  return answer(ev, await displayName(ev));
+  // 案内の返事は、カード(Flex Message)も添える。送れないときは、テキストで返す
+  const name = await displayName(ev);
+  return { text: answer(ev, name), flex: cardFor(ev, name ? `${name}さん` : "あなた", APP_URL) };
 }
 
 exports.handler = async (e) => {
@@ -112,8 +126,8 @@ exports.handler = async (e) => {
   const events = JSON.parse(body).events || [];
   await Promise.allSettled(
     events.map(async (ev) => {
-      const text = await respond(ev);
-      return text && ev.replyToken ? reply(ev.replyToken, text) : null;
+      const { text, flex } = await respond(ev);
+      return text && ev.replyToken ? reply(ev.replyToken, text, flex || null) : null;
     }),
   );
   return { statusCode: 200, body: "ok" };
