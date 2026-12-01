@@ -89,7 +89,7 @@ export function Riddle({ r, role, onSolved }: { r: Json; role: string; onSolved:
       <p id="role-hint" className="mute">{r.roleHint ? `（${role}だけに見える手がかり）${r.roleHint}` : ""}</p>
       {!(action && !r.textAnswer) && (
         <div id="answer-box">
-          <input id="ans" placeholder="答えを入力" autoComplete="off" value={ans} onChange={(e) => setAns(e.target.value)} />
+          <input id="ans" aria-label="答え" placeholder="答えを入力" autoComplete="off" value={ans} onChange={(e) => setAns(e.target.value)} />
           <button id="submit" onClick={submit}>答える</button>
           {voice.supported && <button id="voice" className="sub" disabled={voice.listening} onClick={voice.start}>🎤 声で答える</button>}
         </div>

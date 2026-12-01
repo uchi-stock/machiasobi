@@ -113,6 +113,7 @@ export function CoopPanel({ count, onSolved }: { count: number; onSolved: (s: Js
           </button>
           <input
             id="coop-code"
+            aria-label="仲間の合言葉"
             placeholder="仲間の合言葉(4けた)"
             inputMode="numeric"
             maxLength={4}
