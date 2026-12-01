@@ -236,7 +236,8 @@ function denied(title, msg) { permOk = false; permDenied = true; $("denied-title
 // ---- 出題の画像 ----
 function showImage(r) {
   const img = $("qimg");
-  if (r.image) { img.src = r.image; img.alt = r.imageAlt || ""; img.hidden = false; } else { img.removeAttribute("src"); img.hidden = true; }
+  // 「u/<id>」は、運営画面で登録した画像（APIが配る）。それ以外は、img/配下かhttpsのURL
+  if (r.image) { img.src = /^u\/[a-f0-9]{16}$/.test(r.image) ? API + "/img/" + r.image.slice(2) : r.image; img.alt = r.imageAlt || ""; img.hidden = false; } else { img.removeAttribute("src"); img.hidden = true; }
 }
 
 // ---- 声で答える（ブラウザの音声認識。対応していない環境では、ボタンを出さない）----

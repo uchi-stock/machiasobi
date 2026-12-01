@@ -5,6 +5,7 @@ function createMemoryRepo(course) {
   const progress = new Map();
   const rewards = new Map();
   const stats = {};
+  const images = new Map();
   let current = course;
   return {
     async replaceCourse(items) {
@@ -12,6 +13,12 @@ function createMemoryRepo(course) {
       const meta = items.find((i) => i.SK === "META");
       const spots = items.filter((i) => i.SK.startsWith("SPOT#")).sort((a, b) => a.SK.localeCompare(b.SK));
       current = { meta: strip(meta), spots: spots.map(strip) };
+    },
+    async putImage(id, contentType, data) {
+      images.set(id, { contentType, data });
+    },
+    async getImage(id) {
+      return images.get(id) || null;
     },
     async incrStat(name) {
       stats[name] = (stats[name] || 0) + 1;
