@@ -10,7 +10,7 @@ const sample = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "content.sa
 test("サンプルのコンテンツが、DynamoDBのアイテムに変換できる", () => {
   const items = buildItems(sample);
   assert.equal(items[0].SK, "META");
-  assert.deepEqual(items.slice(1).map((i) => i.SK), ["SPOT#001", "SPOT#002", "SPOT#003"]);
+  assert.deepEqual(items.slice(1).map((i) => i.SK), ["SPOT#001", "SPOT#002", "SPOT#003", "SPOT#004"]);
   assert.ok(items.every((i) => i.PK === "COURSE#main"));
 });
 
@@ -49,4 +49,13 @@ test("半径・緯度経度の検証", () => {
   assert.throws(() => validate(spot({ radius: 5 })), /radius/);
   assert.throws(() => validate(spot({ lat: 200 })), /緯度/);
   assert.throws(() => validate(spot({ lng: NaN })), /緯度/);
+});
+
+test("協力の検証: playersは、振る動作の2〜4人。協力の回数は20回まで", () => {
+  const spot = (action) => ({ ...sample, spots: [{ name: "x", question: "q", lat: 1, lng: 1, action }] });
+  assert.doesNotThrow(() => validate(spot({ type: "shake", count: 3, players: 2 })));
+  assert.throws(() => validate(spot({ type: "shake", count: 3, players: 1 })), /players/);
+  assert.throws(() => validate(spot({ type: "shake", count: 3, players: 5 })), /players/);
+  assert.throws(() => validate(spot({ type: "still", seconds: 3, players: 2 })), /players/);
+  assert.throws(() => validate(spot({ type: "shake", count: 21, players: 2 })), /20/);
 });

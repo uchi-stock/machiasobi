@@ -6,6 +6,7 @@ function createMemoryRepo(course) {
   const rewards = new Map();
   const stats = {};
   const images = new Map();
+  const rooms = new Map();
   let current = course;
   return {
     async replaceCourse(items) {
@@ -13,6 +14,21 @@ function createMemoryRepo(course) {
       const meta = items.find((i) => i.SK === "META");
       const spots = items.filter((i) => i.SK.startsWith("SPOT#")).sort((a, b) => a.SK.localeCompare(b.SK));
       current = { meta: strip(meta), spots: spots.map(strip) };
+    },
+    async createRoom(room, nowMs = Date.now()) {
+      const old = rooms.get(room.code);
+      if (old && old.expiresAtMs >= nowMs) return false;
+      rooms.set(room.code, JSON.parse(JSON.stringify(room)));
+      return true;
+    },
+    async getRoom(code) {
+      return rooms.has(code) ? JSON.parse(JSON.stringify(rooms.get(code))) : null;
+    },
+    async updateRoom(room, expectedV) {
+      const cur = rooms.get(room.code);
+      if (!cur || cur.v !== expectedV) return false;
+      rooms.set(room.code, JSON.parse(JSON.stringify({ ...room, v: expectedV + 1 })));
+      return true;
     },
     async putImage(id, contentType, data) {
       images.set(id, { contentType, data });
