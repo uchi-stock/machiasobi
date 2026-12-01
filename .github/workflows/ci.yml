@@ -33,3 +33,9 @@ jobs:
       # コード重複の検知(jscpd)。標準の目標値は5%以下。現状は約1.1%(#139)
       enable_duplication_check: true
       duplication_threshold: 5
+      # Markdownドキュメントの文章チェック(textlint)(#140)
+      enable_text_lint: true
+      text_lint_paths: |
+        docs/*.md
+        README.md
+        CLAUDE.md
