@@ -29,14 +29,14 @@ function Guide() {
   );
 }
 
-function Survey({ onDone }: { onDone: () => void }) {
+function Survey() {
   const [step, setStep] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
   const answers = useRef<Record<string, boolean>>({});
   async function answer(v: boolean) {
     answers.current[SURVEY[step][0]] = v;
     if (step + 1 < SURVEY.length) { setStep(step + 1); return; }
-    try { await api("/survey", "POST", answers.current); setMsg("ありがとう。"); onDone(); }
+    try { await api("/survey", "POST", answers.current); setMsg("ありがとう。"); }
     catch (e) { setMsg((e as Error).message); }
   }
   const finished = msg === "ありがとう。";
@@ -130,7 +130,6 @@ export function App() {
   const [title, setTitle] = useState("");
   const [final, setFinal] = useState("");
   const [finalMsg, setFinalMsg] = useState({ text: "", ng: false });
-  const [surveyed, setSurveyed] = useState(false);
   const busy = useRef(false);
   const lastSent = useRef(0);
   const me = useLiff();
@@ -261,7 +260,7 @@ export function App() {
           <p className="mute">引換コード</p>
           <p id="reward" className="bottle">{state.rewardCode || ""}</p>
           {me.canShare && <button id="share" className="sub" onClick={() => void me.share([buildShareMessage()])}>LINEの友だちに、さそう</button>}
-          {!state.surveyed && !surveyed && <Survey onDone={() => setSurveyed(true)} />}
+          {!state.surveyed && <Survey />}
         </section>
       )}
 
