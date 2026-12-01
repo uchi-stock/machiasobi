@@ -38,7 +38,7 @@ function createTweetFlow({ store, moderate, now = () => Date.now() }) {
     if (recent.some((r) => r.hash === hash)) return REPLY.duplicate;
     if (recent.some((r) => now() - Date.parse(r.createdAt) < MIN_INTERVAL_MS)) return REPLY.tooFast;
     const m = await moderate(text);
-    const status = m.decision === "pass" ? "approved" : m.decision === "review" ? "review" : "rejected";
+    const status = { pass: "approved", review: "review" }[m.decision] ?? "rejected";
     // 却下した原文は、保存しない（個人情報を含みうる）。理由のコードだけを残す
     await store.putTweet(uid, {
       text: status === "rejected" ? null : String(text).slice(0, 140),
@@ -48,7 +48,7 @@ function createTweetFlow({ store, moderate, now = () => Date.now() }) {
       day: today(),
       createdAt: new Date(now()).toISOString(),
     });
-    return status === "approved" ? REPLY.accepted : status === "review" ? REPLY.review : REPLY.rejected;
+    return { approved: REPLY.accepted, review: REPLY.review, rejected: REPLY.rejected }[status];
   }
 
   return {

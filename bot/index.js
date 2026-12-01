@@ -42,6 +42,7 @@ async function displayName(event) {
     const p = await res.json();
     return (p.displayName || "").slice(0, 30) || null;
   } catch (e) {
+    console.error("profile failed", e && e.message); // 名前が取れなくても、「あなた」と呼ぶ
     return null;
   }
 }

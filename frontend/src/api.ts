@@ -23,7 +23,7 @@ export function lsSet(k: string, v: string): void {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any, sonarjs/redundant-type-aliases -- 通信の本文は形が決まらないため、any
 export type Json = any;
 
 export async function api(path: string, method: "GET" | "POST", body?: unknown): Promise<Json> {

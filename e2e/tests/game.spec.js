@@ -6,6 +6,7 @@ const APP = process.env.E2E_APP === "next" ? "/next/" : "/";
 // 位置の自動判定を待たず、テスト用ボタンで現地にいる扱いにする
 async function teleport(p) {
   // 現行の画面だけが持つ、位置送信の間隔制限を外す(新しい画面は、押したときに必ず送る)
+  // eslint-disable-next-line no-undef, sonarjs/no-implicit-global -- 現行の画面のスクリプト内の変数
   await p.evaluate(() => { if (typeof lastSent !== "undefined") lastSent = 0; });
   await p.click("#teleport");
 }

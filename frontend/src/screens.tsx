@@ -1,0 +1,165 @@
+import { api, lsSet, type Json } from "./api";
+import { Radar } from "./components/Radar";
+import { Riddle } from "./components/Riddle";
+import { Survey } from "./components/Survey";
+import type { Denied } from "./hooks";
+import { buildShareMessage } from "./share";
+
+export const ACK_KEY = "machiasobi-ack";
+const DEFAULT_TEXTS = {
+  intro: "湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。",
+  finalTitle: "最後の合言葉",
+  finalQuestion: "この街の名前は何から生まれた？",
+  doneTitle: "千の釜に水が戻った",
+  doneMessage: "仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。",
+};
+// 運営が設定した文言があればそれを、無ければ標準の文言を使う
+export const textOf = (state: Json | null, key: keyof typeof DEFAULT_TEXTS): string => state?.texts?.[key] ?? DEFAULT_TEXTS[key];
+
+type Profile = { displayName?: string; pictureUrl?: string } | null;
+
+export function Header({ profile, needLogin, staff, login, intro }: { profile: Profile; needLogin: boolean; staff: boolean; login: () => void; intro: string }) {
+  const pic = profile?.pictureUrl?.startsWith("https://") ? profile.pictureUrl : undefined;
+  return (
+    <>
+      <h1>仙川 千の釜の謎</h1>
+      {profile && (
+        <div id="me">
+          <img id="me-img" alt="" src={pic} />
+          <span id="me-name">{(profile.displayName || "").slice(0, 30)}さん</span>
+        </div>
+      )}
+      {needLogin && <button id="login" className="sub" onClick={login}>LINEでログイン</button>}
+      {staff && <a id="staff-link" href="../staff.html" style={{ display: "block", textAlign: "center", background: "#2a3548", color: "var(--fg)", borderRadius: 10, padding: 12, margin: "8px 0", textDecoration: "none" }}>運営メニューを開く</a>}
+      <p className="mute" id="intro-top">{intro}</p>
+    </>
+  );
+}
+
+export function ShopCard({ shop }: { shop: { name: string; line: string } }) {
+  return (
+    <section id="s-shop" className="card">
+      <p className="mute" id="shop-name">{shop.name} の店主より</p>
+      <p id="shop-line">{shop.line}</p>
+    </section>
+  );
+}
+
+export function WarnCard({ onOk }: { onOk: () => void }) {
+  return (
+    <section id="s-warn" className="card">
+      <h2>はじめる前に</h2>
+      <p>この旅は、街を歩いて進む。</p>
+      <p>歩きながらスマホを見ないこと。謎は、立ち止まって、安全な場所で解こう。</p>
+      <p>車や自転車、ほかの人にも気をつけて。</p>
+      <button id="warn-ok" onClick={() => { lsSet(ACK_KEY, "1"); onOk(); }}>わかった、はじめる</button>
+    </section>
+  );
+}
+
+export function RoleCard({ roles, onPick }: { roles: string[]; onPick: (state: Json) => void }) {
+  return (
+    <section id="s-role" className="card">
+      <h2>1. 役を選ぶ</h2>
+      <div id="roles">
+        {roles.map((r) => (
+          <button key={r} onClick={async () => onPick(await api("/role", "POST", { role: r }))}>{r}</button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function PermCard({ onStart }: { onStart: () => void }) {
+  return (
+    <section id="s-perm" className="card">
+      <h2>気配を感じ取る力を貸して</h2>
+      <p>センの気配をたどるには、あなたの今いる場所が必要。</p>
+      <p className="mute">位置は、その場で距離を測るだけに使う。保存しない。画面を開いている間だけ使う。</p>
+      <button id="perm-ok" onClick={onStart}>位置情報を使う</button>
+    </section>
+  );
+}
+
+export function DeniedCard({ denied, onRetry }: { denied: NonNullable<Denied>; onRetry: () => void }) {
+  return (
+    <section id="s-denied" className="card">
+      <h2 id="denied-title">{denied.title}</h2>
+      <p id="denied-msg">{denied.msg}</p>
+      <p className="mute">iPhone: 「設定」→「プライバシーとセキュリティ」→「位置情報サービス」で、LINEとSafariを「このAppの使用中のみ許可」にする。</p>
+      <p className="mute">Android: 「設定」→「アプリ」→ LINEまたはChrome →「権限」→「位置情報」を許可する。</p>
+      <button id="denied-retry" onClick={onRetry}>もう一度、試す</button>
+    </section>
+  );
+}
+
+// 気配の強さに応じた、レーダーの下のメッセージ
+export function farMessage(distance: number): string {
+  if (distance > 400) return "かすかな気配がする…";
+  return distance > 150 ? "気配が強まってきた。" : "すぐ近くにいる。";
+}
+
+function radarOf(loc: Json | null): { d: number | null; b: number } {
+  if (loc?.status === "far") return { d: loc.distance as number, b: loc.bearing as number };
+  return { d: loc?.status === "at" ? 0 : null, b: 0 };
+}
+
+export function PlayCard({ state, loc, title, radarMsg, onSolved }: { state: Json; loc: Json | null; title: string; radarMsg: string; onSolved: (s: Json) => void }) {
+  const at = loc?.status === "at";
+  const r = radarOf(loc);
+  return (
+    <section id="s-play" className="card">
+      <p className="mute">役: <span id="role">{state.role}</span> ／ 小瓶: <span id="bottle" className="bottle">{"●".repeat(state.index) + "○".repeat(Math.max(0, state.total - state.index))}</span></p>
+      <h2 id="spot-title">{at ? title : `気配をたどる（${Math.min(state.index + 1, state.total)}/${state.total}）`}</h2>
+      <Radar distance={r.d} bearing={r.b} />
+      <p id="radar-msg" className="msg">{radarMsg}</p>
+      {at && <Riddle key={loc.spotName} r={loc} role={state.role} onSolved={onSolved} />}
+    </section>
+  );
+}
+
+export function EndCard({ state, final, setFinal, msg, onSubmit }: { state: Json; final: string; setFinal: (v: string) => void; msg: { text: string; ng: boolean }; onSubmit: () => void }) {
+  return (
+    <section id="s-end" className="card">
+      <h2 id="final-title">{textOf(state, "finalTitle")}</h2>
+      <p id="final-q">{textOf(state, "finalQuestion")}</p>
+      <input id="final" placeholder="合言葉" autoComplete="off" value={final} onChange={(e) => setFinal(e.target.value)} />
+      <button id="final-submit" onClick={onSubmit}>唱える</button>
+      <p id="final-msg" className={"msg" + (msg.ng ? " ng" : "")}>{msg.text}</p>
+    </section>
+  );
+}
+
+export function DoneCard({ state, canShare, onShare }: { state: Json; canShare: boolean; onShare: (messages: unknown[]) => void }) {
+  return (
+    <section id="s-done" className="card">
+      <h2 id="done-title">{textOf(state, "doneTitle")}</h2>
+      <p id="done-msg">{textOf(state, "doneMessage")}</p>
+      <p className="mute">引換コード</p>
+      <p id="reward" className="bottle">{state.rewardCode || ""}</p>
+      {canShare && <button id="share" className="sub" onClick={() => onShare([buildShareMessage()])}>LINEの友だちに、さそう</button>}
+      {!state.surveyed && <Survey />}
+    </section>
+  );
+}
+
+export function MemoriesCard({ memories }: { memories: { text: string }[] }) {
+  return (
+    <section id="s-memories" className="card">
+      <h2>町の記憶</h2>
+      <p className="mute">町の人のつぶやきから生まれた、新しい記憶。LINEで「つぶやく」と送ると、あなたの言葉も、加わるかもしれない。</p>
+      <div id="memories">{memories.map((m, i) => <p key={i}>{m.text}</p>)}</div>
+    </section>
+  );
+}
+
+export function TestCard({ onTeleport, onReal }: { onTeleport: () => void; onReal: () => void }) {
+  return (
+    <section id="s-test" className="card">
+      <h2>テスト用</h2>
+      <p className="mute">現地に行けないときは、次のスポットに着いたことにできる。</p>
+      <button id="teleport" className="sub" onClick={onTeleport}>次のスポットに着いたことにする</button>
+      <button id="real" className="sub" onClick={onReal}>実際の位置情報に戻す</button>
+    </section>
+  );
+}

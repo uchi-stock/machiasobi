@@ -49,122 +49,128 @@ function staffAuthorized(event, staffKey) {
 const STATUSES = new Set(["review", "approved", "rejected"]);
 const DECISIONS = { approve: "approved", reject: "rejected" };
 
+// 運営用のつぶやき・記憶の確認・承認・却下・削除に共通の処理
+const requireTweets = (tweets) => {
+  if (!tweets) throw new HttpError(503, "つぶやきのテーブルが、まだ使えません");
+  return tweets;
+};
+const statusOf = (event) => {
+  const status = (event.queryStringParameters && event.queryStringParameters.status) || "review";
+  if (!STATUSES.has(status)) throw new HttpError(400, "状態が不正です");
+  return status;
+};
+async function decide(tweets, body, setStatus) {
+  if (!body.id) throw new HttpError(400, "idが必要です");
+  if (body.decision === "delete") await tweets.remove(body.id);
+  else if (DECISIONS[body.decision]) await setStatus(body.id, DECISIONS[body.decision]);
+  else throw new HttpError(400, "操作が不正です");
+  return json(200, { ok: true });
+}
+
+// ルートの表。staff: 運営の認証が要る、player: 参加者のトークンが要る、match: パスが正規表現のとき
+function buildRoutes(game, tweets, authorize) {
+  const staff = (method, path, run) => ({ method, path, staff: true, run });
+  const player = (method, path, run) => ({ method, path, player: true, run: ({ userId, body }) => run(userId, body) });
+  const ok = (data) => json(200, data);
+  return [
+    // 窓口スタッフ用。STAFF_KEYが未設定のときは、無効にする
+    staff("POST", "/staff/redeem", async ({ body }) => ok(await game.redeem(body.code, body.confirm === true))),
+    // 運営用: つぶやき・記憶の確認・承認・却下・削除
+    staff("GET", "/staff/tweets", async ({ event }) => ok({ tweets: await requireTweets(tweets).listByStatus(statusOf(event)) })),
+    staff("POST", "/staff/tweets/decision", ({ body }) => decide(requireTweets(tweets), body, (id, st) => tweets.setStatus(id, st))),
+    staff("GET", "/staff/memories", async ({ event }) => ok({ memories: await requireTweets(tweets).listMemories(statusOf(event)) })),
+    staff("POST", "/staff/memories/decision", ({ body }) => decide(requireTweets(tweets), body, (id, st) => tweets.setMemoryStatus(id, st))),
+    // スタッフかどうかの確認(画面が、運営メニューを出すかを決める)。スタッフでなくても、401でなく、falseを返す
+    { method: "GET", path: "/staff/me", run: async ({ event }) => ok({ staff: Boolean(await authorize(event)) }) },
+    staff("GET", "/staff/content", async () => ok(await game.getContent())),
+    staff("POST", "/staff/content", async ({ body }) => ok(await game.setContent(body.content))),
+    // 運営用: フォームでの1問ずつの編集
+    staff("POST", "/staff/spot", async ({ body }) => ok(await game.upsertSpot(body.index === undefined ? null : body.index, body.spot))),
+    staff("POST", "/staff/spot/delete", async ({ body }) => ok(await game.deleteSpot(body.index))),
+    staff("POST", "/staff/spot/move", async ({ body }) => ok(await game.moveSpot(body.index, body.direction))),
+    staff("POST", "/staff/meta", async ({ body }) => ok(await game.updateMeta(body.meta))),
+    staff("GET", "/staff/players", async () => ok(await game.players())),
+    staff("GET", "/staff/stats", async () => {
+      const st = await game.stats();
+      // つぶやき・記憶の件数(botのテーブル)。取れなければ、省く
+      if (tweets && tweets.counts) {
+        try {
+          st.tweets = await tweets.counts();
+        } catch (e) {
+          console.error("tweet counts failed", e && e.message); // 集計の一部が出ないだけ
+        }
+      }
+      return ok(st);
+    }),
+    staff("POST", "/staff/image", async ({ event }) => ok(await game.addImage(parseBody(event).data))),
+    // 公開用: 登録した画像(<img>で読む)。idの形式に合わないものは、404
+    {
+      method: "GET",
+      match: /^\/img\/([a-f0-9]{16})$/,
+      run: async ({ m }) => {
+        const img = await game.getImage(m[1]);
+        return { statusCode: 200, isBase64Encoded: true, headers: { "Content-Type": img.contentType, "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff", ...CORS }, body: Buffer.from(img.data).toString("base64") };
+      },
+    },
+    // 公開用: 店先のQRから開く、店主の一言
+    { method: "GET", match: /^\/shop\/([a-z0-9-]{1,30})$/, run: async ({ m }) => ok(await game.shop(m[1])) },
+    // 公開用: 運営が承認した記憶だけを返す。原文のつぶやきは、返さない
+    {
+      method: "GET",
+      path: "/memories",
+      run: async () => {
+        const list = tweets ? await tweets.listMemories("approved") : [];
+        return ok({ memories: list.map((m) => ({ text: m.text, createdAt: m.createdAt })) });
+      },
+    },
+    { method: "POST", path: "/session", run: async () => ok({ token: crypto.randomBytes(32).toString("base64url") }) },
+    // 協力(複数人で、同時に振る)
+    player("POST", "/coop/open", (u) => game.coopOpen(u).then(ok)),
+    player("POST", "/coop/join", (u, b) => game.coopJoin(u, b.code).then(ok)),
+    player("POST", "/coop/pulse", (u) => game.coopPulse(u).then(ok)),
+    player("GET", "/coop/state", (u) => game.coopState(u).then(ok)),
+    player("POST", "/coop/solo", (u) => game.coopSolo(u).then(ok)),
+    player("POST", "/coop/finish", (u) => game.coopFinish(u).then(ok)),
+    player("GET", "/state", (u) => game.getState(u).then(ok)),
+    player("POST", "/role", (u, b) => game.setRole(u, b.role).then(ok)),
+    player("POST", "/locate", (u, b) => game.locate(u, b).then(ok)),
+    player("POST", "/answer", (u, b) => game.answer(u, b.answer).then(ok)),
+    player("POST", "/action", (u, b) => game.action(u, b.phase).then(ok)),
+    player("POST", "/survey", (u, b) => game.survey(u, b).then(ok)),
+    player("POST", "/hint", (u) => game.hint(u).then(ok)),
+    player("POST", "/final", (u, b) => game.final(u, b.answer).then(ok)),
+  ];
+}
+
 function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } = {}) {
-  // 運営の認証: 予備の合言葉（STAFF_KEYが設定されたとき）か、LINEログインのスタッフ名簿
+  // 運営の認証: 予備の合言葉(STAFF_KEYが設定されたとき)か、LINEログインのスタッフ名簿
   const authorize = async (event) => staffAuthorized(event, staffKey) || (lineStaff ? lineStaff(event) : false);
+  const routes = buildRoutes(game, tweets, authorize);
+  const find = (method, path) => {
+    for (const r of routes) {
+      if (r.method !== method) continue;
+      if (r.path === path) return { route: r, m: null };
+      const m = r.match && path.match(r.match);
+      if (m) return { route: r, m };
+    }
+    return null;
+  };
   return async (event) => {
     try {
       const method = event.requestContext.http.method;
       const path = event.rawPath;
       if (method === "OPTIONS") return { statusCode: 204, headers: CORS, body: "" };
-      // 窓口スタッフ用。STAFF_KEYが未設定のときは、無効にする
-      if (method === "POST" && path === "/staff/redeem") {
-        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
-        const body = parseBody(event);
-        return json(200, await game.redeem(body.code, body.confirm === true));
+      const found = find(method, path);
+      if (!found) {
+        userIdFrom(event); // 未知のパスも、参加者の確認(401)を先にする(これまでの動きのまま)
+        return json(404, { message: "not found" });
       }
-      // 運営用: つぶやきの確認・承認・却下・削除。窓口用と同じ合言葉で保護する
-      if (path === "/staff/tweets" && method === "GET") {
-        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
-        if (!tweets) return json(503, { message: "つぶやきのテーブルが、まだ使えません" });
-        const status = (event.queryStringParameters && event.queryStringParameters.status) || "review";
-        if (!STATUSES.has(status)) throw new HttpError(400, "状態が不正です");
-        return json(200, { tweets: await tweets.listByStatus(status) });
-      }
-      if (path === "/staff/tweets/decision" && method === "POST") {
-        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
-        if (!tweets) return json(503, { message: "つぶやきのテーブルが、まだ使えません" });
-        const body = parseBody(event);
-        if (!body.id) throw new HttpError(400, "idが必要です");
-        if (body.decision === "delete") await tweets.remove(body.id);
-        else if (DECISIONS[body.decision]) await tweets.setStatus(body.id, DECISIONS[body.decision]);
-        else throw new HttpError(400, "操作が不正です");
-        return json(200, { ok: true });
-      }
-      // スタッフかどうかの確認（画面が、運営メニューを出すかを決める）。スタッフでなくても、401でなく、falseを返す
-      if (method === "GET" && path === "/staff/me") return json(200, { staff: Boolean(await authorize(event)) });
-      if (path === "/staff/content" && (method === "GET" || method === "POST")) {
-        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
-        if (method === "GET") return json(200, await game.getContent());
-        const body = parseBody(event);
-        return json(200, await game.setContent(body.content));
-      }
-      // 運営用: フォームでの1問ずつの編集
-      if (method === "POST" && ["/staff/spot", "/staff/spot/delete", "/staff/spot/move", "/staff/meta"].includes(path)) {
-        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
-        const body = parseBody(event);
-        if (path === "/staff/spot") return json(200, await game.upsertSpot(body.index === undefined ? null : body.index, body.spot));
-        if (path === "/staff/spot/delete") return json(200, await game.deleteSpot(body.index));
-        if (path === "/staff/spot/move") return json(200, await game.moveSpot(body.index, body.direction));
-        return json(200, await game.updateMeta(body.meta));
-      }
-      if (method === "GET" && path === "/staff/players") {
-        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
-        return json(200, await game.players());
-      }
-      if (method === "GET" && path === "/staff/stats") {
-        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
-        const st = await game.stats();
-        // つぶやき・記憶の件数（botのテーブル）。取れなければ、省く
-        if (tweets && tweets.counts) { try { st.tweets = await tweets.counts(); } catch (e) { /* 集計の一部が出ないだけ */ } }
-        return json(200, st);
-      }
-      // 公開用: 登録した画像（<img>で読む）。idの形式に合わないものは、404
-      const imgMatch = method === "GET" && path.match(/^\/img\/([a-f0-9]{16})$/);
-      if (imgMatch) {
-        const img = await game.getImage(imgMatch[1]);
-        return { statusCode: 200, isBase64Encoded: true, headers: { "Content-Type": img.contentType, "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff", ...CORS }, body: Buffer.from(img.data).toString("base64") };
-      }
-      // 運営用: 画像の登録
-      if (method === "POST" && path === "/staff/image") {
-        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
-        return json(200, await game.addImage(parseBody(event).data));
-      }
-      // 公開用: 店先のQRから開く、店主の一言
-      const shopMatch = method === "GET" && path.match(/^\/shop\/([a-z0-9-]{1,30})$/);
-      if (shopMatch) return json(200, await game.shop(shopMatch[1]));
-      // 公開用: 運営が承認した記憶だけを返す。原文のつぶやきは、返さない
-      if (method === "GET" && path === "/memories") {
-        const list = tweets ? await tweets.listMemories("approved") : [];
-        return json(200, { memories: list.map((m) => ({ text: m.text, createdAt: m.createdAt })) });
-      }
-      // 運営用: 記憶（要約の下書き）の確認・承認・却下・削除
-      if (path === "/staff/memories" && method === "GET") {
-        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
-        if (!tweets) return json(503, { message: "つぶやきのテーブルが、まだ使えません" });
-        const status = (event.queryStringParameters && event.queryStringParameters.status) || "review";
-        if (!STATUSES.has(status)) throw new HttpError(400, "状態が不正です");
-        return json(200, { memories: await tweets.listMemories(status) });
-      }
-      if (path === "/staff/memories/decision" && method === "POST") {
-        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
-        if (!tweets) return json(503, { message: "つぶやきのテーブルが、まだ使えません" });
-        const body = parseBody(event);
-        if (!body.id) throw new HttpError(400, "idが必要です");
-        if (body.decision === "delete") await tweets.remove(body.id);
-        else if (DECISIONS[body.decision]) await tweets.setMemoryStatus(body.id, DECISIONS[body.decision]);
-        else throw new HttpError(400, "操作が不正です");
-        return json(200, { ok: true });
-      }
-      if (method === "POST" && path === "/session") return json(200, { token: crypto.randomBytes(32).toString("base64url") });
-      const userId = userIdFrom(event);
-      const body = method === "POST" ? parseBody(event) : {};
-      // 協力（複数人で、同時に振る）
-      if (method === "POST" && path === "/coop/open") return json(200, await game.coopOpen(userId));
-      if (method === "POST" && path === "/coop/join") return json(200, await game.coopJoin(userId, body.code));
-      if (method === "POST" && path === "/coop/pulse") return json(200, await game.coopPulse(userId));
-      if (method === "GET" && path === "/coop/state") return json(200, await game.coopState(userId));
-      if (method === "POST" && path === "/coop/solo") return json(200, await game.coopSolo(userId));
-      if (method === "POST" && path === "/coop/finish") return json(200, await game.coopFinish(userId));
-      if (method === "GET" && path === "/state") return json(200, await game.getState(userId));
-      if (method === "POST" && path === "/role") return json(200, await game.setRole(userId, body.role));
-      if (method === "POST" && path === "/locate") return json(200, await game.locate(userId, body));
-      if (method === "POST" && path === "/answer") return json(200, await game.answer(userId, body.answer));
-      if (method === "POST" && path === "/action") return json(200, await game.action(userId, body.phase));
-      if (method === "POST" && path === "/survey") return json(200, await game.survey(userId, body));
-      if (method === "POST" && path === "/hint") return json(200, await game.hint(userId));
-      if (method === "POST" && path === "/final") return json(200, await game.final(userId, body.answer));
-      return json(404, { message: "not found" });
+      const { route, m } = found;
+      if (route.staff && !(await authorize(event))) return json(401, { message: "認証が必要です" });
+      // 参加者の確認(401)を先にして、そのあとで、本文を読む
+      const userId = route.player ? userIdFrom(event) : null;
+      const body = method === "POST" && route.path !== "/staff/image" ? parseBody(event) : {};
+      return await route.run({ event, body, userId, m });
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { message: e.message });
       console.error("unexpected error", e && e.message);
