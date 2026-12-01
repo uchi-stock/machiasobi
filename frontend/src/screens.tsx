@@ -123,7 +123,7 @@ export function EndCard({ state, final, setFinal, msg, onSubmit }: { state: Json
     <section id="s-end" className="card">
       <h2 id="final-title">{textOf(state, "finalTitle")}</h2>
       <p id="final-q">{textOf(state, "finalQuestion")}</p>
-      <input id="final" placeholder="合言葉" autoComplete="off" value={final} onChange={(e) => setFinal(e.target.value)} />
+      <input id="final" aria-label="最後の合言葉" placeholder="合言葉" autoComplete="off" value={final} onChange={(e) => setFinal(e.target.value)} />
       <button id="final-submit" onClick={onSubmit}>唱える</button>
       <p id="final-msg" className={"msg" + (msg.ng ? " ng" : "")}>{msg.text}</p>
     </section>
