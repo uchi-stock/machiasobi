@@ -39,3 +39,5 @@ jobs:
         docs/*.md
         README.md
         CLAUDE.md
+      # 依存更新PRで、更新されたパッケージごとの種別(major/minor/patch)をPRコメントへ出す(#143)
+      enable_dependency_risk_summary: true
