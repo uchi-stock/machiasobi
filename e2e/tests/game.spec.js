@@ -43,6 +43,8 @@ test("遊び方: 初回は開き、閉じたあとの再訪では閉じたまま
   await page.waitForSelector("#s-warn:not([hidden])");
   expect(await page.evaluate(() => document.getElementById("guide").open)).toBe(true);
   await page.click("#guide summary");
+  // toggleイベントは非同期で保存されるため、保存を待ってから再読み込みする
+  await page.waitForFunction(() => localStorage.getItem("machiasobi-guide-seen") === "1");
   await page.reload();
   await page.waitForSelector("#s-warn:not([hidden]), #roles button");
   expect(await page.evaluate(() => document.getElementById("guide").open)).toBe(false);
