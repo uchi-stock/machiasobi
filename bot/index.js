@@ -3,7 +3,8 @@ const crypto = require("crypto");
 
 const { cardFor } = require("./flex");
 
-const APP_URL = process.env.APP_URL || "https://uchi-stock.github.io/machiasobi/";
+// LINEミニアプリのURL。LINEの中で開く(外部ブラウザへ飛ばない)
+const APP_URL = process.env.APP_URL || "https://miniapp.line.me/2012900620-yzLWV6Jn";
 
 function verify(body, signature) {
   const expected = crypto
