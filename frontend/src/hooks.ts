@@ -80,11 +80,14 @@ type Liff = {
   getProfile: () => Promise<{ displayName?: string; pictureUrl?: string }>;
   getAccessToken: () => string;
   login: () => void;
+  isApiAvailable?: (name: string) => boolean;
+  shareTargetPicker?: (messages: unknown[]) => Promise<unknown>;
 };
 export function useLiff() {
   const [profile, setProfile] = useState<{ displayName?: string; pictureUrl?: string } | null>(null);
   const [needLogin, setNeedLogin] = useState(false);
   const [staff, setStaff] = useState(false);
+  const [canShare, setCanShare] = useState(false);
   const liffRef = useRef<Liff | null>(null);
   useEffect(() => {
     const sc = document.createElement("script");
@@ -95,6 +98,8 @@ export function useLiff() {
         liffRef.current = liff;
         await liff.init({ liffId: LIFF_ID });
         if (liff.isLoggedIn()) {
+          // 共有は、対応する環境だけで出す(非対応でも、例外は出さない)
+          try { setCanShare(Boolean(liff.isApiAvailable?.("shareTargetPicker"))); } catch { /* 共有が出ないだけ */ }
           setProfile(await liff.getProfile());
           try {
             // スタッフ(LINEのスタッフ名簿にいる人)にだけ、運営メニューへのリンクを出す
@@ -106,7 +111,11 @@ export function useLiff() {
     };
     document.head.appendChild(sc);
   }, []);
-  return { profile, needLogin, staff, login: () => liffRef.current?.login() };
+  // 友だち・グループへ送る。送らずに閉じたときは、何も起きない
+  const share = async (messages: unknown[]) => {
+    try { await liffRef.current?.shareTargetPicker?.(messages); } catch { /* 共有できなくても、遊びは続けられる */ }
+  };
+  return { profile, needLogin, staff, canShare, share, login: () => liffRef.current?.login() };
 }
 
 // 運営が承認した記憶だけが、表示される。無ければ、何も出さない
