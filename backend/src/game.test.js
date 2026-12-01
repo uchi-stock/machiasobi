@@ -385,3 +385,18 @@ test("文言は、保存の前に検証する(200文字まで)", async () => {
   await g.updateMeta({ texts: { finalQuestion: "ok" } });
   await assert.rejects(() => g.updateMeta({ texts: { finalQuestion: "あ".repeat(201) } }), { status: 400 });
 });
+
+test("運営用の参加者一覧は、進んだ順に並び、答えや引換コードを含まない", async () => {
+  const g = make();
+  await g.setRole("userAAAAAA1", "A役");
+  await g.setRole("userBBBBBB2", "B役");
+  await g.locate("userBBBBBB2", HERE);
+  await g.answer("userBBBBBB2", "いち");
+  const r = await g.players();
+  assert.equal(r.count, 2);
+  assert.equal(r.players[0].index, 1); // 進んだ人が先
+  assert.equal(r.players[0].id, "userBB");
+  assert.equal(r.players[0].total, 2);
+  const s = JSON.stringify(r);
+  assert.ok(!s.includes("いち") && !/rewardCode|userBBBBBB2/.test(s));
+});

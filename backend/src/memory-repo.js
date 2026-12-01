@@ -61,6 +61,9 @@ function createMemoryRepo(course) {
     async getProgress(id) {
       return progress.get(id) ? JSON.parse(JSON.stringify(progress.get(id))) : null;
     },
+    async listProgress() {
+      return [...progress.entries()].map(([userId, p]) => ({ userId, progress: JSON.parse(JSON.stringify(p)), updatedAt: p.updatedAt || null }));
+    },
     async putProgress(id, p) {
       progress.set(id, JSON.parse(JSON.stringify(p)));
     },
