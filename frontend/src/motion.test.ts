@@ -19,3 +19,26 @@ describe("motion", () => {
     expect(dynamicAcceleration(e)).toBeCloseTo(0, 5);
   });
 });
+
+describe("motion（続き）", () => {
+  it("iPhoneで、許可されたときは、trueを返す。許可のダイアログが失敗したときは、falseを返す", async () => {
+    vi.stubGlobal("DeviceMotionEvent", { requestPermission: () => Promise.resolve("granted") });
+    expect(await askMotion()).toBe(true);
+    vi.stubGlobal("DeviceMotionEvent", { requestPermission: () => Promise.reject(new Error("x")) });
+    expect(await askMotion()).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it("許可の仕組みが無い端末(Android等)は、そのまま使える", async () => {
+    vi.stubGlobal("DeviceMotionEvent", class {});
+    expect(await askMotion()).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it("重力を除いた加速度が取れるときは、その大きさを使う。どちらも無いときは0", () => {
+    const withAcc = { acceleration: { x: 3, y: 4, z: 0 }, accelerationIncludingGravity: null } as unknown as DeviceMotionEvent;
+    expect(dynamicAcceleration(withAcc)).toBe(5);
+    const none = { acceleration: null, accelerationIncludingGravity: null } as unknown as DeviceMotionEvent;
+    expect(dynamicAcceleration(none)).toBe(0);
+  });
+});
