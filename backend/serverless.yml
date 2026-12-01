@@ -23,6 +23,7 @@ provider:
             - dynamodb:GetItem
             - dynamodb:PutItem
             - dynamodb:Query
+            - dynamodb:Scan
             - dynamodb:UpdateItem
           Resource: !GetAtt Table.Arn
         - Effect: Allow

@@ -10,7 +10,7 @@
 //   REWARD#<コード> / REWARD   … 引換コード（発行したユーザー、発行・使用の時刻）
 function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
   const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
-  const { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, UpdateCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb");
+  const { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, UpdateCommand, DeleteCommand, ScanCommand } = require("@aws-sdk/lib-dynamodb");
   const doc = client || DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
   return {
@@ -110,6 +110,22 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
         if (e && e.name === "ConditionalCheckFailedException") return false;
         throw e;
       }
+    },
+    // 運営用: 参加者の進捗の一覧。参加者は少ない(検証規模)ため、Scanで読む。最大500人まで
+    async listProgress(limit = 500) {
+      const out = [];
+      let key;
+      do {
+        const res = await doc.send(new ScanCommand({
+          TableName: tableName,
+          FilterExpression: "SK = :s",
+          ExpressionAttributeValues: { ":s": "PROGRESS" },
+          ExclusiveStartKey: key,
+        }));
+        for (const it of res.Items || []) out.push({ userId: String(it.PK).slice(5), progress: it.progress, updatedAt: it.updatedAt });
+        key = res.LastEvaluatedKey;
+      } while (key && out.length < limit);
+      return out.slice(0, limit);
     },
     async putProgress(userId, progress) {
       await doc.send(

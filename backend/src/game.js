@@ -399,6 +399,23 @@ function createGame(repo, now = () => Date.now()) {
     },
 
     // 運営用の集計。スポットごとの到達・正解・ヒント使用と、開始・完走の件数
+    // 運営用: 参加者と進捗の一覧。参加者は匿名(LINEの名前・IDは保存していない)。識別子は、端末トークンのハッシュの先頭6文字
+    // 答え・引換コードは、返さない。進んだ順(クリア済み→地点の多い順→最終操作の新しい順)に並べる
+    async players() {
+      const c = await course();
+      const rows = (repo.listProgress ? await repo.listProgress() : []).map(({ userId, progress: p, updatedAt }) => ({
+        id: String(userId).slice(0, 6),
+        role: p.role || null,
+        index: p.index || 0,
+        total: c.spots.length,
+        hintLevel: p.hintLevel || 0,
+        startedAt: p.startedAt || null,
+        updatedAt: updatedAt || null,
+        done: Boolean(p.doneAt),
+      }));
+      rows.sort((a, b) => (b.done - a.done) || (b.index - a.index) || String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+      return { count: rows.length, players: rows };
+    },
     async stats() {
       const c = await course();
       const raw = repo.getStats ? await repo.getStats() : {};
