@@ -48,7 +48,7 @@ async function deployRichMenu({ fetch: f = fetch, token, png, startUrl }) {
 
 async function main() {
   const token = (process.env.LINE_TOKEN || "").trim();
-  const startUrl = process.env.RICHMENU_START_URL || "https://liff.line.me/2012884588-TX0bFpiC";
+  const startUrl = process.env.RICHMENU_START_URL || "https://miniapp.line.me/2012900620-yzLWV6Jn";
   const png = fs.readFileSync(path.join(__dirname, "richmenu.png"));
   const id = await deployRichMenu({ token, png, startUrl });
   console.log(`リッチメニューを設定しました: ${id}`);
