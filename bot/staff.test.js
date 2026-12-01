@@ -64,3 +64,39 @@ test("関係ないメッセージは、nullを返す", async () => {
   assert.equal(await flow.handle("a", "こんにちは"), null);
   assert.equal(await flow.handle("a", "スタッフ"), null);
 });
+
+test("オーナーは、ほかのオーナーも招待できる。オーナーになった人は、スタッフを招待できる", async () => {
+  const { flow, store } = make();
+  store.setup = true;
+  await flow.handle("owner1", "スタッフ登録");
+  const msg = await flow.handle("owner1", "オーナー招待");
+  assert.match(msg, /「オーナー \d{8}」/);
+  const code = msg.match(/\d{8}/)[0];
+  assert.match(await flow.handle("owner2", `オーナー ${code}`), /オーナーとして登録/);
+  assert.equal(await store.getStaffRole("owner2"), "owner");
+  // 新しいオーナーも、スタッフを招待できる
+  const inv = await flow.handle("owner2", "スタッフ招待");
+  assert.match(inv, /「スタッフ \d{8}」/);
+});
+
+test("オーナー招待は、オーナーだけ。スタッフは、オーナーを増やせない", async () => {
+  const { flow, store } = make();
+  store.setup = true;
+  await flow.handle("owner", "スタッフ登録");
+  const code = (await flow.handle("owner", "スタッフ招待")).match(/\d{8}/)[0];
+  await flow.handle("staff1", `スタッフ ${code}`);
+  assert.equal(await flow.handle("staff1", "オーナー招待"), null);
+  assert.equal(await flow.handle("someone", "オーナー招待"), null);
+});
+
+test("コードの役が優先される。スタッフ用のコードで、オーナーにはなれない。オーナーの役は、下がらない", async () => {
+  const { flow, store } = make();
+  store.setup = true;
+  await flow.handle("owner", "スタッフ登録");
+  const staffCode = (await flow.handle("owner", "スタッフ招待")).match(/\d{8}/)[0];
+  assert.match(await flow.handle("x", `オーナー ${staffCode}`), /スタッフとして登録/); // 「オーナー」と書いても、コードの役(スタッフ)になる
+  assert.equal(await store.getStaffRole("x"), "staff");
+  const code2 = (await flow.handle("owner", "スタッフ招待")).match(/\d{8}/)[0];
+  assert.match(await flow.handle("owner", `スタッフ ${code2}`), /すでにオーナー/);
+  assert.equal(await store.getStaffRole("owner"), "owner");
+});
