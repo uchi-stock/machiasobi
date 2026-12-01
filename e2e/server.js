@@ -15,7 +15,7 @@ http.createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
   const url = new URL(req.url, "http://x");
-  if (url.pathname === "/config.js") {
+  if (url.pathname === "/config.js" || url.pathname === "/machiasobi/config.js") {
     res.setHeader("Content-Type", "text/javascript");
     return res.end(`window.APP_CONFIG={apiUrl:"http://localhost:${PORT}/api"};`);
   }
@@ -29,6 +29,19 @@ http.createServer(async (req, res) => {
     });
     res.writeHead(r.statusCode, r.headers);
     return res.end(r.isBase64Encoded ? Buffer.from(r.body, "base64") : r.body);
+  }
+  // 新しい画面(frontend/dist)。ビルド済みのものを /next/ で返す
+  if (url.pathname.startsWith("/next/")) {
+    const dist = path.join(__dirname, "..", "frontend", "dist");
+    const rel = url.pathname.slice("/next/".length) || "index.html";
+    const file = path.join(dist, path.normalize(rel).replace(/^(\.\.[/\\])+/, ""));
+    const types = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html; charset=utf-8", ".map": "application/json" };
+    if (file.startsWith(dist) && fs.existsSync(file) && fs.statSync(file).isFile()) {
+      res.setHeader("Content-Type", types[path.extname(file)] || "application/octet-stream");
+      return res.end(fs.readFileSync(file));
+    }
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    return res.end(fs.readFileSync(path.join(dist, "index.html")));
   }
   const f = url.pathname === "/staff.html" ? "staff.html" : "index.html";
   res.setHeader("Content-Type", "text/html; charset=utf-8");

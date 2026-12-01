@@ -1,13 +1,17 @@
 const { test, expect } = require("@playwright/test");
 
+// 現行の静的な画面(/)と、移行先のReactの画面(/next/)で、同じテストを通す
+const APP = process.env.E2E_APP === "next" ? "/next/" : "/";
+
 // 位置の自動判定を待たず、テスト用ボタンで現地にいる扱いにする
 async function teleport(p) {
-  await p.evaluate(() => { lastSent = 0; });
+  // 現行の画面だけが持つ、位置送信の間隔制限を外す(新しい画面は、押したときに必ず送る)
+  await p.evaluate(() => { if (typeof lastSent !== "undefined") lastSent = 0; });
   await p.click("#teleport");
 }
 
 async function start(p) {
-  await p.goto("/");
+  await p.goto(APP);
   await p.waitForSelector("#s-warn:not([hidden])");
   await p.click("#warn-ok");
   await p.waitForSelector("#roles button");
@@ -33,13 +37,13 @@ async function playToCoop(p) {
   await p.click("#act-start");
   await p.waitForSelector("#act-tap:not([hidden])", { timeout: 8000 });
   for (let i = 0; i < 3; i++) { await p.click("#act-tap"); await p.waitForTimeout(300); }
-  await p.waitForFunction(() => state && state.index === 3, null, { timeout: 15000 });
+  await expect(p.locator("#bottle")).toContainText("●●●", { timeout: 15000 });
   await teleport(p);
   await p.waitForSelector("#coop:not([hidden])");
 }
 
 test("遊び方: 初回は開き、閉じたあとの再訪では閉じたまま、開き直せる", async ({ page }) => {
-  await page.goto("/");
+  await page.goto(APP);
   await page.waitForSelector("#s-warn:not([hidden])");
   expect(await page.evaluate(() => document.getElementById("guide").open)).toBe(true);
   await page.click("#guide summary");
