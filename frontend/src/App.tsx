@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API, api, lsGet, type Json } from "./api";
+import { AppVersionInfo } from "./components/AppVersionInfo";
 import { Guide } from "./components/Guide";
 import { useGeo, useLiff, useMemories, useShop, type Denied, type Pos } from "./hooks";
 import { ACK_KEY, DeniedCard, DoneCard, EndCard, farMessage, Header, MemoriesCard, PermCard, PlayCard, RoleCard, ShopCard, TestCard, textOf, WarnCard } from "./screens";
@@ -111,6 +112,7 @@ export function App() {
       )}
       {memories.length > 0 && <MemoriesCard memories={memories} />}
       {testSpot && <TestCard onTeleport={() => { geo.useFake(); void locate({ lat: testSpot.lat, lng: testSpot.lng, accuracy: 5 }, true); }} onReal={geo.useReal} />}
+      <AppVersionInfo />
     </>
   );
 }
