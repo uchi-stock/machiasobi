@@ -39,3 +39,10 @@ test("ソルトまたはチャネルidが未設定なら、通さない", async 
   const v = createLineStaffVerifier({ fetch: line(), loginChannelId: "", salt: "s", getStaff: async () => "staff" });
   assert.equal(await v(ev("tok")), false);
 });
+
+test("チャネルidを複数指定すると、どれのトークンでも通る(LIFFアプリ・ミニアプリ)", async () => {
+  const mk = (id) => createLineStaffVerifier({ fetch: line({ clientId: id }), loginChannelId: "111, 222", salt: "salt", getStaff: async () => "staff" });
+  assert.equal(await mk("111")(ev("tok")), true);
+  assert.equal(await mk("222")(ev("tok")), true);
+  assert.equal(await mk("333")(ev("tok")), false);
+});

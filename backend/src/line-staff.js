@@ -19,7 +19,9 @@ function createLineStaffVerifier({ fetch: f = fetch, loginChannelId, salt, getSt
       const v = await f(`https://api.line.me/oauth2/v2.1/verify?access_token=${encodeURIComponent(token)}`);
       if (!v.ok) return false;
       const info = await v.json();
-      if (String(info.client_id) !== String(loginChannelId) || !(info.expires_in > 0)) return false;
+      // チャネルidは、カンマ区切りで複数指定できる(LIFFアプリと、LINEミニアプリで、チャネルが別のため)
+      const allowed = String(loginChannelId).split(",").map((x) => x.trim()).filter(Boolean);
+      if (!allowed.includes(String(info.client_id)) || !(info.expires_in > 0)) return false;
       const p = await f("https://api.line.me/v2/profile", { headers: { Authorization: `Bearer ${token}` } });
       if (!p.ok) return false;
       const { userId } = await p.json();

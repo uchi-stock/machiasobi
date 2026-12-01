@@ -11,7 +11,7 @@ provider:
     STAFF_KEY: ${env:STAFF_KEY, ''}
     ALLOWED_ORIGIN: https://uchi-stock.github.io
     # 運営画面のLINEログイン: LINE Loginチャネルのチャネルid(LIFF IDの前半)と、IDのハッシュ用のソルト
-    LINE_LOGIN_CHANNEL_ID: "2012884588"
+    LINE_LOGIN_CHANNEL_ID: "2012884588,2012900620" # LIFFアプリ、LINEミニアプリの順
     LINE_CHANNEL_SECRET: ${env:LINE_CHANNEL_SECRET, ''}
     # つぶやきのテーブルは、botのスタックが作る。未デプロイのときは、空になる
     TWEETS_TABLE: ${cf:machiasobi-line-bot.TweetsTableName, ''}
