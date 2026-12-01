@@ -28,7 +28,7 @@ jobs:
           submodules: true
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
       # 移行中の新しい画面は、既存の画面の下の /next/ へ置く(#101)
       - name: 新しい画面をビルドして置く
         working-directory: frontend
