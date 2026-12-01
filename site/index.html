@@ -127,6 +127,10 @@
   <p>仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。</p>
   <p class="mute">引換コード</p>
   <p id="reward" class="bottle"></p>
+  <div id="survey" hidden>
+    <p id="survey-q" class="mute"></p>
+    <div style="display:flex;gap:8px"><button id="sv-yes" class="sub">はい</button><button id="sv-no" class="sub">いいえ</button></div>
+  </div>
 </section>
 
 <section id="s-memories" class="card" hidden>
@@ -190,8 +194,24 @@ function show() {
   $("role").textContent = state.role || "";
   $("bottle").textContent = "●".repeat(state.index) + "○".repeat(Math.max(0, state.total - state.index));
   $("spot-title").textContent = "気配をたどる（" + Math.min(state.index + 1, state.total) + "/" + state.total + "）";
-  if (state.done) $("reward").textContent = state.rewardCode || "";
+  if (state.done) { $("reward").textContent = state.rewardCode || ""; showSurvey(); }
 }
+
+// 体験後の1タップ2問。答えるのは任意で、1人1回。個人は、特定されない
+const SURVEY = [["again", "また、街を歩きたい？"], ["learned", "知らなかった街の話は、あった？"]];
+let svStep = 0, svAnswers = {};
+function showSurvey() {
+  if (!state || !state.done || state.surveyed) { $("survey").hidden = true; return; }
+  $("survey").hidden = false; $("survey-q").textContent = SURVEY[svStep][1];
+}
+async function answerSurvey(v) {
+  svAnswers[SURVEY[svStep][0]] = v; svStep++;
+  if (svStep < SURVEY.length) { showSurvey(); return; }
+  try { await api("/survey", "POST", svAnswers); state.surveyed = true; $("survey").hidden = false; $("survey-q").textContent = "ありがとう。"; document.querySelectorAll("#survey button").forEach((b) => { b.hidden = true; }); }
+  catch (e) { $("survey-q").textContent = e.message; }
+}
+$("sv-yes").onclick = () => answerSurvey(true);
+$("sv-no").onclick = () => answerSurvey(false);
 
 function drawRadar(distance, bearing) {
   const cv = $("radar"), c = cv.getContext("2d"), W = cv.width, cx = W / 2;

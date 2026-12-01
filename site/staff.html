@@ -386,6 +386,11 @@ $("sload").onclick = async () => {
     const box = $("stats"); box.textContent = "";
     const line = (t) => { const p = document.createElement("p"); p.textContent = t; box.appendChild(p); };
     line("開始 " + st.started + "人 ／ 完走 " + st.done + "人 ／ 完走率 " + (st.completionRate == null ? "—" : st.completionRate + "%"));
+    line("所要時間（中央値） " + (st.durationMedianMin == null ? "—" : "約" + Math.round(st.durationMedianMin) + "分") + "（" + (st.durationCount || 0) + "人）");
+    line("引換 " + (st.redeemed || 0) + "人 ／ 引換率 " + (st.redemptionRate == null ? "—" : st.redemptionRate + "%"));
+    if ((st.hours || []).length) line("時間帯別の開始（日本時間）: " + st.hours.map((h) => h.hour + "時 " + h.count + "人").join(" ／ "));
+    if (st.survey) line("また歩きたい: はい " + st.survey.again.yes + " / いいえ " + st.survey.again.no + " ／ 知らなかった話があった: はい " + st.survey.learned.yes + " / いいえ " + st.survey.learned.no);
+    if (st.tweets) line("つぶやき: 承認 " + st.tweets.approved + " ／ 確認待ち " + st.tweets.review + " ／ 却下 " + st.tweets.rejected + " ／ 要約済み " + st.tweets.summarized + " ／ 記憶（公開） " + st.tweets.memoriesApproved + " ／ 記憶（確認待ち） " + st.tweets.memoriesReview);
     st.spots.forEach((sp, i) => line((i + 1) + ". " + sp.name + "：到達 " + sp.reached + " ／ 正解 " + sp.solved + " ／ ヒント " + sp.hints + " ／ 救済 " + (sp.rescued || 0)));
     (st.shops || []).forEach((sh) => line("店 " + sh.name + "：来店（QR） " + sh.visits));
   } catch (e) { $("stats").textContent = e.message; }
