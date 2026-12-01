@@ -28,3 +28,5 @@ jobs:
       # 画面の回帰テスト(Playwright)。技術構成の移行の安全網(#100)
       enable_e2e_test: true
       e2e_packages: '[{"dir":"e2e"}]'
+      # モジュール間の循環依存と、frontend/backendの越境importを検知する(#138)
+      enable_architecture_check: true
