@@ -107,23 +107,25 @@ function createDynamoStore({ tableName, salt, client, now = () => Date.now() }) 
       await this.addStaff(uid, "owner");
       return true;
     },
-    async createInvite(code) {
-      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `INVITE#${code}`, SK: "I", expiresAt: ttl(600) } }));
+    // 招待コード。roleは、コードで登録される役(staff か owner)
+    async createInvite(code, role = "staff") {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `INVITE#${code}`, SK: "I", role, expiresAt: ttl(600) } }));
     },
-    // 有効なコードを、1回だけ使う。使えたらtrue
+    // 有効なコードを、1回だけ使う。使えたら、そのコードの役(staff か owner)を返す。使えなければ、null
     async consumeInvite(code) {
       try {
-        await doc.send(
+        const r = await doc.send(
           new DeleteCommand({
             TableName: tableName,
             Key: { PK: `INVITE#${code}`, SK: "I" },
             ConditionExpression: "attribute_exists(PK) AND expiresAt > :now",
             ExpressionAttributeValues: { ":now": Math.floor(now() / 1000) },
+            ReturnValues: "ALL_OLD",
           }),
         );
-        return true;
+        return (r.Attributes && r.Attributes.role) || "staff";
       } catch (e) {
-        if (e && e.name === "ConditionalCheckFailedException") return false;
+        if (e && e.name === "ConditionalCheckFailedException") return null;
         throw e;
       }
     },
@@ -200,7 +202,7 @@ function createMemoryStore() {
     staff: new Map(),
     setup: false,
     owner: false,
-    invites: new Set(),
+    invites: new Map(),
     attempts: new Map(),
     async getStaffRole(uid) { return this.staff.get(uid) || null; },
     async addStaff(uid, role) { this.staff.set(uid, role); },
@@ -213,8 +215,14 @@ function createMemoryStore() {
       this.staff.set(uid, "owner");
       return true;
     },
-    async createInvite(code) { this.invites.add(code); },
-    async consumeInvite(code) { return this.invites.delete(code); },
+    async createInvite(code, role = "staff") {
+      this.invites.set(code, role);
+    },
+    async consumeInvite(code) {
+      const role = this.invites.get(code) ?? null;
+      this.invites.delete(code);
+      return role;
+    },
     async bumpAttempts(uid) {
       const n = (this.attempts.get(uid) || 0) + 1;
       this.attempts.set(uid, n);
