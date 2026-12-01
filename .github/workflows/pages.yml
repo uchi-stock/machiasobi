@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: true
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       # 移行中の新しい画面は、既存の画面の下の /next/ へ置く(#101)
