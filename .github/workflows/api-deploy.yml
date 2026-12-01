@@ -96,6 +96,15 @@ jobs:
           echo "CORS: HTTP $status / ${origin:-ヘッダーなし}" | tee -a "$GITHUB_STEP_SUMMARY"
           case "$status" in 2*) ;; *) echo "::error::プリフライトが2xxでない"; exit 1;; esac
           test -n "$origin"
+      # 運営の認証が、LINEミニアプリのチャネル(2012900620)を許していること(#126)。チャネルidは、公開されるID
+      - name: 運営の認証が許すLINEのチャネルを確認する
+        run: |
+          fn=$(aws cloudformation describe-stack-resources --stack-name "$STACK" \
+            --query "StackResources[?ResourceType=='AWS::Lambda::Function'].PhysicalResourceId | [0]" --output text)
+          ids=$(aws lambda get-function-configuration --function-name "$fn" \
+            --query "Environment.Variables.LINE_LOGIN_CHANNEL_ID" --output text)
+          echo "運営の認証が許すLINE Loginのチャネルid: $ids" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$ids" | grep -q "2012884588" && echo "$ids" | grep -q "2012900620"
       - name: Pagesへ反映する（APIのURLをフロントへ渡す）
         env:
           GH_TOKEN: ${{ github.token }}
