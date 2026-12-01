@@ -4,6 +4,7 @@
 //   COURSE#<id> / META        … 役、最終の合言葉、既定の半径
 //   COURSE#<id> / SPOT#<連番>  … スポット（座標・問題・答え・ヒント）
 //   USER#<userId> / PROGRESS  … 参加者の進捗
+//   ROOM#<合言葉> / R          … 協力の部屋（人数・参加者・同時に振った回数）。TTLで消える
 //   IMAGE#<id> / I            … 登録した画像（種類・バイト列）
 //   STATS#<コースID> / <名前>   … 計測の件数（個人を特定しない）。名前は started・done・reached#001 など
 //   REWARD#<コード> / REWARD   … 引換コード（発行したユーザー、発行・使用の時刻）
@@ -40,6 +41,32 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
     async getProgress(userId) {
       const res = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `USER#${userId}`, SK: "PROGRESS" } }));
       return res.Item ? res.Item.progress : null;
+    },
+    // 協力の部屋。ROOM#<合言葉>。版(v)の条件つき更新で、同時の書き込みの競合を防ぐ
+    async createRoom(room, nowMs = Date.now()) {
+      try {
+        await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `ROOM#${room.code}`, SK: "R", ...room, expiresAt: Math.floor(room.expiresAtMs / 1000) + 3600 }, ConditionExpression: "attribute_not_exists(PK) OR expiresAtMs < :now", ExpressionAttributeValues: { ":now": nowMs } }));
+        return true;
+      } catch (e) {
+        if (e && e.name === "ConditionalCheckFailedException") return false;
+        throw e;
+      }
+    },
+    async getRoom(code) {
+      const res = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `ROOM#${code}`, SK: "R" } }));
+      if (!res.Item) return null;
+      const { PK, SK, expiresAt, ...room } = res.Item;
+      return room;
+    },
+    // 読んだ版のままのときだけ、書く。書けたらtrue
+    async updateRoom(room, expectedV) {
+      try {
+        await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `ROOM#${room.code}`, SK: "R", ...room, v: expectedV + 1, expiresAt: Math.floor(room.expiresAtMs / 1000) + 3600 }, ConditionExpression: "v = :ev", ExpressionAttributeValues: { ":ev": expectedV } }));
+        return true;
+      } catch (e) {
+        if (e && e.name === "ConditionalCheckFailedException") return false;
+        throw e;
+      }
     },
     // 画像。IMAGE#<id>に、種類とバイト列を持つ（推測できないidで、認証なしの読み取りに出す）
     async putImage(id, contentType, data) {

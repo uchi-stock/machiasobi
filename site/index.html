@@ -95,6 +95,22 @@
     <img id="qimg" alt="" hidden style="width:100%;border-radius:10px;margin:8px 0">
     <div id="act" hidden>
       <p id="act-prompt"></p>
+      <div id="coop" hidden>
+        <div id="coop-lobby">
+          <p class="mute">一人では、開かない。仲間と、この場所に集まって、合言葉でつながろう。</p>
+          <button id="coop-open">合言葉をつくって、仲間を待つ</button>
+          <input id="coop-code" placeholder="仲間の合言葉（4けた）" inputmode="numeric" maxlength="4" autocomplete="off">
+          <button id="coop-join" class="sub">合言葉で、仲間に加わる</button>
+        </div>
+        <div id="coop-room" hidden>
+          <p id="coop-code-show" class="bottle"></p>
+          <p id="coop-members" class="mute"></p>
+          <p class="mute">全員が、せーの、で同時に振る（2秒以内）。</p>
+          <button id="coop-go">せーの！（タップでも、振ったことになる）</button>
+          <button id="coop-solo" class="sub" hidden>仲間がいないとき</button>
+        </div>
+        <p id="coop-msg" class="msg"></p>
+      </div>
       <div id="act-count" aria-live="polite"></div>
       <p id="act-progress" class="bottle"></p>
       <button id="act-sound" class="sub">🔊 音: オン</button>
@@ -313,8 +329,65 @@ function showAction(r) {
   stopAction();
   $("act-prompt").textContent = curAction.prompt || (curAction.type === "shake" ? "スマホを振ろう" : "じっと耳を澄まそう");
   $("act-progress").textContent = ""; $("act-count").textContent = ""; $("act-start").hidden = false; $("act-tap").hidden = true;
+  // 協力の出題: 合言葉の画面にする（一人用のボタンは、出さない）
+  $("coop").hidden = !isCoop(); if (isCoop()) { $("act-start").hidden = true; $("coop-lobby").hidden = false; $("coop-room").hidden = true; $("coop-msg").textContent = ""; $("act-count").textContent = "0 / " + curAction.count + " 回、そろった"; }
 }
-function stopAction() { if (actRun) { actRun.stop(); actRun = null; } }
+function stopAction() { if (actRun) { actRun.stop(); actRun = null; } stopCoop(); }
+
+// ---- 協力（複数人で、同時に振る）。合言葉でペアになり、1秒ごとに状態を見る ----
+let coopTimer = null, coopMotion = null, coopLastRounds = 0, coopSoloTimer = null;
+const isCoop = () => curAction && curAction.players >= 2;
+function stopCoop() { clearInterval(coopTimer); coopTimer = null; clearTimeout(coopSoloTimer); if (coopMotion) { window.removeEventListener("devicemotion", coopMotion); coopMotion = null; } }
+function coopRender(r) {
+  $("coop-lobby").hidden = true; $("coop-room").hidden = false;
+  $("coop-code-show").textContent = "合言葉 " + r.code;
+  $("coop-members").textContent = "仲間 " + r.members + " / " + r.need + " 人" + (r.members < r.need ? "（待っています）" : "");
+  const c = $("act-count"); c.textContent = r.rounds + " / " + r.count + " 回、そろった";
+  if (r.rounds > coopLastRounds) { c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); doneSfxShort(); }
+  coopLastRounds = r.rounds;
+}
+function doneSfxShort() { beep(784, 0.15, "sine", 0.25); setTimeout(() => beep(1047, 0.2, "sine", 0.25), 120); }
+async function coopPulse() {
+  shakeSfx(1);
+  try { coopRender(await api("/coop/pulse", "POST")); } catch (e) { $("coop-msg").textContent = e.message; }
+}
+async function coopFinish() {
+  stopCoop();
+  for (let i = 0; i < 10; i++) {
+    const r = await api("/coop/finish", "POST");
+    if (r.correct) { state = r; $("riddle").hidden = true; doneSfx(); if (typeof navigator.vibrate === "function") navigator.vibrate(200); show(); drawRadar(null); return; }
+    await new Promise((ok) => setTimeout(ok, 700));
+  }
+  $("coop-msg").textContent = "もう一度、試してね。";
+}
+function coopEnter(r, motionOk) {
+  coopLastRounds = 0; coopRender(r); $("coop-msg").textContent = "";
+  coopTimer = setInterval(async () => {
+    try { const s2 = await api("/coop/state", "GET"); coopRender(s2); if (s2.done) coopFinish(); }
+    catch (e) { stopCoop(); $("coop-msg").textContent = e.message; $("coop-lobby").hidden = false; $("coop-room").hidden = true; }
+  }, 1000);
+  if (motionOk) { // センサーで、振ると、合図を送る（タップでも、同じ）
+    let last = 0;
+    coopMotion = (e) => {
+      const acc = e.acceleration && e.acceleration.x != null ? e.acceleration : null, g = e.accelerationIncludingGravity;
+      const dyn = acc ? Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0) : g ? Math.abs(Math.hypot(g.x || 0, g.y || 0, g.z || 0) - 9.81) : 0;
+      const t = Date.now(); if (dyn > 10 && t - last > 400) { last = t; coopPulse(); }
+    };
+    window.addEventListener("devicemotion", coopMotion);
+  }
+  // 仲間がいないとき: 1分たったら、ボタンを出す（ヒントを使い切っている必要がある。サーバーが確かめる）
+  $("coop-solo").hidden = true; coopSoloTimer = setTimeout(() => { $("coop-solo").hidden = false; }, 60000);
+}
+$("coop-open").onclick = async () => {
+  unlockAudio(); const motionPromise = askMotion(); // iPhoneの許可は、操作の中で、すぐに求める
+  try { const motionOk = await motionPromise; coopEnter(await api("/coop/open", "POST"), motionOk); } catch (e) { $("coop-msg").textContent = e.message; }
+};
+$("coop-join").onclick = async () => {
+  unlockAudio(); const motionPromise = askMotion();
+  try { const motionOk = await motionPromise; coopEnter(await api("/coop/join", "POST", { code: $("coop-code").value.trim() }), motionOk); } catch (e) { $("coop-msg").textContent = e.message; }
+};
+$("coop-go").onclick = () => { unlockAudio(); coopPulse(); };
+$("coop-solo").onclick = async () => { try { coopRender(await api("/coop/solo", "POST")); $("coop-msg").textContent = "一人でも、進めるようにした。"; } catch (e) { $("coop-msg").textContent = e.message; } };
 
 async function askMotion() {
   if (typeof DeviceMotionEvent === "undefined") return false;

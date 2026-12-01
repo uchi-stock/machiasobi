@@ -34,6 +34,12 @@ function validate(content) {
       const a = s.action;
       if (!a || !["shake", "still"].includes(a.type)) throw new Error(`${where}: action.typeは shake か still です`);
       if (a.type === "shake" && !(Number.isInteger(a.count) && a.count >= 1 && a.count <= 100)) throw new Error(`${where}: action.countは1〜100の整数です`);
+      // 協力（複数人で、同時に振る）。countは、全員がそろって振る回数
+      if (a.players !== undefined) {
+        if (a.type !== "shake") throw new Error(`${where}: action.playersは、振る動作でだけ使えます`);
+        if (!(Number.isInteger(a.players) && a.players >= 2 && a.players <= 4)) throw new Error(`${where}: action.playersは2〜4の整数です`);
+        if (a.count > 20) throw new Error(`${where}: 協力のaction.countは20回までです`);
+      }
       if (a.type === "still" && !(Number.isInteger(a.seconds) && a.seconds >= 1 && a.seconds <= 60)) throw new Error(`${where}: action.secondsは1〜60の整数です`);
     }
   });

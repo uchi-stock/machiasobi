@@ -145,6 +145,13 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } 
       if (method === "POST" && path === "/session") return json(200, { token: crypto.randomBytes(32).toString("base64url") });
       const userId = userIdFrom(event);
       const body = method === "POST" ? parseBody(event) : {};
+      // 協力（複数人で、同時に振る）
+      if (method === "POST" && path === "/coop/open") return json(200, await game.coopOpen(userId));
+      if (method === "POST" && path === "/coop/join") return json(200, await game.coopJoin(userId, body.code));
+      if (method === "POST" && path === "/coop/pulse") return json(200, await game.coopPulse(userId));
+      if (method === "GET" && path === "/coop/state") return json(200, await game.coopState(userId));
+      if (method === "POST" && path === "/coop/solo") return json(200, await game.coopSolo(userId));
+      if (method === "POST" && path === "/coop/finish") return json(200, await game.coopFinish(userId));
       if (method === "GET" && path === "/state") return json(200, await game.getState(userId));
       if (method === "POST" && path === "/role") return json(200, await game.setRole(userId, body.role));
       if (method === "POST" && path === "/locate") return json(200, await game.locate(userId, body));

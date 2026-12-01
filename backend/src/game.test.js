@@ -174,7 +174,7 @@ test("動作: 経過時間が足りないと進めず、足りれば進む。答
   const at = await g.locate("u", { lat: 35, lng: 139, accuracy: 5 });
   assert.equal(at.image, "img/a.svg");
   assert.equal(at.imageAlt, "絵");
-  assert.deepEqual(at.action, { type: "shake", count: 3, seconds: null, prompt: "振る" });
+  assert.deepEqual(at.action, { type: "shake", count: 3, seconds: null, players: null, prompt: "振る" });
   assert.ok(!JSON.stringify(at).includes("needMs"));
   assert.deepEqual(await g.action("u", "done"), { correct: false, wait: true }); // startなし
   await g.action("u", "start");
@@ -294,4 +294,78 @@ test("計測の拡充: 所要時間の中央値・時間帯・引換率・体験
   assert.equal(s.redemptionRate, 33);
   assert.deepEqual(s.survey, { again: { yes: 1, no: 0 }, learned: { yes: 0, no: 1 } });
   assert.ok(!JSON.stringify(s).includes("u1") && c2);
+});
+
+const coopCourse = {
+  meta: { roles: ["A役"], finalAnswers: ["x"] },
+  spots: [
+    { name: "協力の地点", lat: 35, lng: 139, question: "二人で、同時に振ろう", hints: ["せーの、で。"], action: { type: "shake", count: 2, players: 2, prompt: "二人で振る" } },
+    { name: "次の地点", lat: 35, lng: 139, question: "q", answers: ["a"] },
+  ],
+};
+const HERE2 = { lat: 35, lng: 139, accuracy: 5 };
+async function arrive(g, u) { await g.setRole(u, "A役"); await g.locate(u, HERE2); }
+
+test("協力: 合言葉でペアになり、同時に振ると、二人とも先へ進める。同時でなければ、進まない", async () => {
+  const clock = { t: 1_000_000 };
+  const g = createGame(createMemoryRepo(coopCourse), () => clock.t);
+  await arrive(g, "a"); await arrive(g, "b"); await arrive(g, "c");
+  const at = await g.locate("a", HERE2);
+  assert.equal(at.action.players, 2); // 人数は、クライアントへ返す
+  const room = await g.coopOpen("a");
+  assert.match(room.code, /^\d{4}$/);
+  assert.deepEqual([room.members, room.need, room.rounds, room.count], [1, 2, 0, 2]);
+  assert.ok(!JSON.stringify(room).includes('"a"')); // 参加者のIDは、返さない
+  assert.equal((await g.coopJoin("b", room.code)).members, 2);
+  await assert.rejects(() => g.coopJoin("c", room.code), { status: 409 }); // 満員
+  await assert.rejects(() => g.coopJoin("b", "9999"), { status: 410 }); // 存在しない合言葉
+  // 同時でない（3秒あく）→ 成功にならない
+  await g.coopPulse("a"); clock.t += 3000; assert.equal((await g.coopPulse("b")).rounds, 0);
+  // 2秒以内にそろう → 1回成功
+  clock.t += 500; assert.equal((await g.coopPulse("a")).rounds, 1);
+  // 1回成功の直後は、合図が空になり、片方だけが振り続けても、進まない
+  assert.equal((await g.coopPulse("a")).rounds, 1);
+  assert.equal((await g.coopFinish("a")).wait, true); // まだ、終わっていない
+  clock.t += 500; assert.equal((await g.coopPulse("b")).rounds, 2);
+  assert.equal((await g.coopState("a")).done, true);
+  const fa = await g.coopFinish("a"), fb = await g.coopFinish("b");
+  assert.equal(fa.correct, true); assert.equal(fb.correct, true);
+  assert.equal(fa.index, 1);
+  await assert.rejects(() => g.coopFinish("c"), { status: 409 }); // 部屋に入っていない人は、進めない
+});
+
+test("協力: そのスポットに着いていない人・協力でないスポット・別のスポットの合言葉は、拒否する", async () => {
+  const g = createGame(createMemoryRepo(coopCourse), () => 1_000_000);
+  await g.setRole("far", "A役"); // 着いていない
+  await assert.rejects(() => g.coopOpen("far"), { status: 409 });
+  const plainCourse = { meta: coopCourse.meta, spots: [{ name: "s", lat: 35, lng: 139, question: "q", answers: ["a"] }] };
+  const g2 = createGame(createMemoryRepo(plainCourse), () => 1_000_000);
+  await arrive(g2, "p");
+  await assert.rejects(() => g2.coopOpen("p"), { status: 409 });
+});
+
+test("協力: 仲間がいないときは、ヒントを使い切り、1分待つと、一人で進める", async () => {
+  const clock = { t: 1_000_000 };
+  const g = createGame(createMemoryRepo(coopCourse), () => clock.t);
+  await arrive(g, "a");
+  const room = await g.coopOpen("a");
+  await assert.rejects(() => g.coopSolo("a"), { status: 409 }); // ヒントが、まだ
+  await g.hint("a");
+  await assert.rejects(() => g.coopSolo("a"), { status: 409 }); // 1分、まだ
+  clock.t += 61000;
+  assert.equal((await g.coopSolo("a")).need, 1);
+  assert.equal((await g.coopPulse("a")).rounds, 1);
+  assert.equal((await g.coopPulse("a")).rounds, 2);
+  assert.equal((await g.coopFinish("a")).correct, true);
+  assert.equal((await g.stats()).spots[0].rescued, 1);
+  assert.ok(room.code);
+});
+
+test("協力: 期限が切れた部屋は、使えない", async () => {
+  const clock = { t: 1_000_000 };
+  const g = createGame(createMemoryRepo(coopCourse), () => clock.t);
+  await arrive(g, "a");
+  await g.coopOpen("a");
+  clock.t += 11 * 60 * 1000;
+  await assert.rejects(() => g.coopState("a"), { status: 410 });
 });
