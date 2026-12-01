@@ -102,6 +102,17 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } 
         if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
         return json(200, await game.stats());
       }
+      // 公開用: 登録した画像（<img>で読む）。idの形式に合わないものは、404
+      const imgMatch = method === "GET" && path.match(/^\/img\/([a-f0-9]{16})$/);
+      if (imgMatch) {
+        const img = await game.getImage(imgMatch[1]);
+        return { statusCode: 200, isBase64Encoded: true, headers: { "Content-Type": img.contentType, "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff", ...CORS }, body: Buffer.from(img.data).toString("base64") };
+      }
+      // 運営用: 画像の登録
+      if (method === "POST" && path === "/staff/image") {
+        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
+        return json(200, await game.addImage(parseBody(event).data));
+      }
       // 公開用: 店先のQRから開く、店主の一言
       const shopMatch = method === "GET" && path.match(/^\/shop\/([a-z0-9-]{1,30})$/);
       if (shopMatch) return json(200, await game.shop(shopMatch[1]));

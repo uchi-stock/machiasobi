@@ -4,6 +4,7 @@
 //   COURSE#<id> / META        … 役、最終の合言葉、既定の半径
 //   COURSE#<id> / SPOT#<連番>  … スポット（座標・問題・答え・ヒント）
 //   USER#<userId> / PROGRESS  … 参加者の進捗
+//   IMAGE#<id> / I            … 登録した画像（種類・バイト列）
 //   STATS#<コースID> / <名前>   … 計測の件数（個人を特定しない）。名前は started・done・reached#001 など
 //   REWARD#<コード> / REWARD   … 引換コード（発行したユーザー、発行・使用の時刻）
 function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
@@ -39,6 +40,14 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
     async getProgress(userId) {
       const res = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `USER#${userId}`, SK: "PROGRESS" } }));
       return res.Item ? res.Item.progress : null;
+    },
+    // 画像。IMAGE#<id>に、種類とバイト列を持つ（推測できないidで、認証なしの読み取りに出す）
+    async putImage(id, contentType, data) {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `IMAGE#${id}`, SK: "I", contentType, data, createdAt: new Date().toISOString() } }));
+    },
+    async getImage(id) {
+      const res = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `IMAGE#${id}`, SK: "I" } }));
+      return res.Item ? { contentType: res.Item.contentType, data: Buffer.from(res.Item.data) } : null;
     },
     async incrStat(name) {
       await doc.send(

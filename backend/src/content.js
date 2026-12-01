@@ -26,7 +26,7 @@ function validate(content) {
     // 答えは、文字の回答のとき必須。動作（振る・じっとする）で進むスポットは、なくてよい
     if (!s.action && (!Array.isArray(s.answers) || s.answers.length === 0)) throw new Error(`${where}: answersが必要です`);
     if (s.answers !== undefined && !Array.isArray(s.answers)) throw new Error(`${where}: answersは配列です`);
-    if (s.image !== undefined && !/^(https:\/\/|img\/)[\w\-./%~+]+$/.test(s.image)) throw new Error(`${where}: imageは、img/配下かhttpsのURLにしてください`);
+    if (s.image !== undefined && !/^(https:\/\/[\w\-./%~+]+|img\/[\w\-./%~+]+|u\/[a-f0-9]{16})$/.test(s.image)) throw new Error(`${where}: imageは、登録した画像（u/…）か、img/配下か、httpsのURLにしてください`);
     if (s.radius !== undefined && !(Number.isFinite(s.radius) && s.radius >= 10 && s.radius <= 1000)) throw new Error(`${where}: radiusは10〜1000メートルです`);
     if (!(Number.isFinite(s.lat) && Math.abs(s.lat) <= 90 && Number.isFinite(s.lng) && Math.abs(s.lng) <= 180)) throw new Error(`${where}: 緯度・経度が正しくありません`);
     if (s.imageAlt !== undefined && String(s.imageAlt).length > 100) throw new Error(`${where}: imageAltは100文字までです`);

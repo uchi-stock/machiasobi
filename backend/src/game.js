@@ -3,6 +3,7 @@
 const crypto = require("crypto");
 const { distance, bearing, isCorrect } = require("./geo");
 const { buildItems } = require("./content");
+const { parseImage } = require("./image");
 
 const MAX_ACCURACY_M = 50;
 const CACHE_MS = 60 * 1000;
@@ -210,6 +211,24 @@ function createGame(repo, now = () => Date.now()) {
       const cur = await this.getContent();
       if (!meta || typeof meta !== "object") throw new HttpError(400, "設定が不正です");
       return this.setContent({ meta: { ...cur.meta, ...meta }, spots: cur.spots });
+    },
+
+    // 運営用: 画像の登録。画面側で縮小したJPEG等のbase64を受け取り、検査して保存する。「u/<id>」を返す
+    async addImage(base64) {
+      let img;
+      try {
+        img = parseImage(base64);
+      } catch (e) {
+        throw new HttpError(400, e.message);
+      }
+      await repo.putImage(img.id, img.contentType, img.data);
+      return { image: `u/${img.id}` };
+    },
+    // 公開用: 画像を返す（idは、推測できないランダムな値）
+    async getImage(id) {
+      const img = await repo.getImage(id);
+      if (!img) throw new HttpError(404, "画像が見つかりません");
+      return img;
     },
 
     // 運営用: 現在のコンテンツ（答えを含む）を返す／保存する。保存前に、形式を検証する
