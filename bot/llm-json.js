@@ -2,6 +2,7 @@
 
 // LLMの緩いJSON出力を救済してパースする（dev-standards docs/llm-dual-format-response-pattern.md のパターン2）。
 // 文字列リテラルの中の生の改行・タブだけをエスケープする。構造上の区切りは、変更しない
+const CONTROL = { "\n": "\\n", "\r": "\\r", "\t": "\\t" };
 function escapeControlCharsInJsonStrings(raw) {
   let result = "";
   let inString = false;
@@ -13,19 +14,13 @@ function escapeControlCharsInJsonStrings(raw) {
       continue;
     }
     if (escapedNext) {
-      result += ch;
       escapedNext = false;
-    } else if (ch === "\\") {
       result += ch;
-      escapedNext = true;
-    } else if (ch === '"') {
-      inString = false;
-      result += ch;
-    } else if (ch === "\n" || ch === "\r" || ch === "\t") {
-      result += ch === "\n" ? "\\n" : ch === "\r" ? "\\r" : "\\t";
-    } else {
-      result += ch;
+      continue;
     }
+    if (ch === "\\") escapedNext = true;
+    else if (ch === '"') inString = false;
+    result += CONTROL[ch] ?? ch;
   }
   return result;
 }
@@ -34,9 +29,12 @@ function escapeControlCharsInJsonStrings(raw) {
 // どうしてもパースできないときは、nullを返す（呼び出し側が、安全側に倒す）
 function parseLlmJson(rawText) {
   try {
-    const m = String(rawText).match(/\{[\s\S]*\}/);
-    return JSON.parse(escapeControlCharsInJsonStrings(m ? m[0] : String(rawText)));
+    const text = String(rawText);
+    const first = text.indexOf("{");
+    const last = text.lastIndexOf("}");
+    return JSON.parse(escapeControlCharsInJsonStrings(last > first && first >= 0 ? text.slice(first, last + 1) : text));
   } catch (e) {
+    console.error("llm json parse failed", e && e.name); // 本文は出さない。呼び出し側が、安全側に倒す
     return null;
   }
 }

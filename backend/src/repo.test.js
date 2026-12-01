@@ -16,7 +16,7 @@ function fakeClient() {
       if (n === "PutCommand") {
         const cur = items.get(k(i.Item.PK, i.Item.SK));
         if (i.ConditionExpression) {
-          if (i.ConditionExpression.startsWith("attribute_not_exists(PK)") && cur && !(cur.expiresAtMs < i.ExpressionAttributeValues[":now"])) throw condFail();
+          if (i.ConditionExpression.startsWith("attribute_not_exists(PK)") && cur && cur.expiresAtMs >= i.ExpressionAttributeValues[":now"]) throw condFail();
           if (i.ConditionExpression === "v = :ev" && (!cur || cur.v !== i.ExpressionAttributeValues[":ev"])) throw condFail();
         }
         items.set(k(i.Item.PK, i.Item.SK), { ...i.Item });

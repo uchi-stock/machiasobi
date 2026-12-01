@@ -34,13 +34,9 @@ function createStaffFlow({ store, randomCode }) {
         return "スタッフとして登録したよ。運営画面は、LINEログインで開けるよ。";
       }
 
-      if (text === "スタッフ解除") {
-        const role = await store.getStaffRole(uid);
-        if (role === "staff") {
-          await store.removeStaff(uid);
-          return "スタッフを解除したよ。";
-        }
-        return null;
+      if (text === "スタッフ解除" && (await store.getStaffRole(uid)) === "staff") {
+        await store.removeStaff(uid);
+        return "スタッフを解除したよ。";
       }
       return null;
     },

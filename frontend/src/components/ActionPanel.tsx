@@ -3,6 +3,12 @@ import { api, type Json } from "../api";
 import { askMotion, dynamicAcceleration } from "../motion";
 import { doneSfx, isSoundOn, beep, setSoundOn, shakeSfx, unlockAudio } from "../sfx";
 
+// 進み具合の表示(●が済み、○がこれから)。数える前は、メッセージだけを出す
+function progressText(shown: number | null, total: number, note: string): string {
+  if (shown === null) return note;
+  return "●".repeat(shown) + "○".repeat(Math.max(0, total - shown)) + (note ? " " + note : "");
+}
+
 export type Action = { type: "shake" | "still"; count?: number; seconds?: number; prompt?: string; players?: number };
 
 // 動作で進む出題(振る・じっとする)。センサーが使えないときは、タップで代替する
@@ -137,7 +143,7 @@ export function ActionPanel({ action, onSolved }: { action: Action; onSolved: (s
         {shown === null ? "" : `${shown} / ${total}${unit}`}
       </div>
       <p id="act-progress" className="bottle">
-        {shown === null ? note : "●".repeat(shown) + "○".repeat(Math.max(0, total - shown)) + (note ? " " + note : "")}
+        {progressText(shown, total, note)}
       </p>
       <button
         id="act-sound"

@@ -207,13 +207,26 @@ function createMemoryStore() {
     async removeStaff(uid) { this.staff.delete(uid); },
     async isSetupOpen() { return this.setup; },
     async closeSetup() { this.setup = false; },
-    async setOwner(uid) { if (this.owner) return false; this.owner = true; this.staff.set(uid, "owner"); return true; },
+    async setOwner(uid) {
+      if (this.owner) return false;
+      this.owner = true;
+      this.staff.set(uid, "owner");
+      return true;
+    },
     async createInvite(code) { this.invites.add(code); },
     async consumeInvite(code) { return this.invites.delete(code); },
-    async bumpAttempts(uid) { const n = (this.attempts.get(uid) || 0) + 1; this.attempts.set(uid, n); return n; },
+    async bumpAttempts(uid) {
+      const n = (this.attempts.get(uid) || 0) + 1;
+      this.attempts.set(uid, n);
+      return n;
+    },
     llmCalls: 0,
-    async takeLlmBudget(day, cap) { if (this.llmCalls >= cap) return false; this.llmCalls += 1; return true; },
-    async putTweet(uid, t) { tweets.push({ uid, id: tweets.length + 1 + Math.random(), ...t }); },
+    async takeLlmBudget(day, cap) {
+      if (this.llmCalls >= cap) return false;
+      this.llmCalls += 1;
+      return true;
+    },
+    async putTweet(uid, t) { tweets.push({ uid, id: tweets.length + 1, ...t }); },
     memories: [],
     async listByStatus(status) { return tweets.filter((t) => t.status === status).map((t) => ({ pk: `USER#${t.uid}`, sk: `TWEET#${t.id}`, text: t.text })); },
     async markSummarized(pk, sk) { const t = tweets.find((x) => `USER#${x.uid}` === pk && `TWEET#${x.id}` === sk); if (t) t.status = "summarized"; },

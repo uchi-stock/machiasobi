@@ -21,13 +21,14 @@ function createLineStaffVerifier({ fetch: f = fetch, loginChannelId, salt, getSt
       const info = await v.json();
       // チャネルidは、カンマ区切りで複数指定できる(LIFFアプリと、LINEミニアプリで、チャネルが別のため)
       const allowed = String(loginChannelId).split(",").map((x) => x.trim()).filter(Boolean);
-      if (!allowed.includes(String(info.client_id)) || !(info.expires_in > 0)) return false;
+      if (!allowed.includes(String(info.client_id)) || !Number.isFinite(info.expires_in) || info.expires_in <= 0) return false;
       const p = await f("https://api.line.me/v2/profile", { headers: { Authorization: `Bearer ${token}` } });
       if (!p.ok) return false;
       const { userId } = await p.json();
       if (!userId) return false;
       return Boolean(await getStaff(hashUser(userId, salt)));
     } catch (e) {
+      console.error("staff verify failed", e && e.message); // 失敗は、スタッフではない扱い
       return false;
     }
   };

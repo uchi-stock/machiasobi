@@ -39,6 +39,7 @@ async function summarize(texts, { fetch: fetchFn = fetch, apiKey, model = "gemin
     if (checkRules(memory).length > 0) return null;
     return memory;
   } catch (e) {
+    console.error("summarize llm failed", e && e.message); // 要約を作らないだけ
     return null;
   }
 }

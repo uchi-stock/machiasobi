@@ -8,6 +8,8 @@ const MAX_LENGTH = 140;
 
 const normalize = (t) => String(t).normalize("NFKC").toLowerCase();
 
+// 入力は、LINEのメッセージ(5000文字まで)。量指定は、上限つきか、1文字の集合に限っている。読みやすさを優先して、一覧のまま残す
+/* eslint-disable sonarjs/super-linear-regex, sonarjs/regex-complexity */
 const RULES = [
   { code: "pii_phone", test: (t) => /(?:\+?81|0)\d{1,4}[-ー\s]?\d{1,4}[-ー\s]?\d{3,4}/.test(t) },
   { code: "pii_email", test: (t) => /[\w.+-]+@[\w-]+\.[\w.-]+/.test(t) },
@@ -61,6 +63,7 @@ async function judgeWithLlm(text, { fetch: fetchFn = fetch, apiKey, model = "gem
     if (!out || !VERDICTS.has(out.verdict)) return { verdict: "unsure", category: "llm_bad_output" };
     return { verdict: out.verdict, category: String(out.category || "").slice(0, 40) };
   } catch (e) {
+    console.error("moderation llm failed", e && e.message); // 本文は出さない。確認に回す
     return { verdict: "unsure", category: "llm_error" };
   }
 }
