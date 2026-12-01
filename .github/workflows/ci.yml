@@ -30,3 +30,6 @@ jobs:
       e2e_packages: '[{"dir":"e2e"}]'
       # モジュール間の循環依存と、frontend/backendの越境importを検知する(#138)
       enable_architecture_check: true
+      # コード重複の検知(jscpd)。標準の目標値は5%以下。現状は約1.1%(#139)
+      enable_duplication_check: true
+      duplication_threshold: 5
