@@ -72,7 +72,8 @@ export function useGeo(active: boolean, onPos: (p: Pos) => void) {
 }
 
 // LINEログイン(LIFF)。ログインできなくても、謎解きは続けられる
-const LIFF_ID = "2012884588-TX0bFpiC";
+// LINEミニアプリのLIFF ID(公開されるIDで、秘密ではない)。エンドポイントは /next/ に登録する
+const LIFF_ID = "2012900620-yzLWV6Jn";
 type Liff = {
   init: (o: { liffId: string }) => Promise<void>;
   isLoggedIn: () => boolean;
