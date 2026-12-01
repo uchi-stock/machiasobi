@@ -6,6 +6,7 @@ import { Radar } from "./components/Radar";
 import { getSpeechRec, useGeo, useLiff, useMemories, useShop, type Pos } from "./hooks";
 import { useEffect } from "react";
 import { vibrate } from "./sfx";
+import { buildShareMessage } from "./share";
 
 const ACK_KEY = "machiasobi-ack";
 const GUIDE_KEY = "machiasobi-guide-seen";
@@ -259,6 +260,7 @@ export function App() {
           <p id="done-msg">{state.texts?.doneMessage ?? "仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。"}</p>
           <p className="mute">引換コード</p>
           <p id="reward" className="bottle">{state.rewardCode || ""}</p>
+          {me.canShare && <button id="share" className="sub" onClick={() => void me.share([buildShareMessage()])}>LINEの友だちに、さそう</button>}
           {!state.surveyed && !surveyed && <Survey onDone={() => setSurveyed(true)} />}
         </section>
       )}
