@@ -369,3 +369,19 @@ test("協力: 期限が切れた部屋は、使えない", async () => {
   clock.t += 11 * 60 * 1000;
   await assert.rejects(() => g.coopState("a"), { status: 410 });
 });
+
+test("画面の文言は、未設定なら標準、設定すればその文言になる", async () => {
+  const g = make();
+  const s0 = await g.getState("u1");
+  assert.equal(s0.texts.finalQuestion, "この街の名前は何から生まれた？");
+  const g2 = createGame(createMemoryRepo({ ...course, meta: { ...course.meta, texts: { finalQuestion: "新しい問い", doneTitle: "  " } } }));
+  const s1 = await g2.getState("u2");
+  assert.equal(s1.texts.finalQuestion, "新しい問い");
+  assert.equal(s1.texts.doneTitle, "千の釜に水が戻った"); // 空白だけは、標準に戻す
+});
+
+test("文言は、保存の前に検証する(200文字まで)", async () => {
+  const g = make();
+  await g.updateMeta({ texts: { finalQuestion: "ok" } });
+  await assert.rejects(() => g.updateMeta({ texts: { finalQuestion: "あ".repeat(201) } }), { status: 400 });
+});

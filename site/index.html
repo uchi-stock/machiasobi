@@ -35,7 +35,7 @@
 <div id="me" hidden><img id="me-img" alt=""><span id="me-name"></span></div>
 <button id="login" class="sub" hidden>LINEでログイン</button>
 <a id="staff-link" href="staff.html" hidden style="display:block;text-align:center;background:#2a3548;color:var(--fg);border-radius:10px;padding:12px;margin:8px 0;text-decoration:none">運営メニューを開く</a>
-<p class="mute">湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。</p>
+<p class="mute" id="intro-top">湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。</p>
 
 <section id="s-shop" class="card" hidden>
   <p class="mute" id="shop-name"></p>
@@ -131,16 +131,16 @@
 </section>
 
 <section id="s-end" class="card" hidden>
-  <h2>最後の合言葉</h2>
-  <p>この街の名前は何から生まれた？</p>
+  <h2 id="final-title">最後の合言葉</h2>
+  <p id="final-q">この街の名前は何から生まれた？</p>
   <input id="final" placeholder="合言葉" autocomplete="off">
   <button id="final-submit">唱える</button>
   <p id="final-msg" class="msg"></p>
 </section>
 
 <section id="s-done" class="card" hidden>
-  <h2>千の釜に水が戻った</h2>
-  <p>仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。</p>
+  <h2 id="done-title">千の釜に水が戻った</h2>
+  <p id="done-msg">仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。</p>
   <p class="mute">引換コード</p>
   <p id="reward" class="bottle"></p>
   <div id="survey" hidden>
@@ -201,6 +201,10 @@ function show() {
   $("s-perm").hidden = !(playing && !permOk && !permDenied);
   $("s-denied").hidden = !(playing && permDenied);
   if (!state) return;
+  if (state.texts) { // 運営が設定した文言。未設定なら、標準の文言がサーバーから届く
+    $("intro-top").textContent = state.texts.intro; $("final-title").textContent = state.texts.finalTitle; $("final-q").textContent = state.texts.finalQuestion;
+    $("done-title").textContent = state.texts.doneTitle; $("done-msg").textContent = state.texts.doneMessage;
+  }
   testSpot = state.testSpot || null; $("s-test").hidden = !testSpot;
   if (!state.role) {
     $("roles").textContent = "";

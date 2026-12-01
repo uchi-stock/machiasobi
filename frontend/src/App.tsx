@@ -175,7 +175,7 @@ export function App() {
       )}
       {me.needLogin && <button id="login" className="sub" onClick={me.login}>LINEでログイン</button>}
       {me.staff && <a id="staff-link" href="../staff.html" style={{ display: "block", textAlign: "center", background: "#2a3548", color: "var(--fg)", borderRadius: 10, padding: 12, margin: "8px 0", textDecoration: "none" }}>運営メニューを開く</a>}
-      <p className="mute">湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。</p>
+      <p className="mute" id="intro-top">{state?.texts?.intro ?? "湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。"}</p>
 
       {shop && (
         <section id="s-shop" className="card">
@@ -240,8 +240,8 @@ export function App() {
 
       {state && acked && state.role && state.finished && !state.done && (
         <section id="s-end" className="card">
-          <h2>最後の合言葉</h2>
-          <p>この街の名前は何から生まれた？</p>
+          <h2 id="final-title">{state.texts?.finalTitle ?? "最後の合言葉"}</h2>
+          <p id="final-q">{state.texts?.finalQuestion ?? "この街の名前は何から生まれた？"}</p>
           <input id="final" placeholder="合言葉" autoComplete="off" value={final} onChange={(e) => setFinal(e.target.value)} />
           <button id="final-submit" onClick={async () => {
             try {
@@ -255,8 +255,8 @@ export function App() {
 
       {state && acked && state.done && (
         <section id="s-done" className="card">
-          <h2>千の釜に水が戻った</h2>
-          <p>仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。</p>
+          <h2 id="done-title">{state.texts?.doneTitle ?? "千の釜に水が戻った"}</h2>
+          <p id="done-msg">{state.texts?.doneMessage ?? "仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。"}</p>
           <p className="mute">引換コード</p>
           <p id="reward" className="bottle">{state.rewardCode || ""}</p>
           {!state.surveyed && !surveyed && <Survey onDone={() => setSurveyed(true)} />}

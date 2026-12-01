@@ -85,6 +85,12 @@
   <div id="mform" hidden>
     <label class="f" for="m-roles">役（1行に1つ）</label><textarea class="f" id="m-roles" rows="3"></textarea>
     <label class="f" for="m-final">最後の合言葉（1行に1つ）</label><textarea class="f" id="m-final" rows="2"></textarea>
+    <label class="f" for="t-intro">導入文（トップの説明）</label><textarea class="f" id="t-intro" rows="2" maxlength="200"></textarea>
+    <label class="f" for="t-ftitle">最後の画面の見出し</label><input class="f" id="t-ftitle" maxlength="200">
+    <label class="f" for="t-fq">最後の問い</label><textarea class="f" id="t-fq" rows="2" maxlength="200"></textarea>
+    <label class="f" for="t-dtitle">クリア画面の見出し</label><input class="f" id="t-dtitle" maxlength="200">
+    <label class="f" for="t-dmsg">クリア画面の説明</label><textarea class="f" id="t-dmsg" rows="2" maxlength="200"></textarea>
+    <p class="mute">文言を空にすると、標準の文言になります。</p>
     <label class="f" for="m-radius">標準の半径（メートル）</label><input class="f" id="m-radius" inputmode="numeric">
     <label class="f"><input type="checkbox" id="m-test" style="width:auto;margin-right:8px">テストモード（「テスト用」ボタンで、現地に行かず進める。公開の前に、切る）</label>
     <label class="f" for="m-shops">協力店（1行に1店。「id | 名前 | 一言」。idは、英小文字・数字・ハイフン）</label><textarea class="f" id="m-shops" rows="3" placeholder="pan | パン屋 | いらっしゃい。朝は焼きたてだよ。"></textarea>
@@ -319,6 +325,9 @@ $("mload").onclick = async () => {
   try {
     const c = await loadEditor(); const m = c.meta;
     $("m-roles").value = (m.roles || []).join("\n"); $("m-final").value = (m.finalAnswers || []).join("\n");
+    const t = m.texts || {};
+    $("t-intro").value = t.intro || ""; $("t-ftitle").value = t.finalTitle || ""; $("t-fq").value = t.finalQuestion || "";
+    $("t-dtitle").value = t.doneTitle || ""; $("t-dmsg").value = t.doneMessage || "";
     $("m-radius").value = m.radius || ""; $("m-test").checked = Boolean(m.testMode);
     $("m-shops").value = (m.shops || []).map((x) => [x.id, x.name, x.line].join(" | ")).join("\n");
     $("mform").hidden = false; $("mmsg").textContent = "";
@@ -327,7 +336,8 @@ $("mload").onclick = async () => {
 $("m-save").onclick = async () => {
   try {
     const shops = lines($("m-shops").value).map((l) => { const [id, name, ...rest] = l.split("|").map((x) => x.trim()); return { id, name, line: rest.join(" | ") }; });
-    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, shops };
+    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, shops,
+      texts: { intro: $("t-intro").value.trim(), finalTitle: $("t-ftitle").value.trim(), finalQuestion: $("t-fq").value.trim(), doneTitle: $("t-dtitle").value.trim(), doneMessage: $("t-dmsg").value.trim() } };
     const r = parseInt($("m-radius").value, 10); if (r > 0) meta.radius = r;
     await staffApi("/staff/meta", "POST", { meta }); $("mmsg").textContent = "保存しました"; await loadEditor();
   } catch (e) { $("mmsg").textContent = e.message; }
