@@ -7,6 +7,14 @@ function validate(content) {
   if (!m || !Array.isArray(m.roles) || m.roles.length === 0) throw new Error("meta.rolesが必要です");
   if (!Array.isArray(m.finalAnswers) || m.finalAnswers.length === 0) throw new Error("meta.finalAnswersが必要です");
   if (!Array.isArray(content.spots) || content.spots.length === 0) throw new Error("spotsが必要です");
+  // 画面の文言(任意)。文字列で、200文字まで
+  if (m.texts !== undefined) {
+    if (!m.texts || typeof m.texts !== "object" || Array.isArray(m.texts)) throw new Error("meta.textsはオブジェクトです");
+    for (const k of ["intro", "finalTitle", "finalQuestion", "doneTitle", "doneMessage"]) {
+      const v = m.texts[k];
+      if (v !== undefined && (typeof v !== "string" || v.length > 200)) throw new Error(`texts.${k}は、200文字までの文字列です`);
+    }
+  }
   // 協力店。店先のQRから開く「店主の一言」。idは、QRのURLに入れる
   if (m.shops !== undefined) {
     if (!Array.isArray(m.shops)) throw new Error("meta.shopsは配列です");

@@ -33,11 +33,27 @@ function createGame(repo, now = () => Date.now()) {
     return (await repo.getProgress(userId)) || newProgress();
   }
 
+  // 画面の文言。運営が設定した値を優先し、未設定なら、これまでの文言を使う
+  const DEFAULT_TEXTS = {
+    intro: "湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。",
+    finalTitle: "最後の合言葉",
+    finalQuestion: "この街の名前は何から生まれた？",
+    doneTitle: "千の釜に水が戻った",
+    doneMessage: "仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。",
+  };
+  function textsOf(meta) {
+    const t = (meta && meta.texts) || {};
+    const out = {};
+    for (const k of Object.keys(DEFAULT_TEXTS)) out[k] = typeof t[k] === "string" && t[k].trim() ? t[k] : DEFAULT_TEXTS[k];
+    return out;
+  }
+
   function view(p, c) {
     const spot = c.spots[p.index];
     return {
       role: p.role,
       roles: c.meta.roles,
+      texts: textsOf(c.meta),
       index: p.index,
       total: c.spots.length,
       unlocked: p.unlocked,
