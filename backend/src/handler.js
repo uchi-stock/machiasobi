@@ -100,7 +100,10 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } 
       }
       if (method === "GET" && path === "/staff/stats") {
         if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
-        return json(200, await game.stats());
+        const st = await game.stats();
+        // つぶやき・記憶の件数（botのテーブル）。取れなければ、省く
+        if (tweets && tweets.counts) { try { st.tweets = await tweets.counts(); } catch (e) { /* 集計の一部が出ないだけ */ } }
+        return json(200, st);
       }
       // 公開用: 登録した画像（<img>で読む）。idの形式に合わないものは、404
       const imgMatch = method === "GET" && path.match(/^\/img\/([a-f0-9]{16})$/);
@@ -147,6 +150,7 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } 
       if (method === "POST" && path === "/locate") return json(200, await game.locate(userId, body));
       if (method === "POST" && path === "/answer") return json(200, await game.answer(userId, body.answer));
       if (method === "POST" && path === "/action") return json(200, await game.action(userId, body.phase));
+      if (method === "POST" && path === "/survey") return json(200, await game.survey(userId, body));
       if (method === "POST" && path === "/hint") return json(200, await game.hint(userId));
       if (method === "POST" && path === "/final") return json(200, await game.final(userId, body.answer));
       return json(404, { message: "not found" });

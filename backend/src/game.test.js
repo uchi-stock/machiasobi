@@ -265,3 +265,33 @@ test("1問ずつの編集: 最後の1問は削除できない。全体の設定�
   assert.equal(m.custom, 1);
   await assert.rejects(() => g.updateMeta({ roles: [] }), { status: 400 });
 });
+
+test("計測の拡充: 所要時間の中央値・時間帯・引換率・体験後の質問を、個人を特定せずに数える", async () => {
+  const clock = { t: Date.parse("2026-12-01T03:00:00Z") }; // 日本時間12時
+  const g = createGame(createMemoryRepo(course), () => clock.t);
+  const finish = async (u, mins) => {
+    await g.setRole(u, "A役");
+    clock.t += mins * 60000;
+    await g.locate(u, HERE); await g.answer(u, "いち");
+    await g.locate(u, { lat: 35.01, lng: 139.0, accuracy: 5 }); await g.answer(u, "に");
+    return (await g.final(u, "千の釜")).rewardCode;
+  };
+  const c1 = await finish("u1", 12); // 10〜14分: 中心12.5
+  const c2 = await finish("u2", 14);
+  await finish("u3", 31); // 30〜34分
+  await g.setRole("u4", "A役"); // 開始のみ
+  await g.redeem(c1, true);
+  await g.survey("u1", { again: true, learned: false });
+  await g.survey("u1", { again: false, learned: true }); // 2回目は、数えない
+  await assert.rejects(() => g.survey("u4", { again: true }), { status: 409 }); // 完走前は、答えられない
+  const s = await g.stats();
+  assert.equal(s.started, 4);
+  assert.equal(s.done, 3);
+  assert.equal(s.durationCount, 3);
+  assert.equal(s.durationMedianMin, 12.5); // 3件の中央(2件目)は、10〜14分の区間
+  assert.deepEqual(s.hours.map((h) => h.hour).includes(12), true);
+  assert.equal(s.redeemed, 1);
+  assert.equal(s.redemptionRate, 33);
+  assert.deepEqual(s.survey, { again: { yes: 1, no: 0 }, learned: { yes: 0, no: 1 } });
+  assert.ok(!JSON.stringify(s).includes("u1") && c2);
+});

@@ -21,6 +21,21 @@ function createDynamoTweetsRepo({ tableName, client } = {}) {
       const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `STAFF#${hash}`, SK: "ROLE" } }));
       return r.Item ? r.Item.role : null;
     },
+    // 状態ごとの件数（つぶやき・記憶）。原文は、読まない
+    async counts() {
+      const count = async (pk) => {
+        let n = 0, key;
+        do {
+          const r = await doc.send(new QueryCommand({ TableName: tableName, IndexName: "GSI1", KeyConditionExpression: "GSI1PK = :s", ExpressionAttributeValues: { ":s": pk }, Select: "COUNT", ExclusiveStartKey: key }));
+          n += r.Count || 0; key = r.LastEvaluatedKey;
+        } while (key);
+        return n;
+      };
+      const [approved, review, rejected, summarized, memApproved, memReview] = await Promise.all(
+        ["approved", "review", "rejected", "summarized"].map((x) => count(`STATUS#${x}`)).concat(["approved", "review"].map((x) => count(`STATUS#memory-${x}`))),
+      );
+      return { approved, review, rejected, summarized, memoriesApproved: memApproved, memoriesReview: memReview };
+    },
     async listByStatus(status, limit = 50) {
       const r = await doc.send(
         new QueryCommand({
@@ -88,6 +103,10 @@ function createMemoryTweetsRepo(items = []) {
   const memories = [];
   const staff = new Map();
   return {
+    async counts() {
+      const c = (st) => rows.filter((r) => r.status === st).length;
+      return { approved: c("approved"), review: c("review"), rejected: c("rejected"), summarized: c("summarized"), memoriesApproved: memories.filter((m) => m.status === "approved").length, memoriesReview: memories.filter((m) => m.status === "review").length };
+    },
     staff,
     async getStaff(hash) { return staff.get(hash) || null; },
     rows,

@@ -16,7 +16,7 @@ class HttpError extends Error {
 }
 
 function newProgress() {
-  return { role: null, index: 0, unlocked: false, hintLevel: 0, attempts: 0, doneAt: null, rewardCode: null, actionStartedAt: null };
+  return { role: null, index: 0, unlocked: false, hintLevel: 0, attempts: 0, doneAt: null, rewardCode: null, actionStartedAt: null, startedAt: null, surveyed: false };
 }
 
 // ゲームの進行ロジック。AWS SDKに依存せず、repositoryを差し替えて単体テストできる。
@@ -43,6 +43,7 @@ function createGame(repo, now = () => Date.now()) {
       unlocked: p.unlocked,
       finished: p.index >= c.spots.length,
       done: Boolean(p.doneAt),
+      surveyed: Boolean(p.surveyed),
       rewardCode: p.rewardCode,
       spotName: p.unlocked && spot ? spot.name : null,
       // 動作確認用。コンテンツ側のmeta.testModeが真のときだけ、次のスポットの座標を返す（答えは返さない）
@@ -75,7 +76,11 @@ function createGame(repo, now = () => Date.now()) {
       const c = await course();
       if (!c.meta.roles.includes(role)) throw new HttpError(400, "知らない役です");
       const p = await load(userId);
-      if (!p.role) await stat("started");
+      if (!p.role) {
+        p.startedAt = now();
+        await stat("started");
+        await stat(`hour#${String(new Date(now() + 9 * 3600 * 1000).getUTCHours()).padStart(2, "0")}`); // 時間帯別（日本時間）
+      }
       p.role = role;
       await repo.putProgress(userId, p);
       return view(p, c);
@@ -259,6 +264,18 @@ function createGame(repo, now = () => Date.now()) {
       return { name: sh.name, line: sh.line };
     },
 
+    // 体験後の1タップ2問（また歩きたい／知らなかった街の話があった）。1人1回。個人は特定せず、はい・いいえの件数だけを数える
+    async survey(userId, body) {
+      const p = await load(userId);
+      if (!p.doneAt) throw new HttpError(409, "完走したあとに、答えられます");
+      if (p.surveyed) return { ok: true };
+      const b = body || {};
+      for (const k of ["again", "learned"]) if (typeof b[k] === "boolean") await stat(`survey#${k}#${b[k] ? "yes" : "no"}`);
+      p.surveyed = true;
+      await repo.putProgress(userId, p);
+      return { ok: true };
+    },
+
     // 運営用の集計。スポットごとの到達・正解・ヒント使用と、開始・完走の件数
     async stats() {
       const c = await course();
@@ -271,7 +288,15 @@ function createGame(repo, now = () => Date.now()) {
       const started = n("started");
       const done = n("done");
       const shops = (c.meta.shops || []).map((sh) => ({ id: sh.id, name: sh.name, visits: n(`shop#${sh.id}`) }));
-      return { started, done, completionRate: started ? Math.round((done / started) * 100) : null, spots, shops };
+      // 所要時間の中央値: 5分きざみの度数から、中央が入る区間の中心（分）を出す
+      const durs = Object.keys(raw).filter((k) => k.startsWith("dur#")).map((k) => ({ from: Number(k.slice(4)), n: raw[k] })).sort((a, b) => a.from - b.from);
+      const durTotal = durs.reduce((t, d) => t + d.n, 0);
+      let durationMedianMin = null;
+      if (durTotal) { let acc = 0; for (const d of durs) { acc += d.n; if (acc >= durTotal / 2) { durationMedianMin = d.from + 2.5; break; } } }
+      const hours = Array.from({ length: 24 }, (_, h) => ({ hour: h, count: n(`hour#${String(h).padStart(2, "0")}`) })).filter((x) => x.count > 0);
+      const redeemed = n("redeemed");
+      const survey = { again: { yes: n("survey#again#yes"), no: n("survey#again#no") }, learned: { yes: n("survey#learned#yes"), no: n("survey#learned#no") } };
+      return { started, done, completionRate: started ? Math.round((done / started) * 100) : null, durationMedianMin, durationCount: durTotal, hours, redeemed, redemptionRate: done ? Math.round((redeemed / done) * 100) : null, survey, spots, shops };
     },
 
     // 窓口スタッフ用。confirmが真のときだけ、使用済みにする（二重引換を防ぐ）
@@ -283,6 +308,7 @@ function createGame(repo, now = () => Date.now()) {
       if (!confirm) return { status: "valid", issuedAt: r.issuedAt };
       const ok = await repo.markRewardUsed(c, new Date(now()).toISOString());
       if (!ok) return { status: "used" };
+      await stat("redeemed");
       return { status: "redeemed" };
     },
 
@@ -299,6 +325,11 @@ function createGame(repo, now = () => Date.now()) {
       await repo.putProgress(userId, p);
       await repo.putReward(p.rewardCode, { issuedAt: p.doneAt });
       await stat("done");
+      // 所要時間（開始→完走）。5分きざみの度数で数え、中央値は、集計のときに出す（個人の時間は残さない）
+      if (p.startedAt) {
+        const mins = Math.min(180, Math.max(0, Math.round((now() - p.startedAt) / 60000)));
+        await stat(`dur#${String(Math.floor(mins / 5) * 5).padStart(3, "0")}`);
+      }
       return { correct: true, ...view(p, c) };
     },
   };
