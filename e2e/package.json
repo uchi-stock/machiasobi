@@ -1,0 +1,13 @@
+{
+  "name": "machiasobi-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "description": "画面の回帰テスト(Playwright)。移行の安全網",
+  "scripts": {
+    "build": "node -e \"console.log('ビルド対象なし')\"",
+    "test:e2e": "playwright test --trace off"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.0"
+  }
+}
