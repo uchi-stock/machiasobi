@@ -95,8 +95,19 @@ jobs:
             const prep = await p.isVisible("#s-prep");
             console.log(`apiUrl設定: ${hasApi} / 準備中表示: ${prep}`);
             problems.forEach((m) => console.log("::error::" + m));
+            // 新しい画面(/next/)も開き、バージョン表示が出て、APIにつながることを確かめる(#144)
+            const np = await b.newPage({ viewport: { width: 390, height: 844 } });
+            const nextProblems = [];
+            np.on("pageerror", (e) => nextProblems.push("pageerror: " + e.message));
+            await np.goto(URL + "next/", { waitUntil: "networkidle" });
+            await np.waitForSelector("#app-version", { timeout: 15000 });
+            const ver = await np.textContent("#app-version");
+            const cut = await np.isVisible("#prep-msg");
+            console.log(`/next/ バージョン表示: ${ver} / つながらない表示: ${cut}`);
+            nextProblems.forEach((m) => console.log("::error::" + m));
             await b.close();
             if (hasApi && (prep || problems.length)) process.exit(1);
+            if (!/^v\d/.test(ver) || cut || nextProblems.length) process.exit(1);
           })();
           JS
           node run.js | tee -a "$GITHUB_STEP_SUMMARY"
