@@ -98,6 +98,10 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } 
         if (path === "/staff/spot/move") return json(200, await game.moveSpot(body.index, body.direction));
         return json(200, await game.updateMeta(body.meta));
       }
+      if (method === "GET" && path === "/staff/players") {
+        if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
+        return json(200, await game.players());
+      }
       if (method === "GET" && path === "/staff/stats") {
         if (!(await authorize(event))) return json(401, { message: "認証が必要です" });
         const st = await game.stats();
