@@ -105,7 +105,24 @@ jobs:
             const cut = await np.isVisible("#prep-msg");
             console.log(`/next/ バージョン表示: ${ver} / つながらない表示: ${cut}`);
             nextProblems.forEach((m) => console.log("::error::" + m));
+            // 運営画面: メニューは、見出しで開閉でき、ひとつ開くとほかは閉じる。全体の設定は、空欄にならない(#130)
+            const sp = await b.newPage({ viewport: { width: 390, height: 844 } });
+            const staffProblems = [];
+            sp.on("pageerror", (e) => staffProblems.push("pageerror: " + e.message));
+            await sp.goto(URL + "staff.html", { waitUntil: "domcontentloaded" });
+            await sp.waitForSelector("details.menu");
+            const menus = await sp.locator("details.menu").count();
+            const opens = () => sp.evaluate(() => [...document.querySelectorAll("details.menu")].filter((d) => d.open).length);
+            await sp.click("#editor > summary"); await sp.waitForTimeout(300);
+            const afterOpen = await opens();
+            await sp.click("#metaCard > summary"); await sp.waitForTimeout(300);
+            const afterSecond = await opens();
+            await sp.click("#metaCard > summary"); await sp.waitForTimeout(300);
+            const afterClose = await opens();
+            console.log(`運営画面: メニュー${menus}個 / 1つ開く=${afterOpen} / 別を開く=${afterSecond} / 閉じる=${afterClose}`);
+            staffProblems.forEach((m) => console.log("::error::" + m));
             await b.close();
+            if (menus < 5 || afterOpen !== 1 || afterSecond !== 1 || afterClose !== 0 || staffProblems.length) process.exit(1);
             if (hasApi && (prep || problems.length)) process.exit(1);
             if (!/^v\d/.test(ver) || cut || nextProblems.length) process.exit(1);
           })();
