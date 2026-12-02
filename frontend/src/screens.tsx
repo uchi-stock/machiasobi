@@ -99,10 +99,12 @@ export function PermCard({ onStart }: { onStart: () => void }) {
 // 開催の前と後。始まる日時・終わった旨を出す。引換コードを出した人は、この画面にしない
 export function ClosedCard({ status, opensAt }: { status: "before" | "closed"; opensAt: string | null }) {
   const when = opensAt ? new Date(opensAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  const start = when ? `${when} から` : "開催日に";
+  const closed = status === "closed";
   return (
     <section id="s-closed" className="card">
-      <h2 id="closed-title">{status === "before" ? "まだ、始まっていません" : "今回の開催は、終了しました"}</h2>
-      <p id="closed-msg">{status === "before" ? `${when ? when + " から" : "開催日に"}、遊べます。もう少しだけ、お待ちください。` : "ご参加ありがとうございました。次の開催を、お楽しみに。"}</p>
+      <h2 id="closed-title">{closed ? "今回の開催は、終了しました" : "まだ、始まっていません"}</h2>
+      <p id="closed-msg">{closed ? "ご参加ありがとうございました。次の開催を、お楽しみに。" : `${start}、遊べます。もう少しだけ、お待ちください。`}</p>
     </section>
   );
 }
