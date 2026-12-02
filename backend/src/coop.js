@@ -2,7 +2,7 @@
 const crypto = require("crypto");
 
 // 協力（複数人で、同時に振る）。game.jsから分けた。合言葉（4けた）でペアになり、全員が2秒以内に振ると、1回成功する
-function createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, HttpError }) {
+function createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, requireOpen, HttpError }) {
   const ROOM_TTL_MS = 10 * 60 * 1000;
   const PULSE_WINDOW_MS = 2000;
   const SOLO_WAIT_MS = 60 * 1000;
@@ -10,6 +10,7 @@ function createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, 
   // 協力のスポットで、そのスポットに着いている人だけが、協力の操作をできる
   async function coopContext(userId, needRoom) {
     const c = await course();
+    requireOpen(c);
     const p = await load(userId);
     requireRole(p);
     if (!p.unlocked) throw new HttpError(409, "まだ、その場所に着いていません");

@@ -5,17 +5,11 @@ const { distance, bearing, isCorrect } = require("./geo");
 const { buildItems } = require("./content");
 const { parseImage } = require("./image");
 const { createCoop } = require("./coop");
+const { createLifecycle, HttpError } = require("./lifecycle");
 const { GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats } = require("./views");
 
 const MAX_ACCURACY_M = 50;
 const CACHE_MS = 60 * 1000;
-
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 
 function newProgress() {
   return { group: null, role: null, index: 0, unlocked: false, hintLevel: 0, attempts: 0, doneAt: null, rewardCode: null, actionStartedAt: null, startedAt: null, surveyed: false, coopCode: null, coopOpenedAt: null };
@@ -23,8 +17,10 @@ function newProgress() {
 
 // ゲームの進行ロジック。AWS SDKに依存せず、repositoryを差し替えて単体テストできる。
 // 答え・座標などのコンテンツはサーバー側（DynamoDB）にだけ置き、レスポンスには含めない
-function createGame(repo, now = () => Date.now()) {
+function createGame(baseRepo, now = () => Date.now()) {
   let cache = null;
+
+  const { repo, eventOf, requireOpen } = createLifecycle({ baseRepo, now, getCache: () => cache, HttpError });
 
   async function course() {
     if (!cache || now() - cache.at > CACHE_MS) cache = { at: now(), value: await repo.getCourse() };
@@ -42,6 +38,7 @@ function createGame(repo, now = () => Date.now()) {
     const spot = c.spots[p.index];
     return {
       group: p.group || null,
+      event: eventOf(c),
       role: p.role,
       roles: c.meta.roles,
       texts: textsOf(c.meta, p.group),
@@ -72,7 +69,7 @@ function createGame(repo, now = () => Date.now()) {
     if (!p.role) throw new HttpError(409, "役を選んでください");
   }
 
-  const coop = createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, HttpError });
+  const coop = createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, requireOpen, HttpError });
 
   return {
     HttpError,
@@ -86,6 +83,7 @@ function createGame(repo, now = () => Date.now()) {
     async setGroup(userId, group) {
       if (!GROUPS.includes(group)) throw new HttpError(400, "選択が不正です");
       const c = await course();
+      requireOpen(c);
       const p = await load(userId);
       if (p.index > 0 || p.unlocked) throw new HttpError(409, "進めたあとは、変えられません");
       if (!p.group) await stat(`group#${group}`);
@@ -96,6 +94,7 @@ function createGame(repo, now = () => Date.now()) {
 
     async setRole(userId, role) {
       const c = await course();
+      requireOpen(c);
       if (!c.meta.roles.includes(role)) throw new HttpError(400, "知らない役です");
       const p = await load(userId);
       if (!p.role) {
@@ -111,6 +110,7 @@ function createGame(repo, now = () => Date.now()) {
     // 位置を受け取り、スポットに着いたかを、サーバー側で判定する
     async locate(userId, body) {
       const c = await course();
+      requireOpen(c);
       const p = await load(userId);
       requireRole(p);
       const { lat, lng, accuracy } = body || {};
@@ -133,6 +133,7 @@ function createGame(repo, now = () => Date.now()) {
 
     async answer(userId, text) {
       const c = await course();
+      requireOpen(c);
       const p = await load(userId);
       requireRole(p);
       if (!p.unlocked) throw new HttpError(409, "まだ、その場所に着いていません");
@@ -156,6 +157,7 @@ function createGame(repo, now = () => Date.now()) {
     // 動作で進むスポット（振る・じっとする）。start→doneの経過時間を、サーバーで判定する
     async action(userId, phase) {
       const c = await course();
+      requireOpen(c);
       const p = await load(userId);
       requireRole(p);
       if (!p.unlocked) throw new HttpError(409, "まだ、その場所に着いていません");
@@ -182,6 +184,7 @@ function createGame(repo, now = () => Date.now()) {
 
     async hint(userId) {
       const c = await course();
+      requireOpen(c);
       const p = await load(userId);
       requireRole(p);
       if (!p.unlocked) throw new HttpError(409, "まだ、その場所に着いていません");
@@ -328,6 +331,7 @@ function createGame(repo, now = () => Date.now()) {
     // 全スポットを解いたあとの合言葉。正解で、一回限りの引換コードを発行する
     async final(userId, text) {
       const c = await course();
+      requireOpen(c);
       const p = await load(userId);
       requireRole(p);
       if (p.index < c.spots.length) throw new HttpError(409, "まだ、すべての記憶を集めていません");

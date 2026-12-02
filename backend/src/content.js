@@ -48,6 +48,15 @@ function validateAction(a, where) {
 
 const GROUP_KEYS = ["adult", "child"];
 
+// イベントの期間(任意)。ISOの日時(例: 2026-12-20T09:00:00+09:00)。終了は、開始より後
+function validateSchedule(sc) {
+  if (sc === undefined) return;
+  check(sc && typeof sc === "object" && !Array.isArray(sc), "meta.scheduleはオブジェクトです");
+  const t = (v) => (v === undefined || v === null || v === "" ? null : Date.parse(v));
+  for (const k of ["opensAt", "closesAt"]) check(t(sc[k]) === null || Number.isFinite(t(sc[k])), `schedule.${k}は、日時(ISO形式)です`);
+  check(t(sc.opensAt) === null || t(sc.closesAt) === null || t(sc.closesAt) > t(sc.opensAt), "schedule.closesAtは、opensAtより後です");
+}
+
 // 区分(おとな・こども)ごとの、スポットの差し替え。使えるのは、問題・答え・ヒントなどだけ(座標・動作は、共通)
 function validateSpotVariants(variants, where) {
   if (variants === undefined) return;
@@ -98,6 +107,7 @@ function validate(content) {
   check(Array.isArray(content.spots) && content.spots.length > 0, "spotsが必要です");
   validateTexts(m.texts);
   validateShops(m.shops);
+  validateSchedule(m.schedule);
   validateMetaVariants(m.variants);
   content.spots.forEach(validateSpot);
 }
