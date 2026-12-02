@@ -26,7 +26,7 @@ async function mountWith(state: Record<string, unknown>, extra: Record<string, u
   return calls;
 }
 
-const base = { role: null, roles: ["語り部", "探し手"], index: 0, total: 2, finished: false, done: false, surveyed: false, rewardCode: null };
+const base = { group: "child", role: null, roles: ["語り部", "探し手"], index: 0, total: 2, finished: false, done: false, surveyed: false, rewardCode: null };
 
 describe("App", () => {
   beforeEach(() => localStorage.clear());
@@ -38,6 +38,21 @@ describe("App", () => {
     fireEvent.click(screen.getByText("わかった、はじめる"));
     expect(await screen.findByText("1. 役を選ぶ")).toBeInTheDocument();
     expect(screen.getByText("探し手")).toBeInTheDocument();
+  });
+
+  it("おとな・こどもを先に選び、選んだあとで、役の選択に進む", async () => {
+    localStorage.setItem("machiasobi-ack", "1");
+    await mountWith({ ...base, group: null }, { "POST /group": { ...base, group: "adult" } });
+    expect(await screen.findByText("あなたは？")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("おとな"));
+    expect(await screen.findByText("1. 役を選ぶ")).toBeInTheDocument();
+  });
+
+  it("すでに進めている人(役を選び済み)には、おとな・こどもを聞かない", async () => {
+    localStorage.setItem("machiasobi-ack", "1");
+    await mountWith({ ...base, group: null, role: "語り部" });
+    await screen.findByText("気配をたどる（1/2）", {}, { timeout: 2000 }).catch(() => undefined);
+    expect(screen.queryByText("あなたは？")).toBeNull();
   });
 
   it("導入文は、運営が設定した文言があれば、それを出す", async () => {

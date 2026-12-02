@@ -132,6 +132,7 @@ function buildRoutes(game, tweets, authorize) {
     player("POST", "/coop/solo", (u) => game.coopSolo(u).then(ok)),
     player("POST", "/coop/finish", (u) => game.coopFinish(u).then(ok)),
     player("GET", "/state", (u) => game.getState(u).then(ok)),
+    player("POST", "/group", (u, b) => game.setGroup(u, b.group).then(ok)),
     player("POST", "/role", (u, b) => game.setRole(u, b.role).then(ok)),
     player("POST", "/locate", (u, b) => game.locate(u, b).then(ok)),
     player("POST", "/answer", (u, b) => game.answer(u, b.answer).then(ok)),

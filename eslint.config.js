@@ -29,6 +29,4 @@ module.exports = [
   },
   // ブラウザの中で動く関数(page.evaluate)を含む
   { files: ["e2e/tests/**/*.js"], languageOptions: { globals: { ...globals.browser } } },
-  // 現状の行数を上限にして、段階的に下げる(#136)。game.jsは、協力の部分を別ファイルに分けてから、300行へ戻す(#150)
-  { files: ["backend/src/game.js"], rules: { "max-lines": ["error", { max: 370, skipBlankLines: true, skipComments: true }] } },
 ];

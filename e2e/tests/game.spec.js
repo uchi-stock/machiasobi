@@ -19,6 +19,11 @@ async function start(p) {
   await p.goto(APP);
   await p.waitForSelector("#s-warn:not([hidden])");
   await p.click("#warn-ok");
+  // 新しい画面は、先に、おとな・こどもを選ぶ(協力の出題は、こどもだけ)。現行の画面には、この選択が無い
+  if (process.env.E2E_APP === "next") {
+    await p.waitForSelector("#groups button");
+    await p.click("#groups button:nth-child(2)");
+  }
   await p.waitForSelector("#roles button");
   await p.click("#roles button:nth-child(2)");
   await p.waitForSelector("#s-test:not([hidden])");
