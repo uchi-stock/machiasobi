@@ -3,7 +3,7 @@ import { API, api, lsGet, type Json } from "./api";
 import { AppVersionInfo } from "./components/AppVersionInfo";
 import { Guide } from "./components/Guide";
 import { useGeo, useLiff, useMemories, useShop, type Denied, type Pos } from "./hooks";
-import { ACK_KEY, DeniedCard, DoneCard, EndCard, farMessage, Header, MemoriesCard, PermCard, PlayCard, RoleCard, ShopCard, TestCard, textOf, WarnCard } from "./screens";
+import { ACK_KEY, DeniedCard, DoneCard, EndCard, farMessage, GroupCard, Header, MemoriesCard, PermCard, PlayCard, RoleCard, ShopCard, TestCard, textOf, WarnCard } from "./screens";
 
 // 位置を送り、結果から、画面に出すメッセージを決める
 function radarMessage(r: Json): string | null {
@@ -36,13 +36,14 @@ function useLocate(state: Json | null) {
   return { loc, setLoc, radarMsg, title, locate };
 }
 
-type Screen = "warn" | "role" | "perm" | "denied" | "play" | "end" | "done" | null;
+type Screen = "warn" | "group" | "role" | "perm" | "denied" | "play" | "end" | "done" | null;
 
 // いま出す画面をひとつ決める
 function screenOf(state: Json | null, acked: boolean, geo: { permOk: boolean; denied: Denied }): Screen {
   if (!state) return null;
   if (!acked) return "warn";
-  if (!state.role) return "role";
+  // おとな・こどもを、先に選ぶ。すでに進めている人(選択の機能より前に始めた人)には、聞かない
+  if (!state.role) return state.group ? "role" : "group";
   if (state.done) return "done";
   if (state.finished) return "end";
   if (geo.denied) return "denied";
@@ -57,6 +58,7 @@ function ScreenView({ screen, state, geo, play, final, canShare, share, onAck, s
 }) {
   switch (screen) {
     case "warn": return <WarnCard onOk={onAck} />;
+    case "group": return <GroupCard onPick={setState} />;
     case "role": return <RoleCard roles={state.roles as string[]} onPick={setState} />;
     case "perm": return <PermCard onStart={geo.startGps} />;
     case "denied": return geo.denied ? <DeniedCard denied={geo.denied} onRetry={geo.retry} /> : null;

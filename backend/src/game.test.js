@@ -400,3 +400,91 @@ test("運営用の参加者一覧は、進んだ順に並び、答えや引換�
   const s = JSON.stringify(r);
   assert.ok(!s.includes("いち") && !/rewardCode|userBBBBBB2/.test(s));
 });
+
+// おとな・こどもの区分(#179)
+const groupCourse = {
+  meta: {
+    roles: ["A役"],
+    finalAnswers: ["きょうつう"],
+    radius: 50,
+    texts: { finalQuestion: "共通の問い" },
+    variants: { child: { finalAnswers: ["こども"], texts: { finalQuestion: "こどもの問い" } }, adult: { finalAnswers: ["おとな"] } },
+  },
+  spots: [
+    {
+      name: "地点1", lat: 35.0, lng: 139.0, question: "共通Q", answers: ["共通A"], hints: ["共通ヒント"],
+      variants: { child: { question: "こどもQ", answers: ["こどもA"], hints: ["こどもヒント"] }, adult: { question: "おとなQ" } },
+    },
+    { name: "地点2", lat: 35.01, lng: 139.0, question: "Q2", intro: "i", action: { type: "shake", count: 2, players: 2 } },
+  ],
+};
+const makeGroup = () => createGame(createMemoryRepo(groupCourse));
+
+test("区分: おとな・こども以外は、選べない。選ぶと、状態に出る。進めたあとは、変えられない", async () => {
+  const g = makeGroup();
+  await assert.rejects(() => g.setGroup("u1", "teen"), { status: 400 });
+  assert.equal((await g.setGroup("u1", "child")).group, "child");
+  assert.equal((await g.setGroup("u1", "adult")).group, "adult"); // 進める前は、選び直せる
+  await g.setRole("u1", "A役");
+  await g.locate("u1", HERE);
+  await g.answer("u1", "おとなQ"); // 誤答でも、進んではいない
+  await g.answer("u1", "共通A");
+  await assert.rejects(() => g.setGroup("u1", "child"), { status: 409 });
+});
+
+test("区分: 問題・答え・ヒントが、区分ごとに差し替わる。未選択は、共通のまま", async () => {
+  const g = makeGroup();
+  await g.setGroup("kid", "child");
+  await g.setRole("kid", "A役");
+  const at = await g.locate("kid", HERE);
+  assert.equal(at.question, "こどもQ");
+  assert.deepEqual(at.hints, []);
+  assert.equal((await g.answer("kid", "共通A")).correct, false); // 共通の答えは、こども向けの答えに置き換わる
+  assert.equal((await g.answer("kid", "こどもA")).correct, true);
+  // おとな: 問題だけ差し替え。答えは、共通
+  await g.setGroup("adult1", "adult");
+  await g.setRole("adult1", "A役");
+  assert.equal((await g.locate("adult1", HERE)).question, "おとなQ");
+  assert.equal((await g.answer("adult1", "共通A")).correct, true);
+  // 未選択(現行の画面)
+  await g.setRole("old", "A役");
+  assert.equal((await g.locate("old", HERE)).question, "共通Q");
+});
+
+test("区分: 最後の合言葉と文言も、区分ごとに分かれる", async () => {
+  const g = makeGroup();
+  assert.equal((await g.getState("none")).texts.finalQuestion, "共通の問い");
+  const kid = await g.setGroup("kid", "child");
+  assert.equal(kid.texts.finalQuestion, "こどもの問い");
+  const adult = await g.setGroup("ad", "adult");
+  assert.equal(adult.texts.finalQuestion, "共通の問い"); // おとなは、文言の差し替えが無いので共通
+});
+
+test("区分: 協力の出題は、こどもだけ。おとなは、同じ動作を一人で行う", async () => {
+  const g = makeGroup();
+  const finishFirst = async (id) => {
+    await g.setRole(id, "A役");
+    await g.locate(id, HERE);
+    await g.answer(id, id === "kid" ? "こどもA" : "共通A");
+    return g.locate(id, { lat: 35.01, lng: 139.0, accuracy: 10 });
+  };
+  await g.setGroup("kid", "child");
+  assert.equal((await finishFirst("kid")).action.players, 2);
+  await g.setGroup("ad", "adult");
+  const at = await finishFirst("ad");
+  assert.equal(at.action.players, null); // 協力ではない
+  assert.equal(at.action.count, 2);
+  await assert.rejects(() => g.coopOpen("ad"), { status: 409 }); // 協力の部屋は、開けない
+});
+
+test("区分: 集計に、区分ごとの開始数が出る。差し替えの形は、保存前に検証する", async () => {
+  const g = makeGroup();
+  await g.setGroup("a", "adult");
+  await g.setGroup("b", "child");
+  await g.setGroup("b", "child"); // 選び直しは、数え直さない
+  assert.deepEqual((await g.stats()).groups, { adult: 1, child: 1 });
+  const bad = (variants) => ({ meta: { ...groupCourse.meta }, spots: [{ ...groupCourse.spots[0], variants }] });
+  await assert.rejects(() => g.setContent(bad({ teen: { question: "x" } })), { status: 400 });
+  await assert.rejects(() => g.setContent(bad({ child: { answers: [] } })), { status: 400 });
+  await assert.rejects(() => g.setContent({ meta: { ...groupCourse.meta, variants: { child: { finalAnswers: [] } } }, spots: groupCourse.spots }), { status: 400 });
+});

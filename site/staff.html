@@ -82,6 +82,7 @@
     <label class="f" for="f-actionn" id="f-actionl">回数・秒数</label><input class="f" id="f-actionn" inputmode="numeric">
     <label class="f" for="f-players" id="f-playersl">協力する人数（2〜4。空なら、一人用。同時にそろって振る）</label><input class="f" id="f-players" inputmode="numeric" placeholder="2">
     <label class="f" for="f-actionp" id="f-actionpl">動作の案内（任意）</label><input class="f" id="f-actionp" placeholder="スマホを、3回、振って。">
+    <div id="f-variants"></div>
     <div id="f-roles"></div>
     <button id="f-save">保存する</button>
     <button id="f-cancel" class="sub">やめる</button>
@@ -101,6 +102,12 @@
     <label class="f" for="t-dtitle">クリア画面の見出し</label><input class="f" id="t-dtitle" maxlength="200">
     <label class="f" for="t-dmsg">クリア画面の説明</label><textarea class="f" id="t-dmsg" rows="2" maxlength="200"></textarea>
     <p class="mute">文言を空にすると、標準の文言になります。</p>
+    <details class="f"><summary class="mute">おとな・こども向けの、最後の合言葉と問い（任意）</summary>
+      <label class="f" for="m-final-adult">おとな: 最後の合言葉（1行に1つ。空なら、共通）</label><textarea class="f" id="m-final-adult" rows="2"></textarea>
+      <label class="f" for="m-fq-adult">おとな: 最後の問い（空なら、共通）</label><input class="f" id="m-fq-adult" maxlength="200">
+      <label class="f" for="m-final-child">こども: 最後の合言葉（1行に1つ。空なら、共通）</label><textarea class="f" id="m-final-child" rows="2"></textarea>
+      <label class="f" for="m-fq-child">こども: 最後の問い（空なら、共通）</label><input class="f" id="m-fq-child" maxlength="200">
+    </details>
     <label class="f" for="m-radius">標準の半径（メートル）</label><input class="f" id="m-radius" inputmode="numeric">
     <label class="f"><input type="checkbox" id="m-test" style="width:auto;margin-right:8px">テストモード（「テスト用」ボタンで、現地に行かず進める。公開の前に、切る）</label>
     <label class="f" for="m-shops">協力店（1行に1店。「id | 名前 | 一言」。idは、英小文字・数字・ハイフン）</label><textarea class="f" id="m-shops" rows="3" placeholder="pan | パン屋 | いらっしゃい。朝は焼きたてだよ。"></textarea>
@@ -283,6 +290,7 @@ function openForm(i) {
   $("f-image").value = sp.image || ""; $("f-imagealt").value = sp.imageAlt || ""; showPreview();
   const a = sp.action || {}; $("f-action").value = a.type || ""; $("f-actionn").value = a.count || a.seconds || ""; $("f-actionp").value = a.prompt || ""; $("f-players").value = a.players || "";
   syncAction();
+  renderVariants(sp.variants || {});
   const box = $("f-roles"); box.textContent = "";
   ((E.meta && E.meta.roles) || []).forEach((role) => {
     const l = document.createElement("label"); l.className = "f"; l.textContent = "「" + role + "」だけに見える手がかり（任意）";
@@ -290,6 +298,34 @@ function openForm(i) {
     l.appendChild(inp); box.appendChild(l);
   });
   $("eform").hidden = false; $("emsg").textContent = ""; $("eform").scrollIntoView({ behavior: "smooth" });
+}
+// おとな・こども向けの差し替え(任意)。空の欄は、共通の内容のまま。協力の出題は、こどもだけ(おとなは、一人で動作する)
+const GROUP_LABEL = { adult: "おとな向け", child: "こども向け" };
+function renderVariants(variants) {
+  const box = $("f-variants"); box.textContent = "";
+  Object.keys(GROUP_LABEL).forEach((g) => {
+    const v = variants[g] || {};
+    const d = document.createElement("details"); d.className = "f";
+    const sm = document.createElement("summary"); sm.className = "mute"; sm.textContent = GROUP_LABEL[g] + "の差し替え（任意）"; d.appendChild(sm);
+    const field = (label, tag, key, value) => {
+      const l = document.createElement("label"); l.className = "f"; l.textContent = label;
+      const el = document.createElement(tag); el.className = "f"; el.dataset.group = g; el.dataset.key = key; el.value = value; if (tag === "textarea") el.rows = 2;
+      l.appendChild(el); d.appendChild(l);
+    };
+    field("問題（空なら、共通）", "input", "question", v.question || "");
+    field("答え（1行に1つ。空なら、共通）", "textarea", "answers", (v.answers || []).join("\n"));
+    field("ヒント（1行に1つ。空なら、共通）", "textarea", "hints", (v.hints || []).join("\n"));
+    box.appendChild(d);
+  });
+}
+function collectVariants() {
+  const out = {};
+  document.querySelectorAll("#f-variants [data-group]").forEach((el) => {
+    const val = el.value.trim(); if (!val) return;
+    const v = (out[el.dataset.group] = out[el.dataset.group] || {});
+    v[el.dataset.key] = el.dataset.key === "question" ? val : lines(val);
+  });
+  return out;
 }
 function syncAction() { const t = $("f-action").value; $("f-actionn").hidden = $("f-actionl").hidden = $("f-actionp").hidden = $("f-actionpl").hidden = !t;
   $("f-players").hidden = $("f-playersl").hidden = t !== "shake"; $("f-actionl").textContent = t === "shake" ? "振る回数" : "じっとする秒数"; }
@@ -303,6 +339,7 @@ function collectSpot() {
   if (t) { sp.action = { type: t }; const n = parseInt($("f-actionn").value, 10); sp.action[t === "shake" ? "count" : "seconds"] = n; if ($("f-actionp").value.trim()) sp.action.prompt = $("f-actionp").value.trim(); const pl = parseInt($("f-players").value, 10); if (t === "shake" && pl >= 2) sp.action.players = pl; }
   const rh = {}; document.querySelectorAll("#f-roles input").forEach((i) => { if (i.value.trim()) rh[i.dataset.role] = i.value.trim(); });
   if (Object.keys(rh).length) sp.roleHints = rh;
+  const vr = collectVariants(); if (Object.keys(vr).length) sp.variants = vr;
   return sp;
 }
 $("eload").onclick = async () => { try { await loadEditor(); $("emsg").textContent = "問題" + E.spots.length + "件"; } catch (e) { $("emsg").textContent = e.message; } };
@@ -348,15 +385,31 @@ $("mload").onclick = async () => {
     const t = { ...TEXT_DEFAULTS, ...Object.fromEntries(Object.entries(m.texts || {}).filter(([, v]) => String(v).trim())) };
     $("t-intro").value = t.intro; $("t-ftitle").value = t.finalTitle; $("t-fq").value = t.finalQuestion;
     $("t-dtitle").value = t.doneTitle; $("t-dmsg").value = t.doneMessage;
+    for (const g of ["adult", "child"]) {
+      const v = (m.variants && m.variants[g]) || {};
+      $("m-final-" + g).value = (v.finalAnswers || []).join("\n"); $("m-fq-" + g).value = (v.texts && v.texts.finalQuestion) || "";
+    }
     $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode);
     $("m-shops").value = (m.shops || []).map((x) => [x.id, x.name, x.line].join(" | ")).join("\n");
     $("mform").hidden = false; $("mmsg").textContent = "";
   } catch (e) { $("mmsg").textContent = e.message; }
 };
+// 区分ごとの差し替え。ここで扱わない値(区分ごとの他の文言)は、いまの設定のまま残す
+function metaVariants() {
+  const out = JSON.parse(JSON.stringify((E.meta && E.meta.variants) || {}));
+  for (const g of ["adult", "child"]) {
+    const v = (out[g] = out[g] || {});
+    const fa = lines($("m-final-" + g).value); if (fa.length) v.finalAnswers = fa; else delete v.finalAnswers;
+    const q = $("m-fq-" + g).value.trim(); v.texts = v.texts || {}; if (q) v.texts.finalQuestion = q; else delete v.texts.finalQuestion;
+    if (!Object.keys(v.texts).length) delete v.texts;
+    if (!Object.keys(v).length) delete out[g];
+  }
+  return out;
+}
 $("m-save").onclick = async () => {
   try {
     const shops = lines($("m-shops").value).map((l) => { const [id, name, ...rest] = l.split("|").map((x) => x.trim()); return { id, name, line: rest.join(" | ") }; });
-    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, shops,
+    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, shops, variants: metaVariants(),
       texts: { intro: $("t-intro").value.trim(), finalTitle: $("t-ftitle").value.trim(), finalQuestion: $("t-fq").value.trim(), doneTitle: $("t-dtitle").value.trim(), doneMessage: $("t-dmsg").value.trim() } };
     const r = parseInt($("m-radius").value, 10); if (r > 0) meta.radius = r;
     await staffApi("/staff/meta", "POST", { meta }); $("mmsg").textContent = "保存しました"; await loadEditor();
@@ -431,7 +484,7 @@ async function loadStats() {
     const pct = (v) => (v == null ? "—" : v + "%");
     const sv = st.survey;
     const sum = [
-      ["開始", st.started + "人"], ["完走", st.done + "人"], ["完走率", pct(st.completionRate)],
+      ["開始", st.started + "人"], ["おとな／こども（開始）", (st.groups ? st.groups.adult : 0) + " / " + (st.groups ? st.groups.child : 0)], ["完走", st.done + "人"], ["完走率", pct(st.completionRate)],
       ["所要時間（中央値）", st.durationMedianMin == null ? "—" : "約" + Math.round(st.durationMedianMin) + "分（" + (st.durationCount || 0) + "人）"],
       ["引換", (st.redeemed || 0) + "人"], ["引換率", pct(st.redemptionRate)],
     ];
@@ -442,8 +495,8 @@ async function loadStats() {
     box.appendChild(table("スポット別", ["#", "スポット", "到達", "正解", "ヒント", "救済"], st.spots.map((sp, i) => [i + 1, sp.name, sp.reached, sp.solved, sp.hints, sp.rescued || 0]), [0, 2, 3, 4, 5]));
     if ((st.shops || []).length) box.appendChild(table("店別（QR）", ["店", "来店"], st.shops.map((sh) => [sh.name, sh.visits]), [1]));
     const fmt = (v) => (v ? new Date(v).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : null);
-    box.appendChild(table("参加者（" + pl.count + "人。進んだ順。匿名の符号）", ["符号", "役", "進捗", "ヒント", "最終操作"],
-      pl.players.map((p) => [p.id, p.role || "未選択", p.done ? "クリア" : p.role ? p.index + "/" + p.total : "—", p.hintLevel || 0, fmt(p.updatedAt)]), [3]));
+    box.appendChild(table("参加者（" + pl.count + "人。進んだ順。匿名の符号）", ["符号", "区分", "役", "進捗", "ヒント", "最終操作"],
+      pl.players.map((p) => [p.id, { adult: "おとな", child: "こども" }[p.group] || "-", p.role || "未選択", p.done ? "クリア" : p.role ? p.index + "/" + p.total : "—", p.hintLevel || 0, fmt(p.updatedAt)]), [4]));
     msg.textContent = "";
   } catch (e) { msg.textContent = e.message; }
 }

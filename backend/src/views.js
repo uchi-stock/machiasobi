@@ -9,13 +9,37 @@ const DEFAULT_TEXTS = {
   doneTitle: "千の釜に水が戻った",
   doneMessage: "仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。",
 };
-function textsOf(meta) {
-  const t = (meta && meta.texts) || {};
+// 参加者の区分。おとな(adult)・こども(child)。未選択(null)は、共通の内容のまま
+const GROUPS = ["adult", "child"];
+
+// 区分ごとの差し替え。meta.variants.<区分>.texts / .finalAnswers が、共通の値を上書きする
+function textsOf(meta, group = null) {
+  const t = { ...((meta && meta.texts) || {}), ...((group && meta && meta.variants && meta.variants[group] && meta.variants[group].texts) || {}) };
   const out = {};
   for (const k of Object.keys(DEFAULT_TEXTS)) out[k] = typeof t[k] === "string" && t[k].trim() ? t[k] : DEFAULT_TEXTS[k];
   return out;
 }
 
+
+// 最後の合言葉の答え。区分ごとの差し替えがあれば、それを使う
+function finalAnswersFor(meta, group = null) {
+  const v = group && meta.variants && meta.variants[group];
+  return (v && Array.isArray(v.finalAnswers) && v.finalAnswers.length > 0 ? v.finalAnswers : meta.finalAnswers) || [];
+}
+
+// スポットの、区分ごとの差し替え(spot.variants.<区分>)を重ねる。協力(複数人)は、こどもだけ。おとなは、同じ動作を一人で行う
+const SPOT_OVERRIDES = ["intro", "question", "answers", "hints", "roleHints", "image", "imageAlt"];
+function spotFor(spot, group = null) {
+  if (!spot) return spot;
+  const v = (group && spot.variants && spot.variants[group]) || {};
+  const out = { ...spot };
+  for (const k of SPOT_OVERRIDES) if (v[k] !== undefined) out[k] = v[k];
+  if (group === "adult" && out.action && out.action.players >= 2) {
+    const { players, ...solo } = out.action;
+    out.action = solo;
+  }
+  return out;
+}
 
 // 現地に着いたときに返す出題。答えや、必要な経過時間は、返さない
 function atView(spot, p) {
@@ -53,7 +77,8 @@ function buildStats(c, raw) {
   const hours = Array.from({ length: 24 }, (_, h) => ({ hour: h, count: n(`hour#${String(h).padStart(2, "0")}`) })).filter((x) => x.count > 0);
   const redeemed = n("redeemed");
   const survey = { again: { yes: n("survey#again#yes"), no: n("survey#again#no") }, learned: { yes: n("survey#learned#yes"), no: n("survey#learned#no") } };
-  return { started, done, completionRate: started ? Math.round((done / started) * 100) : null, durationMedianMin, durationCount: durTotal, hours, redeemed, redemptionRate: done ? Math.round((redeemed / done) * 100) : null, survey, spots, shops };
+  const groups = { adult: n("group#adult"), child: n("group#child") };
+  return { groups, started, done, completionRate: started ? Math.round((done / started) * 100) : null, durationMedianMin, durationCount: durTotal, hours, redeemed, redemptionRate: done ? Math.round((redeemed / done) * 100) : null, survey, spots, shops };
 }
 
-module.exports = { textsOf, atView, buildStats };
+module.exports = { GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };

@@ -46,6 +46,36 @@ function validateAction(a, where) {
   check(a.type !== "still" || inRange(a.seconds, 1, 60), `${where}: action.secondsは1〜60の整数です`);
 }
 
+const GROUP_KEYS = ["adult", "child"];
+
+// 区分(おとな・こども)ごとの、スポットの差し替え。使えるのは、問題・答え・ヒントなどだけ(座標・動作は、共通)
+function validateSpotVariants(variants, where) {
+  if (variants === undefined) return;
+  check(variants && typeof variants === "object" && !Array.isArray(variants), `${where}: variantsはオブジェクトです`);
+  for (const g of Object.keys(variants)) {
+    check(GROUP_KEYS.includes(g), `${where}: variantsは、adult・childだけです`);
+    const v = variants[g];
+    check(v && typeof v === "object", `${where}: variants.${g}はオブジェクトです`);
+    check(v.answers === undefined || (Array.isArray(v.answers) && v.answers.length > 0), `${where}: variants.${g}.answersは、1つ以上の配列です`);
+    check(v.hints === undefined || Array.isArray(v.hints), `${where}: variants.${g}.hintsは配列です`);
+    check(v.question === undefined || (typeof v.question === "string" && v.question.length > 0), `${where}: variants.${g}.questionは文字列です`);
+    check(v.image === undefined || IMAGE_RE.test(v.image), `${where}: variants.${g}.imageが不正です`);
+  }
+}
+
+// 区分ごとの、最後の合言葉と文言の差し替え(meta.variants)
+function validateMetaVariants(variants) {
+  if (variants === undefined) return;
+  check(variants && typeof variants === "object" && !Array.isArray(variants), "meta.variantsはオブジェクトです");
+  for (const g of Object.keys(variants)) {
+    check(GROUP_KEYS.includes(g), "meta.variantsは、adult・childだけです");
+    const v = variants[g];
+    check(v && typeof v === "object", `meta.variants.${g}はオブジェクトです`);
+    check(v.finalAnswers === undefined || (Array.isArray(v.finalAnswers) && v.finalAnswers.length > 0), `meta.variants.${g}.finalAnswersは、1つ以上の配列です`);
+    validateTexts(v.texts);
+  }
+}
+
 function validateSpot(s, i) {
   const where = `spots[${i}]`;
   check(s.name && s.question, `${where}: nameとquestionが必要です`);
@@ -58,6 +88,7 @@ function validateSpot(s, i) {
   check(Number.isFinite(s.lat) && Math.abs(s.lat) <= 90 && Number.isFinite(s.lng) && Math.abs(s.lng) <= 180, `${where}: 緯度・経度が正しくありません`);
   check(s.imageAlt === undefined || String(s.imageAlt).length <= 100, `${where}: imageAltは100文字までです`);
   if (s.action !== undefined) validateAction(s.action, where);
+  validateSpotVariants(s.variants, where);
 }
 
 function validate(content) {
@@ -67,6 +98,7 @@ function validate(content) {
   check(Array.isArray(content.spots) && content.spots.length > 0, "spotsが必要です");
   validateTexts(m.texts);
   validateShops(m.shops);
+  validateMetaVariants(m.variants);
   content.spots.forEach(validateSpot);
 }
 

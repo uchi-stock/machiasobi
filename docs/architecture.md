@@ -44,6 +44,7 @@
 |---|---|
 | `POST /session` | トークンを発行する |
 | `GET /state` | 進捗を返す。答えは含めない |
+| `POST /group` | おとな（`adult`）かこども（`child`）を選ぶ。進めたあとは、変えられない |
 | `POST /role` | 役を選ぶ |
 | `POST /locate` | 位置（緯度・経度・精度）を受け、距離を計算する。着いたら問題を開く |
 | `POST /answer` | 回答を判定する。正規化して比較し、正解は複数登録できる |
@@ -117,6 +118,8 @@
 | `answers` | 文字での回答（複数可）。表記ゆれは、正規化して比較する。動作で進むスポットでは、省略できる |
 | `meta.shops` | 協力店（`id`・`name`・`line`）。`line`は、店主の一言（80文字まで）。QRのURLは、`?shop=<id>` |
 | `action.players` | 協力の出題。2〜4人で、同時に振る（振る動作だけ）。`count`は、全員がそろって振る回数（20回まで） |
+| `variants` | 区分（`adult`・`child`）ごとの差し替え。`intro`・`question`・`answers`・`hints`・`roleHints`・`image`・`imageAlt`だけを上書きできる。座標・動作は共通。おとなは、協力（`players`）を外し、一人で動作する |
+| `meta.variants` | 区分ごとの最後の合言葉（`finalAnswers`）と、文言（`texts`）の差し替え。区分を選ばない参加者には、共通の値を使う |
 | `action` | `{"type":"shake","count":5}`（振る）か、`{"type":"still","seconds":5}`（じっとする）。`prompt`で、案内の文を足せる |
 
 - 回答は、文字入力のほかに、音声入力（ブラウザの音声認識）に対応する。非対応の環境では、ボタンを出さない

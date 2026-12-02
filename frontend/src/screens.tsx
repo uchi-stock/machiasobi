@@ -57,6 +57,21 @@ export function WarnCard({ onOk }: { onOk: () => void }) {
   );
 }
 
+// おとな・こどもの選択。年齢などは聞かない。こどもは、仲間と協力する謎が出る
+export function GroupCard({ onPick }: { onPick: (state: Json) => void }) {
+  const choose = async (group: string) => onPick(await api("/group", "POST", { group }));
+  return (
+    <section id="s-group" className="card">
+      <h2>あなたは？</h2>
+      <p className="mute">こどもは、仲間と力を合わせる謎が出る。おとなは、ひとりで解く。年齢は、聞かない。</p>
+      <div id="groups">
+        <button onClick={() => choose("adult")}>おとな</button>
+        <button onClick={() => choose("child")}>こども</button>
+      </div>
+    </section>
+  );
+}
+
 export function RoleCard({ roles, onPick }: { roles: string[]; onPick: (state: Json) => void }) {
   return (
     <section id="s-role" className="card">
