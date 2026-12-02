@@ -1,11 +1,8 @@
 // 答え・座標などのコンテンツは、サーバー(API)だけが持つ。この画面は、表示と入力だけを担う
-declare global {
-  interface Window {
-    APP_CONFIG?: { apiUrl?: string };
-  }
-}
+import { API } from "./config";
+import { reportError } from "./report";
 
-export const API: string = window.APP_CONFIG?.apiUrl ?? "";
+export { API };
 const TOKEN_KEY = "machiasobi-token";
 
 export function lsGet(k: string): string | null {
@@ -39,6 +36,9 @@ export async function api(path: string, method: "GET" | "POST", body?: unknown):
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = (await res.json().catch(() => ({}))) as Json;
-  if (!res.ok) throw new Error(data.message || "通信に失敗しました");
+  if (!res.ok) {
+    if (res.status >= 500) reportError("api", `${method} ${path} ${res.status}`, "api"); // サーバーの不具合だけ報告する(誤答などの、普通の失敗は、報告しない)
+    throw new Error(data.message || "通信に失敗しました");
+  }
   return data;
 }
