@@ -2,7 +2,7 @@
 
 # machiasobi 固有の補足
 
-- 本リポジトリは「仙川 千の釜の謎」（没入型謎解き）のアイデア検証用である。構成は、`site/`（現行の静的な画面）、`frontend/`（React版。移行中）、`backend/`（API）、`bot/`（LINE bot）である
+- 本リポジトリは「仙川 千の釜の謎」（没入型謎解き）のアイデア検証用である。構成は、`frontend/`（画面。React）、`site/`（運営画面。静的。ルートのURLは、`frontend/`へ移す）、`backend/`（API）、`bot/`（LINE bot）である
 - 現在はフェーズ4（モダナイズ）である。観点の進捗は、索引issue（#147）で管理する。各観点は、CIの実行ログ（skippedでないこと）まで見て完了とする
 - 配信URL: https://uchi-stock.github.io/machiasobi/
 - 組織レベルで登録済みのSecrets（`GEMINI_API_KEY`・`AWS_ACCESS_KEY_ID`・`AWS_SECRET_ACCESS_KEY`等）の登録を、ユーザーへ依頼しない。存在と有効性は、値を表示しない一時workflowで確かめる（dev-standardsの`docs/cicd-pipeline-specification.md`「共通の環境変数」）。このリポジトリ固有のSecretsは、通常、不要である。実コンテンツは、運営画面からバックエンドへ保存する。運営画面は、LINEのスタッフ名簿で認証する。`CONTENT_JSON`・`STAFF_KEY`は、設定したときだけ使う予備

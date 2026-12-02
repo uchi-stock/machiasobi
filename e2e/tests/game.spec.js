@@ -1,17 +1,13 @@
 const { test, expect } = require("@playwright/test");
 const { captureScreenshot } = require("../screenshot");
 
-// 現行の静的な画面(/)と、移行先のReactの画面(/next/)で、同じテストを通す
-const APP = process.env.E2E_APP === "next" ? "/next/" : "/";
-// 新旧の画面のスクリーンショットを、名前で区別する
-const TAG = process.env.E2E_APP === "next" ? "next" : "static";
-const LABEL = process.env.E2E_APP === "next" ? "新しい画面(React)" : "現行の画面";
+// 入口は、ルートのURL。React版(/next/)へ、リダイレクトされる
+const APP = "/";
+const TAG = "app";
+const LABEL = "画面";
 
 // 位置の自動判定を待たず、テスト用ボタンで現地にいる扱いにする
 async function teleport(p) {
-  // 現行の画面だけが持つ、位置送信の間隔制限を外す(新しい画面は、押したときに必ず送る)
-  // eslint-disable-next-line no-undef, sonarjs/no-implicit-global -- 現行の画面のスクリプト内の変数
-  await p.evaluate(() => { if (typeof lastSent !== "undefined") lastSent = 0; });
   await p.click("#teleport");
 }
 
@@ -19,11 +15,9 @@ async function start(p) {
   await p.goto(APP);
   await p.waitForSelector("#s-warn:not([hidden])");
   await p.click("#warn-ok");
-  // 新しい画面は、先に、おとな・こどもを選ぶ(協力の出題は、こどもだけ)。現行の画面には、この選択が無い
-  if (process.env.E2E_APP === "next") {
-    await p.waitForSelector("#groups button");
-    await p.click("#groups button:nth-child(2)");
-  }
+  // 先に、おとな・こどもを選ぶ(協力の出題は、こどもだけ)
+  await p.waitForSelector("#groups button");
+  await p.click("#groups button:nth-child(2)");
   await p.waitForSelector("#roles button");
   await p.click("#roles button:nth-child(2)");
   await p.waitForSelector("#s-test:not([hidden])");
@@ -51,6 +45,12 @@ async function playToCoop(p) {
   await teleport(p);
   await p.waitForSelector("#coop:not([hidden])");
 }
+
+test("ルートのURLは、新しい画面へ移り、店先のQR(?shop=)のクエリを引き継ぐ", async ({ page }) => {
+  await page.goto("/?shop=sample");
+  await page.waitForURL(/\/next\/\?shop=sample/);
+  await expect(page.locator("#s-shop")).toBeVisible({ timeout: 10000 });
+});
 
 test("遊び方: 初回は開き、閉じたあとの再訪では閉じたまま、開き直せる", async ({ page }, testInfo) => {
   await page.goto(APP);

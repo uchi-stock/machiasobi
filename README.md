@@ -4,7 +4,7 @@
 
 - 公開URL: https://uchi-stock.github.io/machiasobi/
 - 運営画面（スタッフのみ・LINEログイン）: https://uchi-stock.github.io/machiasobi/staff.html
-- 構成: 静的サイト（`site/`、GitHub Pages）+ API（`backend/`、AWS Lambda + DynamoDB）+ LINE bot（`bot/`）
+- 構成: 画面（`frontend/`、React + Vite。GitHub Pages）+ 運営画面（`site/`、静的）+ API（`backend/`、AWS Lambda + DynamoDB）+ LINE bot（`bot/`）
 
 ## インセプションデッキ（現時点）
 
