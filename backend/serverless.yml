@@ -54,8 +54,13 @@ resources:
     Table:
       Type: AWS::DynamoDB::Table
       DeletionPolicy: Retain
+      UpdateReplacePolicy: Retain
       Properties:
         BillingMode: PAY_PER_REQUEST
+        # コンテンツ・進捗を持つ。誤って消さない・過去へ戻せるようにする(#109)
+        DeletionProtectionEnabled: true
+        PointInTimeRecoverySpecification:
+          PointInTimeRecoveryEnabled: true
         AttributeDefinitions:
           - AttributeName: PK
             AttributeType: S
@@ -66,6 +71,49 @@ resources:
             KeyType: HASH
           - AttributeName: SK
             KeyType: RANGE
+    # 運用監視のアラーム(#109)。通知先は付けない。状態は、日次の健康診断(.github/workflows/health-check.yml)が見て、異常があれば、Issueを起こす
+    LambdaErrorsAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Properties:
+        AlarmDescription: APIのLambdaが、エラーを返した
+        Namespace: AWS/Lambda
+        MetricName: Errors
+        Dimensions:
+          - { Name: FunctionName, Value: !Ref ApiLambdaFunction }
+        Statistic: Sum
+        Period: 300
+        EvaluationPeriods: 1
+        Threshold: 1
+        ComparisonOperator: GreaterThanOrEqualToThreshold
+        TreatMissingData: notBreaching
+    Api5xxAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Properties:
+        AlarmDescription: API Gatewayが、5xxを返した
+        Namespace: AWS/ApiGateway
+        MetricName: 5xx
+        Dimensions:
+          - { Name: ApiId, Value: !Ref HttpApi }
+        Statistic: Sum
+        Period: 300
+        EvaluationPeriods: 1
+        Threshold: 1
+        ComparisonOperator: GreaterThanOrEqualToThreshold
+        TreatMissingData: notBreaching
+    DynamoThrottleAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Properties:
+        AlarmDescription: DynamoDBが、リクエストを絞った(スロットル)
+        Namespace: AWS/DynamoDB
+        MetricName: WriteThrottleEvents
+        Dimensions:
+          - { Name: TableName, Value: !Ref Table }
+        Statistic: Sum
+        Period: 300
+        EvaluationPeriods: 1
+        Threshold: 1
+        ComparisonOperator: GreaterThanOrEqualToThreshold
+        TreatMissingData: notBreaching
   Outputs:
     ApiUrl:
       Value: !GetAtt HttpApi.ApiEndpoint
