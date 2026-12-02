@@ -109,6 +109,8 @@
       <label class="f" for="m-fq-child">こども: 最後の問い（空なら、共通）</label><input class="f" id="m-fq-child" maxlength="200">
     </details>
     <label class="f" for="m-radius">標準の半径（メートル）</label><input class="f" id="m-radius" inputmode="numeric">
+    <label class="f" for="m-opens">開催の開始（日本時間。空なら、制限なし）</label><input class="f" id="m-opens" type="datetime-local">
+    <label class="f" for="m-closes">開催の終了（日本時間。終了の30日後に、参加者の記録を自動で消す）</label><input class="f" id="m-closes" type="datetime-local">
     <label class="f"><input type="checkbox" id="m-test" style="width:auto;margin-right:8px">テストモード（「テスト用」ボタンで、現地に行かず進める。公開の前に、切る）</label>
     <label class="f" for="m-shops">協力店（1行に1店。「id | 名前 | 一言」。idは、英小文字・数字・ハイフン）</label><textarea class="f" id="m-shops" rows="3" placeholder="pan | パン屋 | いらっしゃい。朝は焼きたてだよ。"></textarea>
     <button id="m-save">設定を保存する</button>
@@ -398,6 +400,7 @@ $("mload").onclick = async () => {
       $("m-final-" + g).value = (v.finalAnswers || []).join("\n"); $("m-fq-" + g).value = (v.texts && v.texts.finalQuestion) || "";
     }
     $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode);
+    $("m-opens").value = ((m.schedule && m.schedule.opensAt) || "").slice(0, 16); $("m-closes").value = ((m.schedule && m.schedule.closesAt) || "").slice(0, 16);
     $("m-shops").value = (m.shops || []).map((x) => [x.id, x.name, x.line].join(" | ")).join("\n");
     $("mform").hidden = false; $("mmsg").textContent = "";
   } catch (e) { $("mmsg").textContent = e.message; }
@@ -420,6 +423,9 @@ $("m-save").onclick = async () => {
     const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, shops, variants: metaVariants(),
       texts: { intro: $("t-intro").value.trim(), finalTitle: $("t-ftitle").value.trim(), finalQuestion: $("t-fq").value.trim(), doneTitle: $("t-dtitle").value.trim(), doneMessage: $("t-dmsg").value.trim() } };
     const r = parseInt($("m-radius").value, 10); if (r > 0) meta.radius = r;
+    // 日本時間として保存する(例: 2026-12-20T09:00:00+09:00)
+    const jst = (v) => (v ? v + ":00+09:00" : "");
+    if ($("m-opens").value || $("m-closes").value) meta.schedule = { opensAt: jst($("m-opens").value), closesAt: jst($("m-closes").value) };
     await staffApi("/staff/meta", "POST", { meta }); $("mmsg").textContent = "保存しました"; await loadEditor();
   } catch (e) { $("mmsg").textContent = e.message; }
 };

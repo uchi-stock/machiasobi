@@ -96,6 +96,17 @@ export function PermCard({ onStart }: { onStart: () => void }) {
   );
 }
 
+// 開催の前と後。始まる日時・終わった旨を出す。引換コードを出した人は、この画面にしない
+export function ClosedCard({ status, opensAt }: { status: "before" | "closed"; opensAt: string | null }) {
+  const when = opensAt ? new Date(opensAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  return (
+    <section id="s-closed" className="card">
+      <h2 id="closed-title">{status === "before" ? "まだ、始まっていません" : "今回の開催は、終了しました"}</h2>
+      <p id="closed-msg">{status === "before" ? `${when ? when + " から" : "開催日に"}、遊べます。もう少しだけ、お待ちください。` : "ご参加ありがとうございました。次の開催を、お楽しみに。"}</p>
+    </section>
+  );
+}
+
 export function DeniedCard({ denied, onRetry }: { denied: NonNullable<Denied>; onRetry: () => void }) {
   return (
     <section id="s-denied" className="card">
