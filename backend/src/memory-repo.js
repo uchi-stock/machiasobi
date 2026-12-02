@@ -7,6 +7,7 @@ function createMemoryRepo(course) {
   const stats = {};
   const images = new Map();
   const rooms = new Map();
+  const clientErrors = [];
   let current = course;
   return {
     async replaceCourse(items) {
@@ -38,6 +39,17 @@ function createMemoryRepo(course) {
     },
     async incrStat(name) {
       stats[name] = (stats[name] || 0) + 1;
+    },
+    async takeDaily(name, cap) {
+      if ((stats[name] || 0) >= cap) return false;
+      stats[name] = (stats[name] || 0) + 1;
+      return true;
+    },
+    async putClientError(item) {
+      clientErrors.unshift({ ...item });
+    },
+    async listClientErrors(limit = 50) {
+      return clientErrors.slice(0, limit).map((e) => ({ ...e }));
     },
     async getStats() {
       return { ...stats };
