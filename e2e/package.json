@@ -5,7 +5,7 @@
   "description": "画面の回帰テスト(Playwright)。移行の安全網",
   "scripts": {
     "build": "npm --prefix ../frontend ci && VITE_BASE=/next/ npm --prefix ../frontend run build",
-    "test:e2e": "playwright test --trace off && E2E_APP=next playwright test --trace off"
+    "test:e2e": "playwright test --trace off"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1"

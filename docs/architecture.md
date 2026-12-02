@@ -13,7 +13,8 @@
 
 | 要素 | 役割 | 配信・実行 |
 |---|---|---|
-| `site/` | 画面。表示と入力だけを担う | GitHub Pages |
+| `frontend/` | 画面。表示と入力だけを担う（React + Vite） | GitHub Pages（`/next/`。ルートのURLは、ここへ移す） |
+| `site/` | 運営画面（`staff.html`）と、ルートのリダイレクト・画像 | GitHub Pages |
 | `backend/` | 位置判定・回答判定・進捗の保存 | API Gateway + Lambda |
 | DynamoDB | コンテンツと進捗 | 単一テーブル |
 | `bot/` | LINE botのWebhook。つぶやきの受付・フィルター | Lambda（Function URL）+ DynamoDB（つぶやき用テーブル） |
