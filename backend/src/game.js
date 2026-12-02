@@ -5,6 +5,7 @@ const { distance, bearing, isCorrect } = require("./geo");
 const { buildItems } = require("./content");
 const { parseImage } = require("./image");
 const { createCoop } = require("./coop");
+const { createReports } = require("./reports");
 const { GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats } = require("./views");
 
 const MAX_ACCURACY_M = 50;
@@ -72,6 +73,7 @@ function createGame(repo, now = () => Date.now()) {
     if (!p.role) throw new HttpError(409, "役を選んでください");
   }
 
+  const reports = createReports({ repo, now, HttpError });
   const coop = createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, HttpError });
 
   return {
@@ -152,6 +154,7 @@ function createGame(repo, now = () => Date.now()) {
 
 
     ...coop,
+    ...reports,
 
     // 動作で進むスポット（振る・じっとする）。start→doneの経過時間を、サーバーで判定する
     async action(userId, phase) {

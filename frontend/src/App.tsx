@@ -83,10 +83,12 @@ export function App() {
   const playing = Boolean(state && acked && state.role && !state.finished && !state.done);
   const geo = useGeo(playing, (p) => { void locate(p); });
 
-  useEffect(() => {
+  const loadState = useCallback(() => {
     if (!API) return;
-    api("/state", "GET").then(setState).catch(() => setPrep("つながりません。電波のよい所で、開き直してください。"));
+    setPrep("");
+    api("/state", "GET").then(setState).catch(() => setPrep("つながりません。電波のよい所で、もう一度、試してください。"));
   }, []);
+  useEffect(loadState, [loadState]);
 
   const testSpot = state?.testSpot as { lat: number; lng: number } | undefined;
 
@@ -103,7 +105,12 @@ export function App() {
       <Header profile={me.profile} needLogin={me.needLogin} staff={me.staff} login={me.login} intro={textOf(state, "intro")} />
       {shop && <ShopCard shop={shop} />}
       <Guide />
-      {prep && <section id="s-prep" className="card"><p id="prep-msg">{prep}</p></section>}
+      {prep && (
+        <section id="s-prep" className="card">
+          <p id="prep-msg">{prep}</p>
+          {API && <button id="prep-retry" onClick={loadState}>もう一度、試す</button>}
+        </section>
+      )}
       {state && (
         <ScreenView
           screen={screenOf(state, acked, geo)} state={state} geo={geo}

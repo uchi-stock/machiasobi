@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API, lsGet, lsSet } from "./api";
+import { reportError } from "./report";
 
 const GEO_OK = "machiasobi-geo-ok"; // 一度でも位置を取得できたら、覚えておく(Permissions APIが無い環境のため)
 export type Pos = { lat: number; lng: number; accuracy: number };
@@ -18,6 +19,7 @@ export function useGeo(active: boolean, onPos: (p: Pos) => void) {
 
   const startGps = useCallback(() => {
     if (!("geolocation" in navigator)) {
+      reportError("unsupported", "geolocation 非対応", "gps");
       setPermOk(false);
       setDenied({ title: "位置情報が使えない", msg: "この端末・ブラウザでは、位置情報が使えない。別のブラウザ(SafariやChrome)で開き直してみて。" });
       return;

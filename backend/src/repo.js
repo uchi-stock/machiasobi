@@ -81,6 +81,34 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
         new UpdateCommand({ TableName: tableName, Key: { PK: `STATS#${courseId}`, SK: name }, UpdateExpression: "ADD n :one", ExpressionAttributeValues: { ":one": 1 } }),
       );
     },
+    // 1日の上限つきの数え上げ。上限に達していれば、false(原子的に判定する)
+    async takeDaily(name, cap) {
+      try {
+        await doc.send(
+          new UpdateCommand({
+            TableName: tableName,
+            Key: { PK: `STATS#${courseId}`, SK: name },
+            UpdateExpression: "ADD n :one",
+            ConditionExpression: "attribute_not_exists(n) OR n < :cap",
+            ExpressionAttributeValues: { ":one": 1, ":cap": cap },
+          }),
+        );
+        return true;
+      } catch (e) {
+        if (e && e.name === "ConditionalCheckFailedException") return false;
+        throw e;
+      }
+    },
+    // クライアントのエラーの報告(個人情報を含まない)。新しい順に読む
+    async putClientError(item) {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `CLIENTERR#${courseId}`, SK: item.at + "#" + item.id, ...item } }));
+    },
+    async listClientErrors(limit = 50) {
+      const res = await doc.send(
+        new QueryCommand({ TableName: tableName, KeyConditionExpression: "PK = :pk", ExpressionAttributeValues: { ":pk": `CLIENTERR#${courseId}` }, ScanIndexForward: false, Limit: limit }),
+      );
+      return (res.Items || []).map(({ PK, SK, ...rest }) => rest);
+    },
     async getStats() {
       const res = await doc.send(
         new QueryCommand({ TableName: tableName, KeyConditionExpression: "PK = :pk", ExpressionAttributeValues: { ":pk": `STATS#${courseId}` } }),

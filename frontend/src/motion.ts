@@ -1,8 +1,13 @@
 // 端末の動き。iPhoneは、ユーザー操作の中で許可が要る。非対応の環境では、falseを返すだけで例外は出さない
 type DME = typeof DeviceMotionEvent & { requestPermission?: () => Promise<string> };
 
+import { reportError } from "./report";
+
 export async function askMotion(): Promise<boolean> {
-  if (typeof DeviceMotionEvent === "undefined") return false;
+  if (typeof DeviceMotionEvent === "undefined") {
+    reportError("unsupported", "DeviceMotionEvent 非対応", "motion"); // 非対応の端末の把握(タップで代える)
+    return false;
+  }
   const D = DeviceMotionEvent as DME;
   if (typeof D.requestPermission === "function") {
     try {
