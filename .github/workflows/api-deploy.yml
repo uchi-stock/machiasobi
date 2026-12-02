@@ -86,6 +86,10 @@ jobs:
           done
           echo "$state" | jq '{total, roles}' | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$state" | jq -e '.total >= 1' > /dev/null
+          # おとな・こどもの選択(#179)。選ぶと、状態に出る
+          grp=$(curl -fsS -X POST -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d '{"group":"child"}' "$url/group" | jq -r .group)
+          echo "区分の選択: $grp" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$grp" = "child"
           # プリフライト(OPTIONS)が、2xxで、許可ヘッダーつきで返ること。ブラウザはこれが通らないと本体を送らない
           headers=$(curl -sS -D - -o /dev/null -X OPTIONS "$url/state" \
             -H "Origin: https://uchi-stock.github.io" \
