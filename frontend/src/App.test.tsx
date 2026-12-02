@@ -90,7 +90,8 @@ describe("App", () => {
     expect(await screen.findByText("町の記憶です")).toBeInTheDocument();
   });
 
-  it("接続できないときは、開き直す案内を出す", async () => {
+  it("接続できないときは、もう一度、試す案内を出し、押すと、読み込み直す", async () => {
+    localStorage.setItem("machiasobi-ack", "1");
     vi.resetModules();
     (window as unknown as { APP_CONFIG: unknown }).APP_CONFIG = { apiUrl: "http://api.test" };
     localStorage.setItem("machiasobi-token", "tok");
@@ -98,6 +99,10 @@ describe("App", () => {
     const { App } = await import("./App");
     render(<App />);
     expect(await screen.findByText(/つながりません/)).toBeInTheDocument();
+    // 再試行できる
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ group: "child", role: null, roles: ["語り部"], index: 0, total: 1 }) }) as Response));
+    fireEvent.click(screen.getByText("もう一度、試す"));
+    expect(await screen.findByText("1. 役を選ぶ")).toBeInTheDocument();
   });
 
   it("遊び方の案内は、閉じると次から閉じたままにする", async () => {

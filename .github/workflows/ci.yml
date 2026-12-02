@@ -56,3 +56,9 @@ jobs:
         docs
         README.md
         CLAUDE.md
+      # DynamoDBの保護(PITR・削除保護・DeletionPolicy)の検査(#109)
+      enable_dynamodb_protection_check: true
+      dynamodb_protection_mode: fail
+      dynamodb_protection_files: |
+        backend/serverless.yml
+        bot/template.yaml

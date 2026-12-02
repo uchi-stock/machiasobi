@@ -6,14 +6,11 @@ const { buildItems } = require("./content");
 const { parseImage } = require("./image");
 const { createCoop } = require("./coop");
 const { createLifecycle, HttpError } = require("./lifecycle");
-const { GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats } = require("./views");
+const { createReports } = require("./reports");
+const { newProgress, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats } = require("./views");
 
 const MAX_ACCURACY_M = 50;
 const CACHE_MS = 60 * 1000;
-
-function newProgress() {
-  return { group: null, role: null, index: 0, unlocked: false, hintLevel: 0, attempts: 0, doneAt: null, rewardCode: null, actionStartedAt: null, startedAt: null, surveyed: false, coopCode: null, coopOpenedAt: null };
-}
 
 // ゲームの進行ロジック。AWS SDKに依存せず、repositoryを差し替えて単体テストできる。
 // 答え・座標などのコンテンツはサーバー側（DynamoDB）にだけ置き、レスポンスには含めない
@@ -69,6 +66,7 @@ function createGame(baseRepo, now = () => Date.now()) {
     if (!p.role) throw new HttpError(409, "役を選んでください");
   }
 
+  const reports = createReports({ repo, now, HttpError });
   const coop = createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, requireOpen, HttpError });
 
   return {
@@ -153,6 +151,7 @@ function createGame(baseRepo, now = () => Date.now()) {
 
 
     ...coop,
+    ...reports,
 
     // 動作で進むスポット（振る・じっとする）。start→doneの経過時間を、サーバーで判定する
     async action(userId, phase) {

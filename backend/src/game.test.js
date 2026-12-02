@@ -522,3 +522,25 @@ test("進捗の保持期限は、終了日の30日後。終了日が無ければ
   assert.equal(seen[0], Date.parse("2026-12-31T00:00:00Z") / 1000 + 30 * 86400);
   assert.equal(seen[1], Date.parse("2026-12-20T00:00:00Z") / 1000 + 60 * 86400);
 });
+
+// クライアントのエラーの報告(#110)
+test("エラーの報告: 種類を検査し、トークンのような長い文字列は伏せ、端末は系統だけ保存する", async () => {
+  const g = make();
+  await assert.rejects(() => g.reportClientError({ kind: "x", message: "m" }, ""), { status: 400 });
+  await assert.rejects(() => g.reportClientError({ kind: "api", message: "  " }, ""), { status: 400 });
+  const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Line/14.0.0 Safari/604.1";
+  await g.reportClientError({ kind: "exception", message: "失敗 Bearer abcdefghijklmnopqrstuvwxyz0123456789 token", where: "play" }, ua);
+  const { errors } = await g.listClientErrors();
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].device, "iOS/LINE");
+  assert.ok(!errors[0].message.includes("abcdefghijklmnopqrstuvwxyz0123456789"));
+  assert.equal(errors[0].where, "play");
+});
+
+test("エラーの報告: 1日の上限を超えたら、保存せずに、受け取ったことにする", async () => {
+  const g = make();
+  for (let i = 0; i < 100; i++) await g.reportClientError({ kind: "api", message: "m" + i }, "");
+  const over = await g.reportClientError({ kind: "api", message: "超過" }, "");
+  assert.equal(over.dropped, true);
+  assert.equal((await g.listClientErrors()).errors.length, 50); // 一覧は、直近50件まで
+});
