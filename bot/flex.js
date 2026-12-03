@@ -71,4 +71,33 @@ function cardFor(event, call, url) {
   return null;
 }
 
-module.exports = { card, welcomeCard, startCard, cardFor };
+// 雑学のカード。画像(あれば)は、全体が見えるように、切らずに収める。出典のリンクを、ボタンで添える
+function triviaCard({ title, text, image, source }) {
+  const bubble = {
+    type: "bubble",
+    styles: { body: { backgroundColor: COLOR.bg }, footer: { backgroundColor: COLOR.bg } },
+    body: {
+      type: "box",
+      layout: "vertical",
+      spacing: "md",
+      contents: [
+        { type: "text", text: title, weight: "bold", size: "lg", color: COLOR.acc, wrap: true },
+        { type: "text", text, size: "sm", color: COLOR.fg, wrap: true },
+      ],
+    },
+  };
+  if (/^https:\/\//.test(image || "")) {
+    // aspectMode "fit": 画像を切らずに、全体を収める
+    bubble.hero = { type: "image", url: image, size: "full", aspectRatio: "1:1", aspectMode: "fit", backgroundColor: COLOR.bg };
+  }
+  if (/^https:\/\//.test(source || "")) {
+    bubble.footer = {
+      type: "box",
+      layout: "vertical",
+      contents: [{ type: "button", style: "primary", color: COLOR.acc, action: { type: "uri", label: "出典を見る", uri: source } }],
+    };
+  }
+  return { type: "flex", altText: `${title}: ${text}`.slice(0, 400), contents: bubble };
+}
+
+module.exports = { card, welcomeCard, startCard, cardFor, triviaCard };
