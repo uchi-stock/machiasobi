@@ -11,16 +11,30 @@ export function setSoundOn(v: boolean): void {
   soundOn = v;
 }
 
-// 無音の短いWAV。audio要素で再生すると、iPhoneが再生用のセッションにして、消音スイッチがオンでも、Web Audioが鳴る
-const SILENT_WAV =
-  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+// 無音のWAV(1秒)を、実行時に組み立てる。audio要素で再生すると、iPhoneが再生用のセッションにして、消音スイッチがオンでも、Web Audioが鳴る。
+// 長さ0の音声をループさせると、ページが固まりうる(#220)ので、正しい長さを持たせる
+function silentWavUrl(): string {
+  const rate = 8000;
+  const n = rate; // 1秒
+  const buf = new Uint8Array(44 + n);
+  const v = new DataView(buf.buffer);
+  const tag = (o: number, t: string) => { for (let k = 0; k < 4; k++) buf[o + k] = t.charCodeAt(k); };
+  tag(0, "RIFF"); v.setUint32(4, 36 + n, true); tag(8, "WAVE"); tag(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  tag(36, "data"); v.setUint32(40, n, true);
+  buf.fill(128, 44); // 8bitの無音は、128
+  let bin = "";
+  buf.forEach((b) => { bin += String.fromCharCode(b); });
+  return "data:audio/wav;base64," + btoa(bin);
+}
 let silentEl: HTMLAudioElement | null = null;
 
 function playSilentAudio(): void {
   try {
     if (typeof Audio === "undefined") return;
     if (!silentEl) {
-      silentEl = new Audio(SILENT_WAV);
+      silentEl = new Audio(silentWavUrl());
       silentEl.loop = true;
     }
     void silentEl.play()?.catch(() => undefined);
