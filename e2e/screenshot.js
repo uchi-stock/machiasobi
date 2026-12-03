@@ -1,6 +1,7 @@
 // E2Eのスクリーンショットを、CIが読む場所(e2e/e2e-screenshots/)へ書き出す。
 // CI(reusable-ci.yml)が、専用ブランチへ公開し、PRコメントとJob Summaryへ画像を埋め込む。
 // dev-standardsの共有ヘルパー(shared/e2e/screenshot.js)と同じ形式のファイルを書く(そちらはESMのため、このCommonJSのe2eでは、同じ形式を、ここに書いている)
+/* global document, requestAnimationFrame -- page.evaluate の中は、ブラウザで動く */
 const fs = require("node:fs");
 const path = require("node:path");
 
