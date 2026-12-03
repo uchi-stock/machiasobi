@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
     paths: ["backend/**", ".github/workflows/api-deploy.yml"]
+  # mainへのpushイベントが届かない事象(#229)の備え。マージ済みのPRが閉じたときにも、動かす
+  pull_request:
+    types: [closed]
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/api-deploy.yml"]
   workflow_dispatch:
     inputs:
       force_sample:
@@ -27,6 +32,7 @@ env:
 
 jobs:
   deploy:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -36,6 +42,8 @@ jobs:
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version: "26"

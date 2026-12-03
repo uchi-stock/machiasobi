@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
     paths: ["bot/**", ".github/workflows/bot-deploy.yml"]
+  # mainへのpushイベントが届かない事象(#229)の備え。マージ済みのPRが閉じたときにも、動かす
+  pull_request:
+    types: [closed]
+    branches: [main]
+    paths: ["bot/**", ".github/workflows/bot-deploy.yml"]
   workflow_dispatch:
 
 permissions:
@@ -20,9 +25,12 @@ env:
 
 jobs:
   deploy:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
       - name: テストする
         run: node --test bot/*.test.js
       - name: スタックを作成・更新する
