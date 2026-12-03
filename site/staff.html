@@ -67,6 +67,7 @@
     <label class="f" for="f-lat">緯度</label><input class="f" id="f-lat" inputmode="decimal" placeholder="35.66">
     <label class="f" for="f-lng">経度</label><input class="f" id="f-lng" inputmode="decimal" placeholder="139.58">
     <button id="f-here" class="sub">いまの位置を入れる</button>
+    <label class="f"><input type="checkbox" id="f-indoor" style="width:auto;margin-right:8px">屋内のスポット(雨天コースに入れる)</label>
     <label class="f" for="f-radius">着いたと見なす半径（メートル。空なら、全体の設定）</label><input class="f" id="f-radius" inputmode="numeric">
     <label class="f" for="f-intro">着いたときの導入（任意）</label><textarea class="f" id="f-intro" rows="2"></textarea>
     <label class="f" for="f-question">問題</label><textarea class="f" id="f-question" rows="2"></textarea>
@@ -111,6 +112,7 @@
     <label class="f" for="m-radius">標準の半径（メートル）</label><input class="f" id="m-radius" inputmode="numeric">
     <label class="f" for="m-opens">開催の開始（日本時間。空なら、制限なし）</label><input class="f" id="m-opens" type="datetime-local">
     <label class="f" for="m-closes">開催の終了（日本時間。終了の30日後に、参加者の記録を自動で消す）</label><input class="f" id="m-closes" type="datetime-local">
+    <label class="f"><input type="checkbox" id="m-rain" style="width:auto;margin-right:8px">雨天コース(屋内のスポットだけを案内する。始まる前に切り替える。遊んでいる途中で変えると、進み方がずれる)</label>
     <label class="f"><input type="checkbox" id="m-test" style="width:auto;margin-right:8px">テストモード（「テスト用」ボタンで、現地に行かず進める。公開の前に、切る）</label>
     <label class="f" for="m-shops">協力店（1行に1店。「id | 名前 | 一言」。idは、英小文字・数字・ハイフン）</label><textarea class="f" id="m-shops" rows="3" placeholder="pan | パン屋 | いらっしゃい。朝は焼きたてだよ。"></textarea>
     <button id="m-save">設定を保存する</button>
@@ -295,7 +297,7 @@ function openForm(i) {
   E.index = i; const sp = i === null ? {} : E.spots[i];
   $("etitle").textContent = i === null ? "問題を追加する" : (i + 1) + "問目を編集する";
   $("f-name").value = sp.name || ""; $("f-lat").value = sp.lat != null ? sp.lat : ""; $("f-lng").value = sp.lng != null ? sp.lng : "";
-  $("f-radius").value = sp.radius || ""; $("f-intro").value = sp.intro || ""; $("f-question").value = sp.question || "";
+  $("f-indoor").checked = Boolean(sp.indoor); $("f-radius").value = sp.radius || ""; $("f-intro").value = sp.intro || ""; $("f-question").value = sp.question || "";
   $("f-answers").value = (sp.answers || []).join("\n"); $("f-hints").value = (sp.hints || []).join("\n");
   $("f-image").value = sp.image || ""; $("f-imagealt").value = sp.imageAlt || ""; showPreview();
   const a = sp.action || {}; $("f-action").value = a.type || ""; $("f-actionn").value = a.count || a.seconds || ""; $("f-actionp").value = a.prompt || ""; $("f-players").value = a.players || "";
@@ -344,6 +346,7 @@ function collectSpot() {
   if ($("f-intro").value.trim()) sp.intro = $("f-intro").value.trim();
   const h = lines($("f-hints").value); if (h.length) sp.hints = h;
   const r = parseInt($("f-radius").value, 10); if (r > 0) sp.radius = r;
+  if ($("f-indoor").checked) sp.indoor = true; else delete sp.indoor;
   if ($("f-image").value.trim()) { sp.image = $("f-image").value.trim(); if ($("f-imagealt").value.trim()) sp.imageAlt = $("f-imagealt").value.trim(); }
   const t = $("f-action").value;
   if (t) { sp.action = { type: t }; const n = parseInt($("f-actionn").value, 10); sp.action[t === "shake" ? "count" : "seconds"] = n; if ($("f-actionp").value.trim()) sp.action.prompt = $("f-actionp").value.trim(); const pl = parseInt($("f-players").value, 10); if (t === "shake" && pl >= 2) sp.action.players = pl; }
@@ -399,7 +402,7 @@ $("mload").onclick = async () => {
       const v = (m.variants && m.variants[g]) || {};
       $("m-final-" + g).value = (v.finalAnswers || []).join("\n"); $("m-fq-" + g).value = (v.texts && v.texts.finalQuestion) || "";
     }
-    $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode);
+    $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode); $("m-rain").checked = Boolean(m.rain);
     $("m-opens").value = ((m.schedule && m.schedule.opensAt) || "").slice(0, 16); $("m-closes").value = ((m.schedule && m.schedule.closesAt) || "").slice(0, 16);
     $("m-shops").value = (m.shops || []).map((x) => [x.id, x.name, x.line].join(" | ")).join("\n");
     $("mform").hidden = false; $("mmsg").textContent = "";
@@ -420,7 +423,7 @@ function metaVariants() {
 $("m-save").onclick = async () => {
   try {
     const shops = lines($("m-shops").value).map((l) => { const [id, name, ...rest] = l.split("|").map((x) => x.trim()); return { id, name, line: rest.join(" | ") }; });
-    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, shops, variants: metaVariants(),
+    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, rain: $("m-rain").checked, shops, variants: metaVariants(),
       texts: { intro: $("t-intro").value.trim(), finalTitle: $("t-ftitle").value.trim(), finalQuestion: $("t-fq").value.trim(), doneTitle: $("t-dtitle").value.trim(), doneMessage: $("t-dmsg").value.trim() } };
     const r = parseInt($("m-radius").value, 10); if (r > 0) meta.radius = r;
     // 日本時間として保存する(例: 2026-12-20T09:00:00+09:00)

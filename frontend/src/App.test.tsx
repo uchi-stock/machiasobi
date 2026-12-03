@@ -45,6 +45,11 @@ describe("App", () => {
     expect(await screen.findByText("まだ、始まっていません")).toBeInTheDocument();
   });
 
+  it("雨天コースのときは、その旨を出す", async () => {
+    await mountWith({ ...base, rain: true });
+    expect(await screen.findByText("今日は、雨の日のコースです。屋内を中心に回ります。")).toBeInTheDocument();
+  });
+
   it("終了後は、終了の案内を出す", async () => {
     await mountWith({ ...base, event: { status: "closed", opensAt: null, closesAt: "2026-12-21T09:00:00+09:00" } });
     expect(await screen.findByText("今回の開催は、終了しました")).toBeInTheDocument();

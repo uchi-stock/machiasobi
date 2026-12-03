@@ -85,6 +85,10 @@ function validateMetaVariants(variants) {
   }
 }
 
+function validateSpotFlags(s, where) {
+  check(s.indoor === undefined || typeof s.indoor === "boolean", `${where}: indoorは、真偽値です`);
+}
+
 function validateSpot(s, i) {
   const where = `spots[${i}]`;
   check(s.name && s.question, `${where}: nameとquestionが必要です`);
@@ -96,6 +100,7 @@ function validateSpot(s, i) {
   check(s.radius === undefined || (Number.isFinite(s.radius) && s.radius >= 10 && s.radius <= 1000), `${where}: radiusは10〜1000メートルです`);
   check(Number.isFinite(s.lat) && Math.abs(s.lat) <= 90 && Number.isFinite(s.lng) && Math.abs(s.lng) <= 180, `${where}: 緯度・経度が正しくありません`);
   check(s.imageAlt === undefined || String(s.imageAlt).length <= 100, `${where}: imageAltは100文字までです`);
+  validateSpotFlags(s, where);
   if (s.action !== undefined) validateAction(s.action, where);
   validateSpotVariants(s.variants, where);
 }
@@ -110,6 +115,8 @@ function validate(content) {
   validateSchedule(m.schedule);
   validateMetaVariants(m.variants);
   content.spots.forEach(validateSpot);
+  check(m.rain === undefined || typeof m.rain === "boolean", "meta.rainは、真偽値です");
+  check(!m.rain || content.spots.some((s) => s.indoor), "雨天コースにするには、屋内(indoor)のスポットが1つ以上、必要です");
 }
 
 function buildItems(content, courseId = "main") {

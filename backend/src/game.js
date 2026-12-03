@@ -7,7 +7,7 @@ const { parseImage } = require("./image");
 const { createCoop } = require("./coop");
 const { createLifecycle, HttpError } = require("./lifecycle");
 const { createReports } = require("./reports");
-const { newProgress, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats } = require("./views");
+const { newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats } = require("./views");
 
 const MAX_ACCURACY_M = 50;
 const CACHE_MS = 60 * 1000;
@@ -21,12 +21,10 @@ function createGame(baseRepo, now = () => Date.now()) {
 
   async function course() {
     if (!cache || now() - cache.at > CACHE_MS) cache = { at: now(), value: await repo.getCourse() };
-    return cache.value;
+    return rainy(cache.value);
   }
 
-  async function load(userId) {
-    return (await repo.getProgress(userId)) || newProgress();
-  }
+  const load = async (userId) => (await repo.getProgress(userId)) || newProgress();
 
   // この参加者の、いまのスポット(区分ごとの差し替えを重ねたもの)
   const spotOf = (c, p) => spotFor(c.spots[p.index], p.group);
@@ -36,6 +34,7 @@ function createGame(baseRepo, now = () => Date.now()) {
     return {
       group: p.group || null,
       event: eventOf(c),
+      rain: Boolean(c.meta.rain && c.all),
       role: p.role,
       roles: c.meta.roles,
       texts: textsOf(c.meta, p.group),
@@ -122,7 +121,7 @@ function createGame(baseRepo, now = () => Date.now()) {
         if (!p.unlocked) {
           p.unlocked = true;
           await repo.putProgress(userId, p);
-          await stat(`reached#${String(p.index + 1).padStart(3, "0")}`);
+          await stat(`reached#${sid(c, p)}`);
         }
         return atView(spot, p);
       }
@@ -141,7 +140,7 @@ function createGame(baseRepo, now = () => Date.now()) {
         await repo.putProgress(userId, p);
         return { correct: false };
       }
-      await stat(`solved#${String(p.index + 1).padStart(3, "0")}`);
+      await stat(`solved#${sid(c, p)}`);
       p.index += 1;
       p.unlocked = false;
       p.hintLevel = 0;
@@ -172,7 +171,7 @@ function createGame(baseRepo, now = () => Date.now()) {
       // 振る: 1回あたり0.25秒以上、じっとする: 指定の秒数（0.5秒の誤差を許す）。端末の申告だけでは、通さない
       const needMs = a.type === "shake" ? Math.max(1000, a.count * 250) : a.seconds * 1000 - 500;
       if (!p.actionStartedAt || now() - p.actionStartedAt < needMs) return { correct: false, wait: true };
-      await stat(`solved#${String(p.index + 1).padStart(3, "0")}`);
+      await stat(`solved#${sid(c, p)}`);
       p.index += 1;
       p.unlocked = false;
       p.hintLevel = 0;
@@ -192,12 +191,12 @@ function createGame(baseRepo, now = () => Date.now()) {
       if (p.hintLevel < hints.length) {
         p.hintLevel += 1;
         await repo.putProgress(userId, p);
-        await stat(`hint#${String(p.index + 1).padStart(3, "0")}`);
+        await stat(`hint#${sid(c, p)}`);
       }
       const more = p.hintLevel < hints.length;
       // ヒントを使い切ったら、ほかの役の手がかりも見せる（仲間がいなくても、一人で進めるための救済）
       const others = more ? [] : Object.entries(spot.roleHints || {}).filter(([role, text]) => role !== p.role && text).map(([role, text]) => ({ role, text }));
-      if (!more && others.length) await stat(`rescue#${String(p.index + 1).padStart(3, "0")}`);
+      if (!more && others.length) await stat(`rescue#${sid(c, p)}`);
       return { hints: hints.slice(0, p.hintLevel), more, others };
     },
 
@@ -253,7 +252,8 @@ function createGame(baseRepo, now = () => Date.now()) {
     // 運営用: 現在のコンテンツ（答えを含む）を返す／保存する。保存前に、形式を検証する
     async getContent() {
       cache = null;
-      const c = await course();
+      await course();
+      const c = cache.value; // 編集用は、雨天の絞り込み前の全スポット
       const strip = ({ PK, SK, ...rest }) => rest;
       return { meta: strip(c.meta), spots: c.spots.map(strip) };
     },

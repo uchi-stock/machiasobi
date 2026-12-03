@@ -13,6 +13,14 @@ function newProgress() {
   return { group: null, role: null, index: 0, unlocked: false, hintLevel: 0, attempts: 0, doneAt: null, rewardCode: null, actionStartedAt: null, startedAt: null, surveyed: false, coopCode: null, coopOpenedAt: null };
 }
 
+// 雨天コース(meta.rain)。屋内のスポット(indoor)だけを、並びのまま案内する。集計の番号は、元の番号のまま使う。屋内が無ければ、切り替えない
+function rainy(raw) {
+  if (!raw.meta.rain) return raw;
+  const spots = raw.spots.map((s, i) => ({ ...s, statId: i + 1 })).filter((s) => s.indoor);
+  return spots.length ? { ...raw, spots, all: raw.spots } : raw;
+}
+const sid = (c, p) => String((c.spots[p.index] && c.spots[p.index].statId) || p.index + 1).padStart(3, "0");
+
 // 参加者の区分。おとな(adult)・こども(child)。未選択(null)は、共通の内容のまま
 const GROUPS = ["adult", "child"];
 
@@ -66,7 +74,7 @@ function atView(spot, p) {
 // 効果測定の集計。個人を特定しない件数だけを使う
 function buildStats(c, raw) {
   const n = (k) => raw[k] || 0;
-  const spots = c.spots.map((sp, i) => {
+  const spots = (c.all || c.spots).map((sp, i) => {
     const id = String(i + 1).padStart(3, "0");
     return { name: sp.name, reached: n(`reached#${id}`), solved: n(`solved#${id}`), hints: n(`hint#${id}`), rescued: n(`rescue#${id}`) };
   });
@@ -85,4 +93,4 @@ function buildStats(c, raw) {
   return { groups, started, done, completionRate: started ? Math.round((done / started) * 100) : null, durationMedianMin, durationCount: durTotal, hours, redeemed, redemptionRate: done ? Math.round((redeemed / done) * 100) : null, survey, spots, shops };
 }
 
-module.exports = { newProgress, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };
+module.exports = { newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };
