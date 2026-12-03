@@ -1,5 +1,5 @@
 :root { --bg:#10151f; --fg:#e8ecf3; --mute:#8b96a8; --acc:#4fd1c5; --card:#1a2231; --warn:#f6ad55; }
-body { background:var(--bg); color:var(--fg); padding:16px; padding-bottom:40px; font:16px/1.6 -apple-system,"Hiragino Sans",sans-serif; }
+body { background:var(--bg); color:var(--fg); padding:16px; padding-bottom:40px; font-size:16px; line-height:1.6; }
 h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:17px; margin:0 0 8px; }
 .mute { color:var(--mute); font-size:14px; }
 .card { background:var(--card); border-radius:12px; padding:16px; margin:12px 0; }
