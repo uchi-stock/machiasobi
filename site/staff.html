@@ -30,6 +30,8 @@
   details.menu > summary::after { content:"＋"; float:right; color:var(--mute); }
   details.menu[open] > summary::after { content:"－"; }
   details.menu[open] > summary { margin-bottom:8px; }
+  details.menu { overflow:hidden; }
+  textarea { resize:none; overflow:hidden; }
   .tw { overflow-x:auto; margin:8px 0 14px; } table.t { border-collapse:collapse; width:100%; font-size:14px; }
   table.t caption { text-align:left; color:var(--mute); padding:4px 0; }
   table.t th, table.t td { border-bottom:1px solid #2a3548; padding:6px 5px; text-align:left; } table.t th { white-space:nowrap; } table.t th { color:var(--mute); font-weight:400; }
@@ -40,14 +42,15 @@
 <h1>窓口用 引換確認</h1>
 <p class="mute">参加者の画面に出ている引換コードを入れて、確認する。</p>
 
-<div class="card">
+<details class="card menu" id="loginCard">
+  <summary>ログイン（LINE）</summary>
   <p id="who" class="mute">LINEログインの確認中…</p>
   <p class="mute">スタッフでないLINEユーザーは、使えない。スタッフの登録は、LINEのbotで行う。</p>
   <details>
     <summary class="mute">予備: 合言葉で入る</summary>
     <input id="key" type="password" autocomplete="off" placeholder="合言葉（通常は、不要）">
   </details>
-</div>
+</details>
 
 <details class="card menu">
   <summary>参加状況（集計と進捗）</summary>
@@ -113,7 +116,12 @@
     <label class="f" for="m-closes">開催の終了（日本時間。終了の30日後に、参加者の記録を自動で消す）</label><input class="f" id="m-closes" type="datetime-local">
     <label class="f"><input type="checkbox" id="m-rain" style="width:auto;margin-right:8px">雨天コース(屋内のスポットだけを案内する。始まる前に切り替える。遊んでいる途中で変えると、進み方がずれる)</label>
     <label class="f"><input type="checkbox" id="m-test" style="width:auto;margin-right:8px">テストモード（「テスト用」ボタンで、現地に行かず進める。公開の前に、切る）</label>
-    <label class="f" for="m-shops">協力店（1行に1店。「id | 名前 | 一言」。idは、英小文字・数字・ハイフン）</label><textarea class="f" id="m-shops" rows="3" placeholder="pan | パン屋 | いらっしゃい。朝は焼きたてだよ。"></textarea>
+    <details class="f" id="shopsFold">
+      <summary class="mute">協力店（店の名前と一言を、1店ずつ入れる）</summary>
+      <p class="mute">idは、英小文字・数字・ハイフン（店先のQRに使う）。</p>
+      <div id="shops-list"></div>
+      <button id="shop-add" class="sub" type="button">店を追加する</button>
+    </details>
     <button id="m-save">設定を保存する</button>
   </div>
   <p id="mmsg" class="mute"></p>
@@ -399,6 +407,25 @@ const TEXT_DEFAULTS = {
   doneTitle: "千の釜に水が戻った",
   doneMessage: "仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。",
 };
+// 協力店の入力: 1店ずつ、id・名前・一言を入れる(「|」区切りの文字入力は、使わない)
+function addShopRow(sh) {
+  const row = document.createElement("div");
+  row.className = "sp"; row.style.flexDirection = "column"; row.style.alignItems = "stretch";
+  const mk = (cls, ph, val, tag) => {
+    const el = document.createElement(tag || "input"); el.className = "f " + cls; el.placeholder = ph; el.value = val || "";
+    if (tag === "textarea") el.rows = 2; else el.type = "text";
+    return el;
+  };
+  const del = document.createElement("button"); del.type = "button"; del.className = "sub"; del.textContent = "この店を削除"; del.onclick = () => row.remove();
+  row.append(mk("sh-id", "id（例: pan）", sh.id), mk("sh-name", "店の名前（例: パン屋）", sh.name), mk("sh-line", "店主の一言（例: いらっしゃい。朝は焼きたてだよ。）", sh.line, "textarea"), del);
+  $("shops-list").appendChild(row);
+}
+function renderShops(list) { $("shops-list").textContent = ""; list.forEach(addShopRow); fitAll(); }
+function readShops() {
+  return Array.from($("shops-list").children).map((r) => ({ id: r.querySelector(".sh-id").value.trim(), name: r.querySelector(".sh-name").value.trim(), line: r.querySelector(".sh-line").value.trim() }))
+    .filter((x) => x.id || x.name || x.line);
+}
+$("shop-add").onclick = () => { addShopRow({}); fitAll(); };
 $("mload").onclick = async () => {
   try {
     const c = await loadEditor(); const m = c.meta;
@@ -413,7 +440,7 @@ $("mload").onclick = async () => {
     }
     $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode); $("m-rain").checked = Boolean(m.rain);
     $("m-opens").value = ((m.schedule && m.schedule.opensAt) || "").slice(0, 16); $("m-closes").value = ((m.schedule && m.schedule.closesAt) || "").slice(0, 16);
-    $("m-shops").value = (m.shops || []).map((x) => [x.id, x.name, x.line].join(" | ")).join("\n");
+    renderShops(m.shops || []);
     $("mform").hidden = false; $("mmsg").textContent = "";
   } catch (e) { $("mmsg").textContent = e.message; }
 };
@@ -431,7 +458,7 @@ function metaVariants() {
 }
 $("m-save").onclick = async () => {
   try {
-    const shops = lines($("m-shops").value).map((l) => { const [id, name, ...rest] = l.split("|").map((x) => x.trim()); return { id, name, line: rest.join(" | ") }; });
+    const shops = readShops();
     const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, rain: $("m-rain").checked, shops, variants: metaVariants(),
       texts: { intro: $("t-intro").value.trim(), finalTitle: $("t-ftitle").value.trim(), finalQuestion: $("t-fq").value.trim(), doneTitle: $("t-dtitle").value.trim(), doneMessage: $("t-dmsg").value.trim() } };
     const r = parseInt($("m-radius").value, 10); if (r > 0) meta.radius = r;
@@ -556,15 +583,44 @@ $("check").onclick = async () => { try { render(await call(false)); } catch (e) 
 $("redeem").onclick = async () => { try { render(await call(true)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; } };
 </script>
 <script>
-// メニューは、見出しを押して、開閉する。ひとつを開くと、ほかは閉じる
+// メニューは、見出しを押して、開閉する。ひとつを開くと、ほかは閉じる。開くときは、スライドで開き、その場所へスクロールする
 (function () {
   const menus = Array.from(document.querySelectorAll("details.menu"));
+  const calm = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   menus.forEach((d) => d.addEventListener("toggle", () => {
     if (!d.open) return;
     menus.forEach((o) => { if (o !== d) o.open = false; });
-    d.scrollIntoView({ block: "start" });
+    fitAll();
+    const sum = d.querySelector("summary");
+    const from = sum.offsetHeight + 32; // 見出し + 上下の余白
+    const to = d.offsetHeight;
+    const scroll = () => d.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" });
+    if (calm() || !d.animate || to <= from) { scroll(); return; }
+    const a = d.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 260, easing: "ease-out" });
+    a.onfinish = scroll;
+    a.oncancel = scroll;
   }));
 })();
+
+// ログインに失敗したときだけ、ログインの欄を、自動で開く(通常は、折りたたんだまま)
+new MutationObserver(() => {
+  const t = document.getElementById("who").textContent;
+  if (t && !/^LINEログインの確認中|^LINEでログイン中|^LINEログインへ移動/.test(t)) document.getElementById("loginCard").open = true;
+}).observe(document.getElementById("who"), { childList: true, characterData: true, subtree: true });
+
+// 入力フォームは、入力内容に合わせて、高さを自動で変える
+function fit(el) {
+  if (!el || el.offsetParent === null) return; // 閉じている間は、測れない。開いたときに合わせる
+  el.style.height = "auto";
+  el.style.height = el.scrollHeight + 2 + "px";
+}
+function fitAll() { document.querySelectorAll("textarea").forEach(fit); }
+document.addEventListener("input", (e) => { if (e.target.tagName === "TEXTAREA") fit(e.target); });
+window.addEventListener("resize", fitAll);
+// 読み込みや保存のあと(値が、プログラムから入る)にも、合わせ直す
+const nativeFetch = window.fetch.bind(window);
+window.fetch = (...a) => nativeFetch(...a).finally(() => setTimeout(fitAll, 60));
+fitAll();
 </script>
 </body>
 </html>
