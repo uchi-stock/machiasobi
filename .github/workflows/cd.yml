@@ -1,0 +1,23 @@
+name: CD
+
+# mainへマージされたら、semantic-releaseで、バージョンの採番・タグ・GitHub Releaseを作る(#234)。
+# 配信(hosting-deploy・api-deploy・bot-deploy)は、別のworkflowで動く
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: "リリース"
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-cd.yml@v2.193.1
+    permissions:
+      contents: write
+      pull-requests: write
+    with:
+      enable_shared_release_config: true
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
