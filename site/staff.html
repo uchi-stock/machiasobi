@@ -51,15 +51,14 @@
 
 <details class="card menu">
   <summary>参加状況（集計と進捗）</summary>
-  <button id="sload" class="sub">最新にする</button>
-  <p id="smsg" class="mute"></p>
   <div id="stats"></div>
+  <p id="smsg" class="mute"></p>
+  <button id="sload" class="sub">最新にする</button>
 </details>
 
 <details class="card menu" id="editor">
   <summary>問題の登録（1問ずつ）</summary>
   <p class="mute">問題を1問ずつ、入力欄で登録する。保存すると、すぐにゲームへ反映される。</p>
-  <button id="eload" class="sub">問題の一覧を読み込む</button>
   <div id="elist"></div>
   <button id="enew" hidden>＋ 問題を追加する</button>
   <div id="eform" hidden>
@@ -94,7 +93,6 @@
 
 <details class="card menu" id="metaCard">
   <summary>全体の設定</summary>
-  <button id="mload" class="sub">設定を読み込む</button>
   <div id="mform" hidden>
     <label class="f" for="m-roles">役（1行に1つ）</label><textarea class="f" id="m-roles" rows="3"></textarea>
     <label class="f" for="m-final">最後の合言葉（1行に1つ）</label><textarea class="f" id="m-final" rows="2"></textarea>
@@ -119,6 +117,7 @@
     <button id="m-save">設定を保存する</button>
   </div>
   <p id="mmsg" class="mute"></p>
+  <button id="mload" class="sub">設定を読み直す（保存前の入力は消える）</button>
 </details>
 
 <details class="card menu">
@@ -129,17 +128,17 @@
   <textarea id="content" rows="8" style="width:100%;padding:10px;border-radius:10px;border:1px solid #3a475e;background:#0d121b;color:var(--fg);font-size:13px;font-family:monospace"></textarea>
   <button id="canswers" class="sub">答え一覧を見る（テスト用）</button>
   <div id="answers" class="mute"></div>
-  <button id="cload" class="sub">いまの内容を読み込む</button>
   <button id="csave">保存する</button>
   <p id="cmsg" class="mute"></p>
+  <button id="cload" class="sub">読み直す（保存前の入力は消える）</button>
 </div>
 </details>
 
 <details class="card menu">
   <summary>店先のQR（店主の一言）</summary>
   <p class="mute">店先に貼るQR。読むと、その店の店主の一言が出て、来店が数えられる。</p>
-  <button id="qload" class="sub">QRを表示する</button>
   <div id="qrs"></div>
+  <button id="qload" class="sub">最新にする</button>
 </details>
 
 <details class="card menu" open>
@@ -154,9 +153,9 @@
 <details class="card menu" id="errCard">
   <summary>不具合の報告（直近）</summary>
   <p class="mute">画面で起きたエラーの、自動の報告。個人情報は含まない。端末は、系統だけ。1日100件まで。</p>
-  <button id="errload" class="sub">最新にする</button>
-  <p id="errmsg" class="mute"></p>
   <div id="errs"></div>
+  <p id="errmsg" class="mute"></p>
+  <button id="errload" class="sub">最新にする</button>
 </details>
 
 <details class="card menu">
@@ -168,9 +167,9 @@
   <select id="tstatus" style="width:100%;padding:12px;border-radius:10px;background:#0d121b;color:var(--fg);border:1px solid #3a475e;font-size:16px">
     <option value="review">確認待ち</option><option value="approved">承認済み</option><option value="rejected">却下済み</option>
   </select>
-  <button id="tload" class="sub">読み込む</button>
   <p id="tmsg" class="mute"></p>
   <div id="tlist"></div>
+  <button id="tload" class="sub">最新にする</button>
 </details>
 
 <script src="config.js"></script>
@@ -365,7 +364,7 @@ function collectSpot() {
   const vr = collectVariants(); if (Object.keys(vr).length) sp.variants = vr;
   return sp;
 }
-$("eload").onclick = async () => { try { await loadEditor(); $("emsg").textContent = "問題" + E.spots.length + "件"; } catch (e) { $("emsg").textContent = e.message; } };
+async function loadEditorMsg() { try { await loadEditor(); $("emsg").textContent = "問題" + E.spots.length + "件"; } catch (e) { $("emsg").textContent = e.message; } }
 $("enew").onclick = () => openForm(null);
 $("f-action").onchange = syncAction;
 $("f-image").oninput = showPreview;
@@ -541,9 +540,18 @@ async function loadErrors() {
 }
 $("errload").onclick = loadErrors;
 $("errCard").addEventListener("toggle", (e) => { if (e.target.open && !$("errs").hasChildNodes()) loadErrors(); });
-// 初めて開いたときに、自動で読み込む
-let statsLoaded = false;
-$("sload").closest("details").addEventListener("toggle", (e) => { if (e.target.open && !statsLoaded) { statsLoaded = true; loadStats(); } });
+// メニューを初めて開いたときに、自動で読み込む(ボタンは、最下部の「最新にする」)
+function autoLoad(anyId, fn) {
+  let done = false;
+  $(anyId).closest("details").addEventListener("toggle", (e) => { if (e.target.open && !done) { done = true; fn(); } });
+}
+autoLoad("sload", loadStats);
+autoLoad("elist", loadEditorMsg);
+autoLoad("mload", () => $("mload").click());
+autoLoad("tload", loadTweets);
+autoLoad("qload", () => $("qload").click());
+autoLoad("cload", () => $("cload").click());
+$("tkind").onchange = $("tstatus").onchange = loadTweets;
 $("check").onclick = async () => { try { render(await call(false)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; $("redeem").hidden = true; } };
 $("redeem").onclick = async () => { try { render(await call(true)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; } };
 </script>
