@@ -100,6 +100,22 @@ describe("App", () => {
     await waitFor(() => expect(screen.getByText("ありがとう。")).toBeInTheDocument());
   });
 
+  it("やり直し: テストモードで終わった人にだけボタンを出し、押すと最初の状態に戻る", async () => {
+    localStorage.setItem("machiasobi-ack", "1");
+    const done = { ...base, role: "語り部", index: 2, finished: true, done: true, surveyed: true, rewardCode: "ZZ99" };
+    const calls = await mountWith({ ...done, testMode: true }, { "POST /restart": { ...base, testMode: true } });
+    fireEvent.click(await screen.findByText("最初からやり直す"));
+    expect(await screen.findByText("1. 役を選ぶ")).toBeInTheDocument();
+    expect(calls).toContain("POST /restart");
+  });
+
+  it("やり直し: テストモードでなければ、ボタンを出さない", async () => {
+    localStorage.setItem("machiasobi-ack", "1");
+    await mountWith({ ...base, role: "語り部", index: 2, finished: true, done: true, surveyed: true, rewardCode: "ZZ99", testMode: false });
+    expect(await screen.findByText("ZZ99")).toBeInTheDocument();
+    expect(screen.queryByText("最初からやり直す")).toBeNull();
+  });
+
   it("承認された町の記憶を、一覧で出す", async () => {
     await mountWith(base);
     expect(await screen.findByText("町の記憶です")).toBeInTheDocument();

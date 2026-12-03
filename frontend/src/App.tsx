@@ -67,7 +67,7 @@ function ScreenView({ screen, state, geo, play, final, canShare, share, onAck, s
     case "denied": return geo.denied ? <DeniedCard denied={geo.denied} onRetry={geo.retry} /> : null;
     case "play": return <PlayCard state={state} loc={play.loc} title={play.title} radarMsg={play.radarMsg} onSolved={play.solved} />;
     case "end": return <EndCard state={state} final={final.value} setFinal={final.setValue} msg={final.msg} onSubmit={final.submit} />;
-    case "done": return <DoneCard state={state} canShare={canShare} onShare={share} />;
+    case "done": return <DoneCard state={state} canShare={canShare} onShare={share} onRestart={() => { void api("/restart", "POST").then(setState).catch(() => undefined); }} />;
     default: return null;
   }
 }

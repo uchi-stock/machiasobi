@@ -92,6 +92,30 @@ test("testModeが無ければ座標を返さず、有れば次のスポットの
   assert.ok(!JSON.stringify(s).includes("いち"));
 });
 
+test("やり直し: テストモードで、最後まで終わった人だけ、最初の状態へ戻れる。引換コードは、残る", async () => {
+  const t = createGame(createMemoryRepo({ ...course, meta: { ...course.meta, testMode: true } }));
+  assert.equal((await t.getState("u")).testMode, true);
+  await assert.rejects(() => t.restart("u"), { status: 409 }); // まだ終わっていない
+  await t.setRole("u", "A役");
+  await t.locate("u", HERE);
+  await t.answer("u", "いち");
+  await t.locate("u", { lat: 35.01, lng: 139.0, accuracy: 5 });
+  await t.answer("u", "に");
+  const done = await t.final("u", "千の釜");
+  const s = await t.restart("u");
+  assert.equal(s.index, 0);
+  assert.equal(s.done, false);
+  assert.equal(s.rewardCode, null);
+  assert.equal(s.role, null);
+  assert.match(done.rewardCode, /^[0-9A-F]{8}$/); // 発行済みの引換コード(窓口の確認用)は、別に残る
+});
+
+test("やり直し: テストモードでなければ、受け付けない", async () => {
+  const g = make();
+  assert.equal((await g.getState("u")).testMode, false);
+  await assert.rejects(() => g.restart("u"), { status: 403 });
+});
+
 async function finish(g, u) {
   await g.setRole(u, "A役");
   await g.locate(u, HERE);

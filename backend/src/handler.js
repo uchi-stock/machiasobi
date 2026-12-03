@@ -144,6 +144,7 @@ function buildRoutes(game, tweets, authorize) {
     player("POST", "/survey", (u, b) => game.survey(u, b).then(ok)),
     player("POST", "/hint", (u) => game.hint(u).then(ok)),
     player("POST", "/final", (u, b) => game.final(u, b.answer).then(ok)),
+    player("POST", "/restart", (u) => game.restart(u).then(ok)),
   ];
 }
 

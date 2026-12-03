@@ -158,7 +158,7 @@ export function EndCard({ state, final, setFinal, msg, onSubmit }: { state: Json
   );
 }
 
-export function DoneCard({ state, canShare, onShare }: { state: Json; canShare: boolean; onShare: (messages: unknown[]) => void }) {
+export function DoneCard({ state, canShare, onShare, onRestart }: { state: Json; canShare: boolean; onShare: (messages: unknown[]) => void; onRestart?: () => void }) {
   return (
     <section id="s-done" className="card">
       <h2 id="done-title">{textOf(state, "doneTitle")}</h2>
@@ -167,6 +167,12 @@ export function DoneCard({ state, canShare, onShare }: { state: Json; canShare: 
       <p id="reward" className="bottle">{state.rewardCode || ""}</p>
       {canShare && <button id="share" className="sub" onClick={() => onShare([buildShareMessage()])}>LINEの友だちに、さそう</button>}
       {!state.surveyed && <Survey />}
+      {state.testMode === true && onRestart && (
+        <>
+          <p className="mute">テスト用: 最初からやり直せる。引換コードは、発行済みのものが残る。</p>
+          <button id="restart" className="sub" onClick={onRestart}>最初からやり直す</button>
+        </>
+      )}
     </section>
   );
 }
