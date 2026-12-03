@@ -30,12 +30,28 @@ http.createServer(async (req, res) => {
     res.writeHead(r.statusCode, r.headers);
     return res.end(r.isBase64Encoded ? Buffer.from(r.body, "base64") : r.body);
   }
+  // 運営画面の共通フォント。本番(hosting-deploy.yml)と同じ作り方で返す(#217)
+  const fontDir = path.join(__dirname, "..", "frontend", "node_modules", "@fontsource", "m-plus-rounded-1c");
+  if (url.pathname === "/fonts.css" && fs.existsSync(fontDir)) {
+    const css = ["400.css", "700.css"].map((n) => fs.readFileSync(path.join(fontDir, n), "utf-8")).join("\n")
+      .replace(/url\(\.\/files\/([^)]*\.woff2)\) format\(.woff2.\), url\([^)]*\.woff\) format\(.woff.\)/g, 'url(/fonts/$1) format("woff2")');
+    res.setHeader("Content-Type", "text/css");
+    return res.end(css);
+  }
+  if (url.pathname.startsWith("/fonts/")) {
+    const name = path.basename(url.pathname);
+    const file = path.join(fontDir, "files", name);
+    if (/^[\w.-]+\.woff2$/.test(name) && fs.existsSync(file)) {
+      res.setHeader("Content-Type", "font/woff2");
+      return res.end(fs.readFileSync(file));
+    }
+  }
   // 新しい画面(frontend/dist)。ビルド済みのものを /next/ で返す
   if (url.pathname.startsWith("/next/")) {
     const dist = path.join(__dirname, "..", "frontend", "dist");
     const rel = url.pathname.slice("/next/".length) || "index.html";
     const file = path.join(dist, path.normalize(rel).replace(/^(\.\.[/\\])+/, ""));
-    const types = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html; charset=utf-8", ".map": "application/json" };
+    const types = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html; charset=utf-8", ".map": "application/json", ".woff2": "font/woff2", ".woff": "font/woff", ".svg": "image/svg+xml" };
     if (file.startsWith(dist) && fs.existsSync(file) && fs.statSync(file).isFile()) {
       res.setHeader("Content-Type", types[path.extname(file)] || "application/octet-stream");
       return res.end(fs.readFileSync(file));
