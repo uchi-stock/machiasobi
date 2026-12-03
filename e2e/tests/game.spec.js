@@ -52,6 +52,18 @@ test("ルートのURLは、新しい画面へ移り、店先のQR(?shop=)のク�
   await expect(page.locator("#s-shop")).toBeVisible({ timeout: 10000 });
 });
 
+test("ルート: ミニアプリの行き先(liff.state)は、その行き先へ移る(運営画面へ入れる)", async ({ page }) => {
+  await page.goto("/?liff.state=%2Fstaff.html");
+  await page.waitForURL(/\/staff\.html$/);
+  await expect(page).toHaveURL(/\/staff\.html$/);
+});
+
+test("ルート: 行き先が不正(外部へ飛ばす形)のときは、新しい画面へ移る", async ({ page }) => {
+  await page.goto("/?liff.state=%2F%2Fexample.com");
+  await page.waitForURL(/\/next\//);
+  await expect(page).toHaveURL(/\/next\//);
+});
+
 test("遊び方: 初回は開き、閉じたあとの再訪では閉じたまま、開き直せる", async ({ page }, testInfo) => {
   await page.goto(APP);
   await page.waitForSelector("#s-warn:not([hidden])");

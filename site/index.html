@@ -4,15 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>仙川 千の釜の謎</title>
-<meta http-equiv="refresh" content="0;url=next/">
 <style>body{background:#10151f;color:#e8ecf3;font:16px/1.6 -apple-system,"Hiragino Sans",sans-serif;padding:16px}a{color:#4fd1c5}</style>
 </head>
 <body>
 <p>移動しています…</p>
 <noscript><p><a href="next/">こちらを開いてください</a></p></noscript>
 <script>
-// 新しい画面(next/)へ移る。店先のQR(?shop=…)など、URLのクエリと#は、そのまま引き継ぐ
-location.replace("next/" + location.search + location.hash);
+// ルートは、LINEの戻り先でもある。行き先を見分けて、正しく渡す
+//  1. liff.state(ミニアプリの深いリンク。例: /staff.html)は、その行き先へ移る
+//  2. liffClientId(LINEログイン後の戻り)は、LIFFのSDKに処理させる。SDKが、元のページへ戻す
+//  3. それ以外は、新しい画面(next/)へ移る。店先のQR(?shop=…)など、クエリと#は、そのまま引き継ぐ
+(function () {
+  var q = new URLSearchParams(location.search);
+  var state = q.get("liff.state");
+  var cid = q.get("liffClientId");
+  // 許可する行き先(固定の一覧)。liff.stateの値は、この一覧を引くためだけに使う
+  var TARGETS = { "/staff.html": "staff.html", "/next/": "next/" };
+  var toNext = function () { location.replace("next/" + location.search + location.hash); };
+  if (cid && /^[0-9]+-[A-Za-z0-9]+$/.test(cid)) {
+    var sc = document.createElement("script");
+    sc.src = "https://static.line-scdn.net/liff/edge/2/sdk.js";
+    sc.onload = function () { window.liff.init({ liffId: cid }).catch(toNext); };
+    sc.onerror = toNext;
+    document.head.appendChild(sc);
+    setTimeout(toNext, 8000); // SDKが戻してくれないときの保険
+  } else if (state && TARGETS[state.split(/[?#]/)[0]]) {
+    location.replace(TARGETS[state.split(/[?#]/)[0]]); // 固定の行き先だけ。値そのものは使わない
+  } else {
+    toNext();
+  }
+})();
 </script>
 </body>
 </html>
