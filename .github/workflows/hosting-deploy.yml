@@ -93,6 +93,8 @@ jobs:
       SITE: ${{ needs.deploy.outputs.site }}
     steps:
       - name: 実ブラウザで公開URLを開く
+        # pipefail有効のシェル。スクリプトが失敗したとき、teeに隠れず、ジョブも失敗にする
+        shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/v" && cd "$RUNNER_TEMP/v"
           npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
@@ -119,6 +121,8 @@ jobs:
             nextProblems.forEach((m) => console.log("::error::" + m));
             // 運営画面: メニューは、見出しで開閉でき、ひとつ開くとほかは閉じる。全体の設定は、空欄にならない(#130)
             const sp = await b.newPage({ viewport: { width: 390, height: 844 } });
+            // 未ログインのLIFFは、LINEのログイン画面へ転送して、メニューが見えなくなる。確認では、LINEのSDKを止めて、メニュー自体を確かめる
+            await sp.route("**/static.line-scdn.net/**", (r) => r.abort());
             const staffProblems = [];
             sp.on("pageerror", (e) => staffProblems.push("pageerror: " + e.message));
             await sp.goto(URL + "staff.html", { waitUntil: "domcontentloaded" });
