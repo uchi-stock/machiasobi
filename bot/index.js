@@ -1,7 +1,7 @@
 "use strict";
 const crypto = require("crypto");
 
-const { cardFor } = require("./flex");
+const { cardFor, triviaCard } = require("./flex");
 
 // LINEミニアプリのURL。LINEの中で開く(外部ブラウザへ飛ばない)
 const APP_URL = process.env.APP_URL || "https://miniapp.line.me/2012900620-yzLWV6Jn";
@@ -65,7 +65,8 @@ function getChat() {
 async function smallTalk(ev) {
   try {
     const r = await getChat().handle(ev.message.text);
-    return { text: r.text, image: r.image };
+    // 雑学は、カード(画像・出典つき)で返す。送れないときは、画像とテキストに倒す
+    return { text: r.text, image: r.image, flex: triviaCard({ title: r.title, text: r.text, image: r.image, source: r.source }) };
   } catch (e) {
     console.error("chat failed", e && e.message);
     return null;
@@ -85,15 +86,15 @@ async function postReply(token, messages) {
 
 // カード(Flex Message)で返す。送れなかったときは、テキストで返し直す(カードが使えない環境の保険)
 async function reply(token, text, flexMessage = null, image = null) {
-  if (image) {
-    const res = await postReply(token, [{ type: "text", text }, { type: "image", originalContentUrl: image, previewImageUrl: image }]);
-    if (res.ok) return;
-    console.error("image reply failed", res.status); // 画像が送れなければ、テキストだけで返す
-  }
   if (flexMessage) {
     const res = await postReply(token, [flexMessage]);
     if (res.ok) return;
     console.error("flex reply failed", res.status);
+  }
+  if (image) {
+    const res = await postReply(token, [{ type: "text", text }, { type: "image", originalContentUrl: image, previewImageUrl: image }]);
+    if (res.ok) return;
+    console.error("image reply failed", res.status); // 画像が送れなければ、テキストだけで返す
   }
   const res = await postReply(token, [{ type: "text", text }]);
   if (!res.ok) console.error("reply failed", res.status);

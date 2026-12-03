@@ -29,3 +29,14 @@ test("ボタンのラベルは20字までに収める", () => {
   const m = card({ title: "t", lines: [], buttonLabel: "あ".repeat(30), url: URL });
   assert.equal(m.contents.footer.contents[0].action.label.length, 20);
 });
+
+test("雑学のカード: 画像は切らずに収め、出典のリンクをボタンで添える", () => {
+  const { triviaCard } = require("./flex");
+  const m = triviaCard({ title: "入間公園の白樺", text: "本文", image: "https://example.com/a.jpg", source: "https://example.com/src" });
+  assert.equal(m.type, "flex");
+  assert.equal(m.contents.hero.aspectMode, "fit");
+  assert.equal(m.contents.footer.contents[0].action.uri, "https://example.com/src");
+  const n = triviaCard({ title: "t", text: "b", image: "", source: null });
+  assert.equal(n.contents.hero, undefined);
+  assert.equal(n.contents.footer, undefined);
+});

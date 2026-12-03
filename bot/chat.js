@@ -52,20 +52,21 @@ async function askLlm(text, item, { fetch: fetchFn = fetch, apiKey, model = "gem
   }
 }
 
+const srcOf = (item) => (item.source && item.source.startsWith("https://") ? item.source : null);
 const imageOf = (item) => (item.image && item.image.startsWith("https://") ? item.image : null);
 
-// 戻り値: { text, image }。imageは、https のURLかnull
+// 戻り値: { text, image, title, source }。image・sourceは、https のURLかnull
 function createChat({ store, apiKey, model, fetch: fetchFn, cap = 200, now = () => new Date() }) {
   return {
     async handle(text) {
       const day = now().toISOString().slice(0, 10);
       const unsafe = checkRules(text).length > 0;
       const item = pick(unsafe ? "" : text, day);
-      if (unsafe) return { text: SAFE_TEXT + item.fact, image: imageOf(item) };
+      if (unsafe) return { text: SAFE_TEXT + item.fact, image: imageOf(item), title: item.title, source: srcOf(item) };
       let body = null;
       if (apiKey && (await store.takeLlmBudget(`chat-${day}`, cap))) body = await askLlm(text, item, { apiKey, model, fetch: fetchFn });
       if (!body) body = FALLBACK_HEAD[text.length % FALLBACK_HEAD.length] + item.fact;
-      return { text: body, image: imageOf(item) };
+      return { text: body, image: imageOf(item), title: item.title, source: srcOf(item) };
     },
   };
 }
