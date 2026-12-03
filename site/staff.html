@@ -179,7 +179,8 @@ const $ = (id) => document.getElementById(id);
 try { $("key").value = sessionStorage.getItem("machiasobi-staff-key") || ""; } catch (e) {}
 
 // 認証: 合言葉が入っていればそれを使い、無ければ、LINEログインのアクセストークンを使う
-const LIFF_ID = "2012884588-TX0bFpiC";
+// 参加者の画面(ミニアプリ)と同じLIFF ID。ミニアプリの中から開いても、ログイン済みと判定される
+const LIFF_ID = "2012900620-yzLWV6Jn";
 function authHeaders() {
   const h = { "Content-Type": "application/json" };
   const key = $("key").value;
@@ -193,7 +194,15 @@ function initLiff() {
   sc.onload = async () => {
     try {
       await liff.init({ liffId: LIFF_ID });
-      if (!liff.isLoggedIn()) { $("who").textContent = "LINEログインへ移動します…"; liff.login({ redirectUri: location.href }); return; }
+      if (!liff.isLoggedIn()) {
+        // ログインへの移動は、短時間に繰り返さない(戻ってもログイン済みにならないときの、ループの歯止め)
+        let last = 0;
+        try { last = Number(sessionStorage.getItem("machiasobi-login-at")) || 0; } catch (e) {}
+        if (Date.now() - last < 60000) { $("who").textContent = "LINEログインを完了できませんでした。予備の合言葉を使うか、LINEのミニアプリから開き直してください。"; return; }
+        try { sessionStorage.setItem("machiasobi-login-at", String(Date.now())); } catch (e) {}
+        $("who").textContent = "LINEログインへ移動します…"; liff.login({ redirectUri: location.href }); return;
+      }
+      try { sessionStorage.removeItem("machiasobi-login-at"); } catch (e) {}
       $("who").textContent = "LINEでログイン中。スタッフの方は、そのまま使えます。";
     } catch (e) { $("who").textContent = "LINEログインを開始できませんでした。予備の合言葉も使えます。"; }
   };
