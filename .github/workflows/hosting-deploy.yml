@@ -129,8 +129,13 @@ jobs:
             await sp.waitForSelector("details.menu");
             const menus = await sp.locator("details.menu").count();
             const opens = () => sp.evaluate(() => [...document.querySelectorAll("details.menu")].filter((d) => d.open).length);
-            await sp.click("#editor > summary"); await sp.waitForTimeout(300);
+            // メニューを開くだけで、中身の読み込み(API呼び出し)が始まること(#212)。未ログインなので、応答はエラーでよい
+            let contentCalls = 0;
+            sp.on("request", (r) => { if (r.url().includes("/staff/content")) contentCalls++; });
+            await sp.click("#editor > summary"); await sp.waitForTimeout(1000);
             const afterOpen = await opens();
+            console.log(`運営画面: 問題の登録を開いて、読み込みが自動で始まった=${contentCalls >= 1}`);
+            if (contentCalls < 1) staffProblems.push("問題の登録を開いても、自動で読み込まれない");
             await sp.click("#metaCard > summary"); await sp.waitForTimeout(300);
             const afterSecond = await opens();
             await sp.click("#metaCard > summary"); await sp.waitForTimeout(300);
