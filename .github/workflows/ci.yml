@@ -58,6 +58,10 @@ jobs:
         CLAUDE.md
       # DynamoDBの保護(PITR・削除保護・DeletionPolicy)の検査(#109)
       enable_dynamodb_protection_check: true
+      # 秘密情報の混入検知(gitleaks)・メールアドレスの混入検知・workflowの脆弱性検査(#203, #204)
+      enable_secret_scan: true
+      enable_email_scan: true
+      enable_workflow_security_check: true
       dynamodb_protection_mode: fail
       dynamodb_protection_files: |
         backend/serverless.yml

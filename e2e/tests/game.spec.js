@@ -125,8 +125,17 @@ test("二人で最後まで: 同時でないと進まず、同時に振ると進
     await B.click("#coop-go");
     await A.waitForTimeout(1300);
   }
-  await A.waitForSelector("#s-end:not([hidden])", { timeout: 15000 });
-  await B.waitForSelector("#s-end:not([hidden])", { timeout: 15000 });
+  // 失敗したときは、二人の画面の状態をログへ出し、そのまま失敗にする(原因の特定用)
+  for (const [who, page] of [["A", A], ["B", B]]) {
+    try {
+      await page.waitForSelector("#s-end:not([hidden])", { timeout: 15000 });
+    } catch (e) {
+      const text = await page.locator("#coop").innerText().catch(() => "(取得できず)");
+      const info = await page.evaluate(() => ({ end: !document.getElementById("s-end").hidden, url: location.href })).catch(() => ({}));
+      console.log(`::error::協力の完走で、${who}が終わりの画面に着かなかった: ${JSON.stringify(info)}\n${text}`);
+      throw e;
+    }
+  }
 
   await A.fill("#final", "千の釜");
   await A.click("#final-submit");
