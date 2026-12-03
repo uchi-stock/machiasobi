@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1b2340"/>
+  <!-- 湯気 -->
+  <g fill="none" stroke="#e9b872" stroke-width="14" stroke-linecap="round" opacity=".55">
+    <path d="M206 128c-20-20 20-36 0-58"/>
+    <path d="M256 116c-20-20 20-36 0-58"/>
+    <path d="M306 128c-20-20 20-36 0-58"/>
+  </g>
+  <g fill="#e9b872">
+    <!-- 羽釜: つまみ・蓋・鍔・胴 -->
+    <circle cx="256" cy="178" r="16"/>
+    <path d="M168 270c0-70 40-90 88-90s88 20 88 90z"/>
+    <rect x="86" y="264" width="340" height="30" rx="15"/>
+    <path d="M140 294h232c22 82 6 130-44 160H184c-50-30-66-78-44-160z"/>
+  </g>
+  <!-- 鍵穴(謎) -->
+  <g fill="#1b2340">
+    <circle cx="256" cy="344" r="30"/>
+    <path d="M240 356h32l12 54h-56z"/>
+  </g>
+</svg>
