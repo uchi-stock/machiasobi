@@ -1,21 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#1b2340"/>
+  <rect width="512" height="512" fill="#efe6d2"/>
+  <g transform="translate(256 262) scale(1.12) translate(-256 -270)">
   <!-- 湯気 -->
-  <g fill="none" stroke="#e9b872" stroke-width="14" stroke-linecap="round" opacity=".55">
-    <path d="M206 128c-20-20 20-36 0-58"/>
-    <path d="M256 116c-20-20 20-36 0-58"/>
-    <path d="M306 128c-20-20 20-36 0-58"/>
+  <g fill="none" stroke="#b9b09c" stroke-width="13" stroke-linecap="round">
+    <path d="M212 150c-20-20 20-36 0-58"/>
+    <path d="M256 140c-20-20 20-36 0-58"/>
+    <path d="M300 150c-20-20 20-36 0-58"/>
   </g>
-  <g fill="#e9b872">
-    <!-- 羽釜: つまみ・蓋・鍔・胴 -->
-    <circle cx="256" cy="178" r="16"/>
-    <path d="M168 270c0-70 40-90 88-90s88 20 88 90z"/>
-    <rect x="86" y="264" width="340" height="30" rx="15"/>
-    <path d="M140 294h232c22 82 6 130-44 160H184c-50-30-66-78-44-160z"/>
+  <!-- 木の蓋 -->
+  <rect x="236" y="168" width="40" height="26" rx="12" fill="#7a4d27"/>
+  <rect x="170" y="188" width="172" height="40" rx="14" fill="#a8733f"/>
+  <path d="M186 202h140" stroke="#8a5a30" stroke-width="5" stroke-linecap="round"/>
+  <!-- 羽釜: 首・鍔・胴 -->
+  <rect x="186" y="226" width="140" height="34" fill="#2f2f33"/>
+  <rect x="100" y="254" width="312" height="26" rx="13" fill="#2f2f33"/>
+  <path d="M146 278C106 340 116 452 256 458C396 452 406 340 366 278z" fill="#2f2f33"/>
+  <path d="M158 338c-8 34-2 66 22 92" fill="none" stroke="#5c5c63" stroke-width="10" stroke-linecap="round" opacity=".7"/>
+  <!-- 鍵穴(謎): 下の縁に光を当て、奥へ向かって暗くして、深さを出す -->
+  <defs>
+    <g id="kh"><circle cx="256" cy="352" r="27"/><path d="M241 364h30l11 54h-52z"/></g>
+    <clipPath id="khc"><circle cx="256" cy="352" r="27"/><path d="M241 364h30l11 54h-52z"/></clipPath>
+    <linearGradient id="khg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#08080a"/><stop offset=".45" stop-color="#2a1d12"/><stop offset="1" stop-color="#d9964a"/>
+    </linearGradient>
+  </defs>
+  <use href="#kh" transform="translate(0 4)" fill="#8d8d95"/>
+  <use href="#kh" transform="translate(0 -2)" fill="#18181b"/>
+  <g clip-path="url(#khc)">
+    <rect x="200" y="310" width="112" height="120" fill="url(#khg)"/>
+    <use href="#kh" fill="none" stroke="#000" stroke-width="16" opacity=".5"/>
   </g>
-  <!-- 鍵穴(謎) -->
-  <g fill="#1b2340">
-    <circle cx="256" cy="344" r="30"/>
-    <path d="M240 356h32l12 54h-56z"/>
   </g>
 </svg>
