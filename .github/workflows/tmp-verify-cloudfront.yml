@@ -1,0 +1,53 @@
+# 一時: CloudFront配信の動作確認(#198)。確認後に削除する。作成: 2026-12-03
+name: tmp-verify-cloudfront
+on:
+  push:
+    branches: [claude/tmp-verify-cloudfront-198]
+    paths: [.github/workflows/tmp-verify-cloudfront.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      SITE: https://d5i46j27t5ydl.cloudfront.net
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - name: プリフライト(CloudFrontのOrigin)
+        run: |
+          api=$(curl -fsS "$SITE/config.js" | sed -E 's/.*apiUrl: "([^"]*)".*/\1/')
+          echo "api=$api"
+          curl -sS -D - -o /dev/null -X OPTIONS "$api/state" -H "Origin: $SITE" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: authorization,content-type" | tr -d '\r' | grep -iE "^HTTP|access-control-allow-origin"
+      - name: ブラウザで画面を開く
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium > /dev/null
+          cat > "$RUNNER_TEMP/v.js" <<'JS'
+          const { chromium } = require(process.cwd() + "/node_modules/playwright");
+          (async () => {
+            const b = await chromium.launch();
+            const p = await (await b.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+            const errs = [];
+            p.on("console", (m) => { if (m.type() === "error") errs.push("console: " + m.text()); });
+            p.on("pageerror", (e) => errs.push("pageerror: " + e.message));
+            await p.goto(process.env.SITE + "/");
+            await p.waitForSelector("#s-warn:not([hidden])", { timeout: 20000 });
+            await p.click("#warn-ok");
+            await p.waitForSelector("#groups button", { timeout: 20000 });
+            console.log("画面: 注意書き→区分の選択まで表示できた。URL=" + p.url());
+            const q = await b.newPage();
+            q.on("console", (m) => { if (m.type() === "error") errs.push("staff console: " + m.text()); });
+            await q.goto(process.env.SITE + "/staff.html");
+            await q.waitForTimeout(3000);
+            console.log("運営画面: title=" + (await q.title()));
+            console.log("エラー数=" + errs.length);
+            errs.forEach((e) => console.log(e.slice(0, 300)));
+            await b.close();
+            process.exit(errs.length ? 1 : 0);
+          })();
+          JS
+          SITE="$SITE" node "$RUNNER_TEMP/v.js"
