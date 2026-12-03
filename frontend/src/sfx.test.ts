@@ -41,4 +41,30 @@ describe("sfx", () => {
     expect(osc.start).toHaveBeenCalled();
     expect(osc.frequency.value).toBe(660);
   });
+
+  it("止まっているWeb Audioは、再開を試みてから鳴らす。無音のaudioも再生する", async () => {
+    const osc = { type: "", frequency: { value: 0 }, connect: vi.fn(), start: vi.fn(), stop: vi.fn() };
+    const gain = { gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn() };
+    const resume = vi.fn();
+    class Ctx {
+      state = "suspended"; currentTime = 0; destination = {};
+      resume = resume;
+      createBufferSource() { return { buffer: null, connect: vi.fn(), start: vi.fn() }; }
+      createBuffer() { return {}; }
+      createOscillator() { return osc; }
+      createGain() { return gain; }
+    }
+    const play = vi.fn(() => Promise.resolve());
+    class Aud { loop = false; play = play; }
+    vi.stubGlobal("AudioContext", Ctx);
+    vi.stubGlobal("Audio", Aud);
+    vi.resetModules(); // 前のテストで作った、モジュール内のAudioContextを使い回さない
+    const fresh = await import("./sfx");
+    fresh.unlockAudio();
+    resume.mockClear();
+    fresh.beep(440, 0.1);
+    expect(resume).toHaveBeenCalled();
+    expect(osc.start).toHaveBeenCalled();
+    expect(play).toHaveBeenCalled();
+  });
 });
