@@ -1,3 +1,12 @@
+# [1.2.0](https://github.com/uchi-stock/machiasobi/compare/v1.1.0...v1.2.0) (2026-12-03)
+
+
+### Features
+
+* **frontend:** アイコンを、実物に近い羽釜と自然な色にする ([#251](https://github.com/uchi-stock/machiasobi/issues/251)) ([593fda5](https://github.com/uchi-stock/machiasobi/commit/593fda53f8f7c07c03633acf397c37463f6d9c2a)), closes [#249](https://github.com/uchi-stock/machiasobi/issues/249) [#249](https://github.com/uchi-stock/machiasobi/issues/249) [#249](https://github.com/uchi-stock/machiasobi/issues/249) [#249](https://github.com/uchi-stock/machiasobi/issues/249)
+* **frontend:** アイコン画像を追加する ([#250](https://github.com/uchi-stock/machiasobi/issues/250)) ([4fabfc1](https://github.com/uchi-stock/machiasobi/commit/4fabfc189be9cce23ab33fdb18f2d39d27e2573f)), closes [#249](https://github.com/uchi-stock/machiasobi/issues/249) [#249](https://github.com/uchi-stock/machiasobi/issues/249)
+* 進行をLINEの個別メッセージで知らせる連携([#246](https://github.com/uchi-stock/machiasobi/issues/246)) ([#247](https://github.com/uchi-stock/machiasobi/issues/247)) ([eed080d](https://github.com/uchi-stock/machiasobi/commit/eed080d02a6c3024083803de713122290b9e6b00))
+
 # [1.1.0](https://github.com/uchi-stock/machiasobi/compare/v1.0.0...v1.1.0) (2026-12-03)
 
 
