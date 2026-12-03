@@ -489,6 +489,40 @@ test("区分: 集計に、区分ごとの開始数が出る。差し替えの形
   await assert.rejects(() => g.setContent({ meta: { ...groupCourse.meta, variants: { child: { finalAnswers: [] } } }, spots: groupCourse.spots }), { status: 400 });
 });
 
+// イベント期間(meta.schedule)と、保持期間(expiresAt)
+const sched = (schedule, extra = {}) => ({ ...course, meta: { ...course.meta, schedule, ...extra } });
+const at = (iso) => () => Date.parse(iso);
+
+test("期間の前と後は、操作を止める。状態の取得はできる", async () => {
+  const sc = { opensAt: "2026-12-20T09:00:00+09:00", closesAt: "2026-12-21T09:00:00+09:00" };
+  const before = createGame(createMemoryRepo(sched(sc)), at("2026-12-19T00:00:00+09:00"));
+  await assert.rejects(() => before.setRole("u", "A役"), { status: 409 });
+  assert.equal((await before.getState("u")).event.status, "before");
+  const open = createGame(createMemoryRepo(sched(sc)), at("2026-12-20T12:00:00+09:00"));
+  assert.equal((await open.setRole("u", "A役")).event.status, "open");
+  const closed = createGame(createMemoryRepo(sched(sc)), at("2026-12-21T09:00:00+09:00"));
+  await assert.rejects(() => closed.locate("u", HERE), { status: 409 });
+});
+
+test("テストモードは、期間を見ない", async () => {
+  const g = createGame(createMemoryRepo(sched({ closesAt: "2020-01-01T00:00:00+09:00" }, { testMode: true })), at("2026-12-20T00:00:00+09:00"));
+  assert.equal((await g.setRole("u", "A役")).event.status, "open");
+});
+
+test("進捗の保持期限は、終了日の30日後。終了日が無ければ60日後", async () => {
+  const seen = [];
+  const mk = (schedule) => {
+    const repo = createMemoryRepo(sched(schedule));
+    const put = repo.putProgress;
+    repo.putProgress = (id, p, exp) => (seen.push(exp), put(id, p, exp));
+    return createGame(repo, at("2026-12-20T00:00:00Z"));
+  };
+  await mk({ closesAt: "2026-12-31T00:00:00Z" }).setRole("u", "A役");
+  await mk(undefined).setRole("u", "A役");
+  assert.equal(seen[0], Date.parse("2026-12-31T00:00:00Z") / 1000 + 30 * 86400);
+  assert.equal(seen[1], Date.parse("2026-12-20T00:00:00Z") / 1000 + 60 * 86400);
+});
+
 // クライアントのエラーの報告(#110)
 test("エラーの報告: 種類を検査し、トークンのような長い文字列は伏せ、端末は系統だけ保存する", async () => {
   const g = make();

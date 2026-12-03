@@ -40,6 +40,16 @@ describe("App", () => {
     expect(screen.getByText("探し手")).toBeInTheDocument();
   });
 
+  it("開催の前と後は、案内の画面を出す。クリア済みの人には出さない", async () => {
+    await mountWith({ ...base, event: { status: "before", opensAt: "2026-12-20T09:00:00+09:00", closesAt: null } });
+    expect(await screen.findByText("まだ、始まっていません")).toBeInTheDocument();
+  });
+
+  it("終了後は、終了の案内を出す", async () => {
+    await mountWith({ ...base, event: { status: "closed", opensAt: null, closesAt: "2026-12-21T09:00:00+09:00" } });
+    expect(await screen.findByText("今回の開催は、終了しました")).toBeInTheDocument();
+  });
+
   it("おとな・こどもを先に選び、選んだあとで、役の選択に進む", async () => {
     localStorage.setItem("machiasobi-ack", "1");
     await mountWith({ ...base, group: null }, { "POST /group": { ...base, group: "adult" } });

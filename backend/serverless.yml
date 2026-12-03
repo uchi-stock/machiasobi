@@ -61,6 +61,10 @@ resources:
         DeletionProtectionEnabled: true
         PointInTimeRecoverySpecification:
           PointInTimeRecoveryEnabled: true
+        # 期限(expiresAt。秒)を過ぎた進捗・引換コード・エラー報告を、自動で消す(個人情報の保持期間)
+        TimeToLiveSpecification:
+          AttributeName: expiresAt
+          Enabled: true
         AttributeDefinitions:
           - AttributeName: PK
             AttributeType: S

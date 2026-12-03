@@ -9,6 +9,10 @@ const DEFAULT_TEXTS = {
   doneTitle: "千の釜に水が戻った",
   doneMessage: "仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。",
 };
+function newProgress() {
+  return { group: null, role: null, index: 0, unlocked: false, hintLevel: 0, attempts: 0, doneAt: null, rewardCode: null, actionStartedAt: null, startedAt: null, surveyed: false, coopCode: null, coopOpenedAt: null };
+}
+
 // 参加者の区分。おとな(adult)・こども(child)。未選択(null)は、共通の内容のまま
 const GROUPS = ["adult", "child"];
 
@@ -81,4 +85,4 @@ function buildStats(c, raw) {
   return { groups, started, done, completionRate: started ? Math.round((done / started) * 100) : null, durationMedianMin, durationCount: durTotal, hours, redeemed, redemptionRate: done ? Math.round((redeemed / done) * 100) : null, survey, spots, shops };
 }
 
-module.exports = { GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };
+module.exports = { newProgress, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };
