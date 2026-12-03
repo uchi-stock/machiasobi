@@ -1,0 +1,54 @@
+# 一時workflow: 仙川の歴史の出典(NEST Memory 仙川)を、取得してログへ出す(サンドボックスから届かないため)
+# 作成日: 2026-12-03。取得後に削除する
+name: tmp-fetch-sengawa
+on:
+  push:
+    branches: [claude/sengawa-history-*]
+    paths: [.github/workflows/tmp-fetch-sengawa.yml]
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 出典のページを集める
+        shell: python
+        run: |
+          import re, html, urllib.request, urllib.parse
+          BASE = "https://memory.share-nest.co.jp/tokyo/chofu/sengawa"
+          def get(u):
+              req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 (history-research)"})
+              return urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
+          def text_of(h):
+              h = re.sub(r"(?is)<(script|style|noscript|svg)[^>]*>.*?</\1>", " ", h)
+              h = re.sub(r"(?s)<br\s*/?>|</p>|</h\d>|</li>|</div>", "\n", h)
+              t = html.unescape(re.sub(r"<[^>]+>", " ", h))
+              return re.sub(r"\n\s*\n+", "\n", re.sub(r"[ \t　]+", " ", t)).strip()
+          def imgs(h, base):
+              out = []
+              for m in re.finditer(r'(?is)<img[^>]+>', h):
+                  tag = m.group(0)
+                  s = re.search(r'(?:data-src|src)="([^"]+)"', tag)
+                  a = re.search(r'alt="([^"]*)"', tag)
+                  if s: out.append((urllib.parse.urljoin(base, html.unescape(s.group(1))), html.unescape(a.group(1)) if a else ""))
+              return out
+          def links(h, base):
+              seen = []
+              for m in re.finditer(r'href="([^"#]+)"', h):
+                  u = urllib.parse.urljoin(base, html.unescape(m.group(1))).split("#")[0]
+                  if u.startswith("https://memory.share-nest.co.jp/") and "/tokyo/chofu/sengawa" in u and u not in seen: seen.append(u)
+              return seen
+          top = get(BASE)
+          todo = [BASE] + [u for u in links(top, BASE) if u != BASE][:60]
+          print("PAGES", len(todo))
+          for u in todo:
+              try:
+                  h = get(u)
+              except Exception as e:
+                  print("=====", u, "ERROR", e); continue
+              t = re.search(r"(?is)<title>(.*?)</title>", h)
+              print("=====", u)
+              print("TITLE:", html.unescape(t.group(1)).strip() if t else "")
+              for iu, al in imgs(h, u)[:30]: print("IMG:", iu, "|", al)
+              for lu in links(h, u)[:40]: print("LINK:", lu)
+              print("TEXT:", text_of(h)[:6000])
