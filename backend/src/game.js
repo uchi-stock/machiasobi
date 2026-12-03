@@ -47,9 +47,7 @@ function createGame(baseRepo, now = () => Date.now()) {
       rewardCode: p.rewardCode,
       spotName: p.unlocked && spot ? spot.name : null,
       // 動作確認用。コンテンツ側のmeta.testModeが真のときだけ、次のスポットの座標を返す（答えは返さない）
-      testSpot: c.meta.testMode && spot ? { lat: spot.lat, lng: spot.lng } : null,
-      // テストモードのときだけ、画面に「最初からやり直す」を出せる(#222)
-      testMode: Boolean(c.meta.testMode),
+      testSpot: c.meta.testMode && spot ? { lat: spot.lat, lng: spot.lng } : null, testMode: Boolean(c.meta.testMode),
     };
   }
 
@@ -76,17 +74,6 @@ function createGame(baseRepo, now = () => Date.now()) {
     async getState(userId) {
       const c = await course();
       return view(await load(userId), c);
-    },
-
-    // テスト用: 最後まで終わったあとに、進捗を初期状態へ戻す。テストモードのときだけ。発行済みの引換コードは、そのまま残る(#222)
-    async restart(userId) {
-      const c = await course();
-      const p = await load(userId);
-      if (!c.meta.testMode) throw new HttpError(403, "この操作は、テスト用です");
-      if (!p.doneAt) throw new HttpError(409, "まだ、最後まで終わっていません");
-      const fresh = newProgress();
-      await repo.putProgress(userId, fresh);
-      return view(fresh, c);
     },
 
     // おとな・こどもの選択。年齢などは聞かない。役の選択の前に選ぶ。進めた後は、変えられない
@@ -163,6 +150,7 @@ function createGame(baseRepo, now = () => Date.now()) {
 
 
     ...coop,
+    ...require("./testing").createTesting({ repo, course, load, view, newProgress, HttpError }),
     ...reports,
 
     // 動作で進むスポット（振る・じっとする）。start→doneの経過時間を、サーバーで判定する
