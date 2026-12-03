@@ -5,9 +5,10 @@ const { createGame, HttpError } = require("./game");
 
 // CORSはLambdaで処理する。全メソッドを受けるルート(ANY)では、プリフライト(OPTIONS)が
 // API Gatewayの自動処理でなくLambdaへ渡り、認証エラーで失敗するため
-const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://uchi-stock.github.io";
+// 許可するオリジンは、カンマ区切りで複数指定できる(配信先の移行中は、旧と新の両方を許す)。リクエストのOriginが一覧にあれば、それを返す
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGIN || "https://uchi-stock.github.io").split(",").map((o) => o.trim()).filter(Boolean);
 const CORS = {
-  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Origin": ALLOWED_ORIGINS[0],
   "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Staff-Key, X-Line-Access-Token",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Max-Age": "3600",
@@ -161,6 +162,8 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } 
   };
   return async (event) => {
     try {
+      const origin = event.headers && (event.headers.origin || event.headers.Origin);
+      CORS["Access-Control-Allow-Origin"] = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
       const method = event.requestContext.http.method;
       const path = event.rawPath;
       if (method === "OPTIONS") return { statusCode: 204, headers: CORS, body: "" };

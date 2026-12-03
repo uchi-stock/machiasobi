@@ -1,0 +1,75 @@
+name: Deploy hosting (S3 + CloudFront)
+
+# 画面(frontend/)と運営画面(site/)を、S3 + CloudFrontへ配信する(#198)。移行中は、GitHub Pages(pages.yml)と並行して動かす
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "frontend/**", "hosting/**", ".github/workflows/hosting-deploy.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hosting-deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-northeast-1
+  AWS_DEFAULT_REGION: ap-northeast-1
+  STACK: machiasobi-hosting-prod
+  API_STACK: machiasobi-api-prod
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - name: 画面をビルドして、配信物を組み立てる
+        env:
+          VITE_BASE: /next/
+        run: |
+          (cd frontend && npm ci && npm run build)
+          mkdir -p out/next
+          cp -r site/. out/
+          cp -r frontend/dist/. out/next/
+          url=$(aws cloudformation describe-stacks --stack-name "$API_STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text 2>/dev/null || true)
+          if [ "$url" = "None" ]; then url=""; fi
+          echo "window.APP_CONFIG = { apiUrl: \"$url\" };" > out/config.js
+          echo "API URL: ${url:-（未デプロイ）}" >> "$GITHUB_STEP_SUMMARY"
+      - name: 配信基盤(S3・CloudFront)をデプロイする
+        working-directory: hosting
+        run: |
+          npm ci
+          npx osls deploy
+      - name: S3へ同期し、キャッシュを無効化する
+        run: |
+          out() { aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          bucket=$(out BucketName); dist=$(out DistributionId); site=$(out SiteUrl)
+          # ハッシュ付きの成果物は、長期の不変キャッシュ。それ以外は、使う前に再検証させる
+          aws s3 sync out/ "s3://$bucket/" --delete --cache-control "no-cache" --exclude "next/assets/*"
+          aws s3 sync out/next/assets/ "s3://$bucket/next/assets/" --delete --cache-control "public, max-age=31536000, immutable"
+          aws cloudfront create-invalidation --distribution-id "$dist" --paths "/*" > /dev/null
+          echo "SITE_URL=$site" >> "$GITHUB_ENV"
+          echo "配信URL: $site" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 疎通とヘッダーを確認する
+        run: |
+          check() { code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL$1"); echo "$1 -> HTTP $code" | tee -a "$GITHUB_STEP_SUMMARY"; test "$code" = "200"; }
+          # 反映直後は、無効化の完了を待つことがある
+          for i in 1 2 3 4 5 6; do check /next/ && break; sleep 10; done
+          check /
+          check /staff.html
+          check /config.js
+          headers=$(curl -sS -D - -o /dev/null "$SITE_URL/next/" | tr -d '\r')
+          echo "$headers" | grep -iE '^(strict-transport-security|content-security-policy|x-content-type-options|referrer-policy)' | cut -c1-120 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$headers" | grep -qi '^strict-transport-security'
+          echo "$headers" | grep -qi '^content-security-policy'

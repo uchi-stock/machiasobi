@@ -44,6 +44,15 @@ jobs:
       - run: npm ci
       - name: テストする
         run: npm test
+      # 配信先のオリジンをCORSで許す。GitHub Pagesに加えて、CloudFront(hostingスタックがあるとき)
+      - name: CORSの許可元を決める
+        run: |
+          site=$(aws cloudformation describe-stacks --stack-name machiasobi-hosting-prod \
+            --query "Stacks[0].Outputs[?OutputKey=='SiteUrl'].OutputValue" --output text 2>/dev/null || true)
+          origins="https://uchi-stock.github.io"
+          if [ -n "$site" ] && [ "$site" != "None" ]; then origins="$origins,$site"; fi
+          echo "ALLOWED_ORIGINS=$origins" >> "$GITHUB_ENV"
+          echo "CORSの許可元: $origins" >> "$GITHUB_STEP_SUMMARY"
       - name: デプロイする
         env:
           # 予備の合言葉。通常は、LINEログインのスタッフ名簿で認証する

@@ -9,7 +9,8 @@ provider:
     TABLE_NAME: !Ref Table
     COURSE_ID: main
     STAFF_KEY: ${env:STAFF_KEY, ''}
-    ALLOWED_ORIGIN: https://uchi-stock.github.io
+    # 配信先のオリジン(カンマ区切り)。GitHub Pagesと、CloudFront(hostingスタックが出力する。未デプロイなら空)
+    ALLOWED_ORIGIN: ${env:ALLOWED_ORIGINS, 'https://uchi-stock.github.io'}
     # 運営画面のLINEログイン: LINE Loginチャネルのチャネルid(LIFF IDの前半)と、IDのハッシュ用のソルト
     LINE_LOGIN_CHANNEL_ID: "2012884588,2012900620" # LIFFアプリ、LINEミニアプリの順
     LINE_CHANNEL_SECRET: ${env:LINE_CHANNEL_SECRET, ''}
