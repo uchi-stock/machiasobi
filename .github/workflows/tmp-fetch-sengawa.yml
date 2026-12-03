@@ -38,17 +38,32 @@ jobs:
                   u = urllib.parse.urljoin(base, html.unescape(m.group(1))).split("#")[0]
                   if u.startswith("https://memory.share-nest.co.jp/") and "/tokyo/chofu/sengawa" in u and u not in seen: seen.append(u)
               return seen
-          top = get(BASE)
-          todo = [BASE] + [u for u in links(top, BASE) if u != BASE][:60]
-          print("PAGES", len(todo))
-          for u in todo:
-              try:
-                  h = get(u)
+          def norm_img(u):
+              m = re.search(r"/_next/image\?url=([^&]+)", u)
+              return urllib.parse.urljoin(BASE, urllib.parse.unquote(m.group(1))) if m else u
+          idx = ["", "/history", "/people", "/photos", "/spots", "/interview"]
+          detail = []
+          for i in idx:
+              try: h = get(BASE + i)
+              except Exception as e: print("INDEX ERROR", i, e); continue
+              for u in links(h, BASE + i):
+                  if re.search(r"/sengawa/(history|people|photos|spots|interview)/[^/]+$", u) and u not in detail: detail.append(u)
+          print("DETAIL", len(detail))
+          for u in detail[:140]:
+              try: h = get(u)
               except Exception as e:
                   print("=====", u, "ERROR", e); continue
               t = re.search(r"(?is)<title>(.*?)</title>", h)
+              txt = text_of(h)
+              st = txt.find("›")
+              txt = txt[st:] if st >= 0 else txt
+              en = txt.find("NEST Memory 地域の記憶を未来へ")
+              txt = txt[:en] if en > 0 else txt
               print("=====", u)
-              print("TITLE:", html.unescape(t.group(1)).strip() if t else "")
-              for iu, al in imgs(h, u)[:30]: print("IMG:", iu, "|", al)
-              for lu in links(h, u)[:40]: print("LINK:", lu)
-              print("TEXT:", text_of(h)[:6000])
+              print("TITLE:", html.unescape(t.group(1)).replace(" | NEST Memory", "").strip() if t else "")
+              seen = []
+              for iu, al in imgs(h, u):
+                  n = norm_img(iu)
+                  if "nest-memory-icon" in n or n in seen: continue
+                  seen.append(n); print("IMG:", n, "|", al)
+              print("TEXT:", re.sub(r"\s+", " ", txt)[:2600])
