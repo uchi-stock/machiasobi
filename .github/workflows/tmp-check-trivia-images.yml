@@ -1,0 +1,30 @@
+# 一時: 雑学の画像の大きさ・形式を調べ、画像をブランチへ置く(#240、2026-12-03)。調べたら、削除する
+name: tmp-check-trivia-images
+on:
+  push:
+    branches: [claude/trivia-image-240]
+    paths: [".github/workflows/tmp-check-trivia-images.yml"]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: 画像を取得して、調べる
+        run: |
+          mkdir -p out
+          node -e '
+            const t = require("./bot/sengawa-trivia.json");
+            t.filter((x) => x.image).forEach((x) => console.log(x.id + " " + x.image));
+          ' > list.txt
+          while read -r id url; do
+            curl -sS -L -m 30 -o "out/$id.jpg" -D "out/$id.headers" "$url" || echo "取得失敗: $id"
+            echo "== $id $(file -b "out/$id.jpg")  size=$(stat -c %s "out/$id.jpg")  type=$(grep -i '^content-type' "out/$id.headers" | tr -d '\r')"
+          done < list.txt
+      - name: 画像をブランチへ置く
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan tmp-trivia-images
+          git rm -rf . >/dev/null 2>&1 || true
+          cp out/*.jpg . && git add *.jpg && git commit -qm "tmp: trivia images" && git push -f origin tmp-trivia-images
