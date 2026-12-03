@@ -3,6 +3,7 @@ import { API, api, lsGet, type Json } from "./api";
 import { AppVersionInfo } from "./components/AppVersionInfo";
 import { Guide } from "./components/Guide";
 import { useGeo, useLiff, useMemories, useShop, type Denied, type Pos } from "./hooks";
+import { unlockAudio } from "./sfx";
 import { ACK_KEY, ClosedCard, DeniedCard, DoneCard, EndCard, farMessage, GroupCard, Header, MemoriesCard, PermCard, PlayCard, RoleCard, ShopCard, TestCard, textOf, WarnCard } from "./screens";
 
 // 位置を送り、結果から、画面に出すメッセージを決める
@@ -63,7 +64,7 @@ function ScreenView({ screen, state, geo, play, final, canShare, share, onAck, s
     case "group": return <GroupCard onPick={setState} />;
     case "role": return <RoleCard roles={state.roles as string[]} onPick={setState} />;
     case "closed": { const ev = state.event as { status: "before" | "closed"; opensAt: string | null }; return <ClosedCard status={ev.status} opensAt={ev.opensAt} />; }
-    case "perm": return <PermCard onStart={geo.startGps} />;
+    case "perm": return <PermCard />;
     case "denied": return geo.denied ? <DeniedCard denied={geo.denied} onRetry={geo.retry} /> : null;
     case "play": return <PlayCard state={state} loc={play.loc} title={play.title} radarMsg={play.radarMsg} onSolved={play.solved} />;
     case "end": return <EndCard state={state} final={final.value} setFinal={final.setValue} msg={final.msg} onSubmit={final.submit} />;
@@ -92,6 +93,13 @@ export function App() {
     api("/state", "GET").then(setState).catch(() => setPrep("つながりません。電波のよい所で、もう一度、試してください。"));
   }, []);
   useEffect(loadState, [loadState]);
+  // 音は、最初に画面へ触れたときに、自動で解錠する(ボタン操作は不要)
+  useEffect(() => {
+    const un = () => unlockAudio();
+    window.addEventListener("pointerdown", un, { once: true });
+    window.addEventListener("touchend", un, { once: true });
+    return () => { window.removeEventListener("pointerdown", un); window.removeEventListener("touchend", un); };
+  }, []);
 
   const testSpot = state?.testSpot as { lat: number; lng: number } | undefined;
 
