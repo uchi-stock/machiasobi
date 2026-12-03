@@ -544,3 +544,33 @@ test("エラーの報告: 1日の上限を超えたら、保存せずに、受�
   assert.equal(over.dropped, true);
   assert.equal((await g.listClientErrors()).errors.length, 50); // 一覧は、直近50件まで
 });
+
+// 雨天コース(meta.rain): 屋内のスポットだけを案内する
+const rainCourse = (rain) => ({
+  meta: { ...course.meta, rain },
+  spots: [
+    { ...course.spots[0], indoor: false },
+    { ...course.spots[1], name: "屋内の地点", lat: 35.0, lng: 139.0, indoor: true },
+  ],
+});
+
+test("雨天コースでは、屋内のスポットだけを案内し、集計は、元の番号で数える", async () => {
+  const repo = createMemoryRepo(rainCourse(true));
+  const g = createGame(repo);
+  const s = await g.setRole("u", "A役");
+  assert.equal(s.total, 1);
+  assert.equal(s.rain, true);
+  await g.locate("u", HERE);
+  await g.answer("u", "に");
+  const stats = await g.stats();
+  assert.equal(stats.spots.length, 2); // 集計は、全スポット
+  assert.equal(stats.spots[1].solved, 1);
+  assert.equal(stats.spots[0].solved, 0);
+});
+
+test("雨天でなければ、全スポットを案内する。編集用の内容は、常に全スポット", async () => {
+  const g = createGame(createMemoryRepo(rainCourse(false)));
+  assert.equal((await g.setRole("u", "A役")).total, 2);
+  const rainy = createGame(createMemoryRepo(rainCourse(true)));
+  assert.equal((await rainy.getContent()).spots.length, 2);
+});

@@ -106,6 +106,7 @@ export function App() {
   return (
     <>
       <Header profile={me.profile} needLogin={me.needLogin} staff={me.staff} login={me.login} intro={textOf(state, "intro")} />
+      {state?.rain === true && <p id="rain-note" className="mute">今日は、雨の日のコースです。屋内を中心に回ります。</p>}
       {shop && <ShopCard shop={shop} />}
       <Guide />
       {prep && (
