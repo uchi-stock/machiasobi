@@ -4,7 +4,7 @@
 
 - 公開URL: https://d5i46j27t5ydl.cloudfront.net/（LINEミニアプリのURLは、https://miniapp.line.me/2012900620-yzLWV6Jn）
 - 運営画面（スタッフのみ・LINEログイン）: https://d5i46j27t5ydl.cloudfront.net/staff.html
-- 旧URL（https://uchi-stock.github.io/machiasobi/）は、上の公開URLへ転送する
+- 旧URLの https://uchi-stock.github.io/machiasobi/ は、上の公開URLへ転送する
 - 構成:
   - 画面: `frontend/`（React + Vite）。S3 + CloudFrontで配信する（`hosting/`）
   - 運営画面: `site/`（静的）
