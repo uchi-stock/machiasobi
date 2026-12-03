@@ -16,5 +16,10 @@
   <rect x="100" y="254" width="312" height="26" rx="13" fill="#2f2f33"/>
   <path d="M146 278C106 340 116 452 256 458C396 452 406 340 366 278z" fill="#2f2f33"/>
   <path d="M158 338c-8 34-2 66 22 92" fill="none" stroke="#5c5c63" stroke-width="10" stroke-linecap="round" opacity=".7"/>
+  <!-- 鍵穴(謎) -->
+  <g fill="#efe6d2">
+    <circle cx="256" cy="352" r="27"/>
+    <path d="M241 364h30l11 54h-52z"/>
+  </g>
   </g>
 </svg>
