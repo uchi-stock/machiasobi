@@ -47,7 +47,7 @@ function createGame(baseRepo, now = () => Date.now()) {
       rewardCode: p.rewardCode,
       spotName: p.unlocked && spot ? spot.name : null,
       // 動作確認用。コンテンツ側のmeta.testModeが真のときだけ、次のスポットの座標を返す（答えは返さない）
-      testSpot: c.meta.testMode && spot ? { lat: spot.lat, lng: spot.lng } : null,
+      testSpot: c.meta.testMode && spot ? { lat: spot.lat, lng: spot.lng } : null, testMode: Boolean(c.meta.testMode),
     };
   }
 
@@ -150,6 +150,7 @@ function createGame(baseRepo, now = () => Date.now()) {
 
 
     ...coop,
+    ...require("./testing").createTesting({ repo, course, load, view, newProgress, HttpError }),
     ...reports,
 
     // 動作で進むスポット（振る・じっとする）。start→doneの経過時間を、サーバーで判定する

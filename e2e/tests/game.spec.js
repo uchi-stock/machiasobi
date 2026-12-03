@@ -142,4 +142,8 @@ test("二人で最後まで: 同時でないと進まず、同時に振ると進
   await A.waitForSelector("#s-done:not([hidden])");
   await captureScreenshot(A, testInfo, `${TAG}-05-done`, `${LABEL}: クリアして、引換コードが出た画面`);
   await expect(A.locator("#reward")).not.toHaveText("");
+
+  // テスト用: 最初からやり直せる(#222)。役の選択へ戻る
+  await A.click("#restart");
+  await A.waitForSelector("#groups button");
 });
