@@ -43,8 +43,67 @@ function playSilentAudio(): void {
   }
 }
 
+// 音そのものも、audio要素で鳴らす(#214)。audio要素は、iPhoneの消音スイッチの影響を受けず、Web Audioが止まっても鳴る。
+// 振る動作は、ユーザー操作ではないので、解錠(操作の中で再生)した要素を使い回す
+const POOL = 3;
+let toneEls: HTMLAudioElement[] = [];
+let toneNext = 0;
+const toneUrls = new Map<string, string>();
+
+function toneUrl(freq: number, dur: number): string {
+  const key = `${Math.round(freq)}-${Math.round(dur * 1000)}`;
+  const hit = toneUrls.get(key);
+  if (hit) return hit;
+  const rate = 22050;
+  const n = Math.max(1, Math.floor(rate * dur));
+  const buf = new Uint8Array(44 + n * 2);
+  const v = new DataView(buf.buffer);
+  const tag = (o: number, t: string) => { for (let k = 0; k < 4; k++) buf[o + k] = t.charCodeAt(k); };
+  tag(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); tag(8, "WAVE"); tag(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  tag(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    const env = Math.exp((-5 * i) / n);
+    v.setInt16(44 + i * 2, Math.round(Math.sin((2 * Math.PI * freq * i) / rate) * env * 12000), true);
+  }
+  let bin = "";
+  buf.forEach((b) => { bin += String.fromCharCode(b); });
+  const url = "data:audio/wav;base64," + btoa(bin);
+  toneUrls.set(key, url);
+  return url;
+}
+
+function unlockToneEls(): void {
+  try {
+    if (typeof Audio === "undefined") return;
+    if (toneEls.length === 0) toneEls = Array.from({ length: POOL }, () => new Audio());
+    const silent = silentWavUrl();
+    toneEls.forEach((el) => {
+      el.src = silent;
+      void el.play()?.catch(() => undefined);
+    });
+  } catch {
+    /* 音が鳴らないだけ */
+  }
+}
+
+function playToneEl(freq: number, dur: number, gain: number): void {
+  try {
+    if (toneEls.length === 0) return;
+    const el = toneEls[toneNext++ % toneEls.length];
+    el.src = toneUrl(freq, dur);
+    el.volume = Math.min(1, gain * 3);
+    el.currentTime = 0;
+    void el.play()?.catch(() => undefined);
+  } catch {
+    /* 音が鳴らないだけ */
+  }
+}
+
 export function unlockAudio(): void {
   playSilentAudio();
+  unlockToneEls();
   try {
     const w = window as unknown as { AudioContext?: AudioCtor; webkitAudioContext?: AudioCtor };
     const AC = w.AudioContext ?? w.webkitAudioContext;
@@ -61,7 +120,9 @@ export function unlockAudio(): void {
 }
 
 export function beep(freq: number, dur: number, type: OscillatorType = "sine", gain = 0.2): void {
-  if (!soundOn || !audioCtx) return;
+  if (!soundOn) return;
+  playToneEl(freq, dur, gain);
+  if (!audioCtx) return;
   try {
     // センサーの許可ダイアログのあとなど、止まっていたら再開を試みる(予約した音は、再開すると鳴る)
     if (audioCtx.state !== "running") void audioCtx.resume();
