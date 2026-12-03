@@ -164,3 +164,16 @@ test("店主の一言API: 認証なしで読め、不正なidは404", async () =
   assert.equal((await get("/shop/none")).statusCode, 404);
   assert.equal((await get("/shop/BAD ID")).statusCode, 401); // idの形式に合わない: 通常の認証経路へ
 });
+
+test("CORS: 許可した複数のオリジンのうち、リクエストのOriginに合うものを返す", async () => {
+  const prev = process.env.ALLOWED_ORIGIN;
+  process.env.ALLOWED_ORIGIN = "https://a.example, https://b.example";
+  delete require.cache[require.resolve("./handler")];
+  const { createHandler } = require("./handler");
+  const h = createHandler({}, { staffKey: "k" });
+  const ev = (origin) => ({ requestContext: { http: { method: "OPTIONS" } }, rawPath: "/state", headers: { origin } });
+  assert.equal((await h(ev("https://b.example"))).headers["Access-Control-Allow-Origin"], "https://b.example");
+  assert.equal((await h(ev("https://evil.example"))).headers["Access-Control-Allow-Origin"], "https://a.example");
+  if (prev === undefined) delete process.env.ALLOWED_ORIGIN; else process.env.ALLOWED_ORIGIN = prev;
+  delete require.cache[require.resolve("./handler")];
+});
