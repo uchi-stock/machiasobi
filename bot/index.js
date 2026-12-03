@@ -16,6 +16,9 @@ function verify(body, signature) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// 案内の合言葉。これに当たらない発言が、雑談になる
+const GUIDE = /スタート|始め|はじめ|ヒント|千の釜/;
+
 function answer(event, name = null) {
   const call = name ? `${name}さん` : "あなた";
   if (event.type === "follow") {
@@ -47,6 +50,28 @@ async function displayName(event) {
   }
 }
 
+let chat;
+function getChat() {
+  if (!chat) {
+    const { createDynamoStore } = require("./store");
+    const { createChat } = require("./chat");
+    const store = createDynamoStore({ tableName: process.env.TABLE_NAME, salt: process.env.LINE_CHANNEL_SECRET });
+    chat = createChat({ store, apiKey: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || undefined, cap: Number(process.env.CHAT_DAILY_CAP || 200) });
+  }
+  return chat;
+}
+
+// 対応外のテキストを、仙川の雑談で返す。失敗したら、従来の案内に倒す
+async function smallTalk(ev) {
+  try {
+    const r = await getChat().handle(ev.message.text);
+    return { text: r.text, image: r.image };
+  } catch (e) {
+    console.error("chat failed", e && e.message);
+    return null;
+  }
+}
+
 async function postReply(token, messages) {
   return fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
@@ -59,7 +84,12 @@ async function postReply(token, messages) {
 }
 
 // カード(Flex Message)で返す。送れなかったときは、テキストで返し直す(カードが使えない環境の保険)
-async function reply(token, text, flexMessage = null) {
+async function reply(token, text, flexMessage = null, image = null) {
+  if (image) {
+    const res = await postReply(token, [{ type: "text", text }, { type: "image", originalContentUrl: image, previewImageUrl: image }]);
+    if (res.ok) return;
+    console.error("image reply failed", res.status); // 画像が送れなければ、テキストだけで返す
+  }
   if (flexMessage) {
     const res = await postReply(token, [flexMessage]);
     if (res.ok) return;
@@ -116,6 +146,10 @@ async function respond(ev) {
       return { text: "ごめんね、いまは受け取れなかった。少し待って、もう一度ね。" };
     }
   }
+  if (isText && !GUIDE.test(ev.message.text.normalize("NFKC").replace(/\s+/g, ""))) {
+    const talk = await smallTalk(ev);
+    if (talk) return talk;
+  }
   // 案内の返事は、カード(Flex Message)も添える。送れないときは、テキストで返す
   const name = await displayName(ev);
   return { text: answer(ev, name), flex: cardFor(ev, name ? `${name}さん` : "あなた", APP_URL) };
@@ -128,8 +162,8 @@ exports.handler = async (e) => {
   const events = JSON.parse(body).events || [];
   await Promise.allSettled(
     events.map(async (ev) => {
-      const { text, flex } = await respond(ev);
-      return text && ev.replyToken ? reply(ev.replyToken, text, flex || null) : null;
+      const { text, flex, image } = await respond(ev);
+      return text && ev.replyToken ? reply(ev.replyToken, text, flex || null, image || null) : null;
     }),
   );
   return { statusCode: 200, body: "ok" };
