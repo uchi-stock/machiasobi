@@ -1,10 +1,10 @@
-name: Deploy to GitHub Pages
-# site/配下の変更をmainへマージすると配信する。手動実行も可能
+name: Deploy GitHub Pages redirect
+# GitHub Pagesは、CloudFront(hosting-deploy.yml)への転送だけを配信する(#198)。手動実行も可能
 
 on:
   push:
     branches: [main]
-    paths: ["site/**", "frontend/**", ".github/workflows/pages.yml"]
+    paths: ["pages-redirect/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,36 +24,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: true
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-      # 移行中の新しい画面は、既存の画面の下の /next/ へ置く(#101)
-      - name: 新しい画面をビルドして置く
-        working-directory: frontend
-        run: |
-          npm ci
-          npm run build
-          mkdir -p ../site/next
-          cp -r dist/. ../site/next/
-      - name: APIのURLをconfig.jsへ書く
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: ap-northeast-1
-        run: |
-          url=$(aws cloudformation describe-stacks --stack-name machiasobi-api-prod \
-            --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text 2>/dev/null || true)
-          if [ "$url" = "None" ]; then url=""; fi
-          echo "window.APP_CONFIG = { apiUrl: \"$url\" };" > site/config.js
-          echo "API URL: ${url:-（未デプロイ）}" >> "$GITHUB_STEP_SUMMARY"
       # artifact名に、run_idとrun_attemptを入れる。既定の名前のままだと、失敗したジョブの再実行で、
       # 同名のartifactが2つでき、復旧できない（dev-standards#1458）
       - uses: actions/upload-pages-artifact@v5
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-          path: site
+          path: pages-redirect
       # アップロード直後に「No artifacts named ... were found」で散発的に失敗する（dev-standards#1604）ため、1回だけ再試行する
       - id: deployment
         continue-on-error: true
@@ -69,62 +45,16 @@ jobs:
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
-  # 公開後に、実ブラウザで画面を開き、APIにつながることを確認する
-  # （CORSの不備など、curlでは見つからない不具合を検知するため）
+
+  # 旧URLが、新しい配信先へ転送する内容であることを確認する
   verify:
     needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - name: 実ブラウザで公開URLを開く
+      - name: 旧URLの転送先を確認する
         run: |
-          mkdir -p "$RUNNER_TEMP/v" && cd "$RUNNER_TEMP/v"
-          npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-          cat > run.js <<'JS'
-          const { chromium } = require("playwright");
-          const URL = "https://uchi-stock.github.io/machiasobi/";
-          (async () => {
-            const b = await chromium.launch();
-            const p = await b.newPage({ viewport: { width: 390, height: 844 } });
-            const problems = [];
-            p.on("pageerror", (e) => problems.push("pageerror: " + e.message));
-            p.on("requestfailed", (r) => problems.push("requestfailed: " + r.url() + " " + (r.failure() && r.failure().errorText)));
-            await p.goto(URL, { waitUntil: "networkidle" });
-            await p.waitForTimeout(2000);
-            const cfg = await (await fetch(URL + "config.js")).text();
-            const hasApi = /apiUrl:\s*"https:/.test(cfg);
-            const prep = await p.isVisible("#s-prep");
-            console.log(`apiUrl設定: ${hasApi} / 準備中表示: ${prep}`);
-            problems.forEach((m) => console.log("::error::" + m));
-            // 新しい画面(/next/)も開き、バージョン表示が出て、APIにつながることを確かめる(#144)
-            const np = await b.newPage({ viewport: { width: 390, height: 844 } });
-            const nextProblems = [];
-            np.on("pageerror", (e) => nextProblems.push("pageerror: " + e.message));
-            await np.goto(URL + "next/", { waitUntil: "networkidle" });
-            await np.waitForSelector("#app-version", { timeout: 15000 });
-            const ver = await np.textContent("#app-version");
-            const cut = await np.isVisible("#prep-msg");
-            console.log(`/next/ バージョン表示: ${ver} / つながらない表示: ${cut}`);
-            nextProblems.forEach((m) => console.log("::error::" + m));
-            // 運営画面: メニューは、見出しで開閉でき、ひとつ開くとほかは閉じる。全体の設定は、空欄にならない(#130)
-            const sp = await b.newPage({ viewport: { width: 390, height: 844 } });
-            const staffProblems = [];
-            sp.on("pageerror", (e) => staffProblems.push("pageerror: " + e.message));
-            await sp.goto(URL + "staff.html", { waitUntil: "domcontentloaded" });
-            await sp.waitForSelector("details.menu");
-            const menus = await sp.locator("details.menu").count();
-            const opens = () => sp.evaluate(() => [...document.querySelectorAll("details.menu")].filter((d) => d.open).length);
-            await sp.click("#editor > summary"); await sp.waitForTimeout(300);
-            const afterOpen = await opens();
-            await sp.click("#metaCard > summary"); await sp.waitForTimeout(300);
-            const afterSecond = await opens();
-            await sp.click("#metaCard > summary"); await sp.waitForTimeout(300);
-            const afterClose = await opens();
-            console.log(`運営画面: メニュー${menus}個 / 1つ開く=${afterOpen} / 別を開く=${afterSecond} / 閉じる=${afterClose}`);
-            staffProblems.forEach((m) => console.log("::error::" + m));
-            await b.close();
-            if (menus < 5 || afterOpen !== 1 || afterSecond !== 1 || afterClose !== 0 || staffProblems.length) process.exit(1);
-            if (hasApi && (prep || problems.length)) process.exit(1);
-            if (!/^v\d/.test(ver) || cut || nextProblems.length) process.exit(1);
-          })();
-          JS
-          node run.js | tee -a "$GITHUB_STEP_SUMMARY"
+          for p in "" "staff.html" "next/?shop=pan" "no-such-page"; do
+            code=$(curl -s -o "$RUNNER_TEMP/r.html" -w '%{http_code}' "https://uchi-stock.github.io/machiasobi/$p")
+            echo "旧URL /$p -> HTTP $code" | tee -a "$GITHUB_STEP_SUMMARY"
+            grep -q "d5i46j27t5ydl.cloudfront.net" "$RUNNER_TEMP/r.html"
+          done

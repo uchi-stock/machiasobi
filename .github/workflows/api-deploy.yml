@@ -118,7 +118,7 @@ jobs:
             --query "Environment.Variables.LINE_LOGIN_CHANNEL_ID" --output text)
           echo "運営の認証が許すLINE Loginのチャネルid: $ids" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$ids" | grep -q "2012884588" && echo "$ids" | grep -q "2012900620"
-      - name: Pagesへ反映する（APIのURLをフロントへ渡す）
+      - name: 配信先へ反映する（APIのURLをフロントへ渡す）
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+        run: gh workflow run hosting-deploy.yml --ref main --repo "$GITHUB_REPOSITORY"
