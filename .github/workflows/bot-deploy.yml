@@ -29,6 +29,10 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          # Secretsは、スクリプトへ直接埋め込まず、環境変数で渡す（ログへの露出と、シェルへの注入を避ける）
+          LINE_CHANNEL_SECRET: ${{ secrets.LINE_CHANNEL_SECRET }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           aws cloudformation deploy \
             --stack-name "$STACK" \
@@ -36,9 +40,9 @@ jobs:
             --capabilities CAPABILITY_IAM \
             --no-fail-on-empty-changeset \
             --parameter-overrides \
-              "LineChannelSecret=${{ secrets.LINE_CHANNEL_SECRET }}" \
-              "LineChannelAccessToken=${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}" \
-              "GeminiApiKey=${{ secrets.GEMINI_API_KEY }}"
+              "LineChannelSecret=$LINE_CHANNEL_SECRET" \
+              "LineChannelAccessToken=$LINE_CHANNEL_ACCESS_TOKEN" \
+              "GeminiApiKey=$GEMINI_API_KEY"
       - name: コードを反映する
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
