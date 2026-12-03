@@ -116,7 +116,12 @@
     <label class="f" for="m-closes">開催の終了（日本時間。終了の30日後に、参加者の記録を自動で消す）</label><input class="f" id="m-closes" type="datetime-local">
     <label class="f"><input type="checkbox" id="m-rain" style="width:auto;margin-right:8px">雨天コース(屋内のスポットだけを案内する。始まる前に切り替える。遊んでいる途中で変えると、進み方がずれる)</label>
     <label class="f"><input type="checkbox" id="m-test" style="width:auto;margin-right:8px">テストモード（「テスト用」ボタンで、現地に行かず進める。公開の前に、切る）</label>
-    <label class="f" for="m-shops">協力店（1行に1店。「id | 名前 | 一言」。idは、英小文字・数字・ハイフン）</label><textarea class="f" id="m-shops" rows="3" placeholder="pan | パン屋 | いらっしゃい。朝は焼きたてだよ。"></textarea>
+    <details class="f" id="shopsFold">
+      <summary class="mute">協力店（店の名前と一言を、1店ずつ入れる）</summary>
+      <p class="mute">idは、英小文字・数字・ハイフン（店先のQRに使う）。</p>
+      <div id="shops-list"></div>
+      <button id="shop-add" class="sub" type="button">店を追加する</button>
+    </details>
     <button id="m-save">設定を保存する</button>
   </div>
   <p id="mmsg" class="mute"></p>
@@ -402,6 +407,25 @@ const TEXT_DEFAULTS = {
   doneTitle: "千の釜に水が戻った",
   doneMessage: "仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。",
 };
+// 協力店の入力: 1店ずつ、id・名前・一言を入れる(「|」区切りの文字入力は、使わない)
+function addShopRow(sh) {
+  const row = document.createElement("div");
+  row.className = "sp"; row.style.flexDirection = "column"; row.style.alignItems = "stretch";
+  const mk = (cls, ph, val, tag) => {
+    const el = document.createElement(tag || "input"); el.className = "f " + cls; el.placeholder = ph; el.value = val || "";
+    if (tag === "textarea") el.rows = 2; else el.type = "text";
+    return el;
+  };
+  const del = document.createElement("button"); del.type = "button"; del.className = "sub"; del.textContent = "この店を削除"; del.onclick = () => row.remove();
+  row.append(mk("sh-id", "id（例: pan）", sh.id), mk("sh-name", "店の名前（例: パン屋）", sh.name), mk("sh-line", "店主の一言（例: いらっしゃい。朝は焼きたてだよ。）", sh.line, "textarea"), del);
+  $("shops-list").appendChild(row);
+}
+function renderShops(list) { $("shops-list").textContent = ""; list.forEach(addShopRow); fitAll(); }
+function readShops() {
+  return Array.from($("shops-list").children).map((r) => ({ id: r.querySelector(".sh-id").value.trim(), name: r.querySelector(".sh-name").value.trim(), line: r.querySelector(".sh-line").value.trim() }))
+    .filter((x) => x.id || x.name || x.line);
+}
+$("shop-add").onclick = () => { addShopRow({}); fitAll(); };
 $("mload").onclick = async () => {
   try {
     const c = await loadEditor(); const m = c.meta;
@@ -416,7 +440,7 @@ $("mload").onclick = async () => {
     }
     $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode); $("m-rain").checked = Boolean(m.rain);
     $("m-opens").value = ((m.schedule && m.schedule.opensAt) || "").slice(0, 16); $("m-closes").value = ((m.schedule && m.schedule.closesAt) || "").slice(0, 16);
-    $("m-shops").value = (m.shops || []).map((x) => [x.id, x.name, x.line].join(" | ")).join("\n");
+    renderShops(m.shops || []);
     $("mform").hidden = false; $("mmsg").textContent = "";
   } catch (e) { $("mmsg").textContent = e.message; }
 };
@@ -434,7 +458,7 @@ function metaVariants() {
 }
 $("m-save").onclick = async () => {
   try {
-    const shops = lines($("m-shops").value).map((l) => { const [id, name, ...rest] = l.split("|").map((x) => x.trim()); return { id, name, line: rest.join(" | ") }; });
+    const shops = readShops();
     const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, rain: $("m-rain").checked, shops, variants: metaVariants(),
       texts: { intro: $("t-intro").value.trim(), finalTitle: $("t-ftitle").value.trim(), finalQuestion: $("t-fq").value.trim(), doneTitle: $("t-dtitle").value.trim(), doneMessage: $("t-dmsg").value.trim() } };
     const r = parseInt($("m-radius").value, 10); if (r > 0) meta.radius = r;
