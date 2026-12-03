@@ -30,6 +30,8 @@
   details.menu > summary::after { content:"＋"; float:right; color:var(--mute); }
   details.menu[open] > summary::after { content:"－"; }
   details.menu[open] > summary { margin-bottom:8px; }
+  details.menu { overflow:hidden; }
+  textarea { resize:none; overflow:hidden; }
   .tw { overflow-x:auto; margin:8px 0 14px; } table.t { border-collapse:collapse; width:100%; font-size:14px; }
   table.t caption { text-align:left; color:var(--mute); padding:4px 0; }
   table.t th, table.t td { border-bottom:1px solid #2a3548; padding:6px 5px; text-align:left; } table.t th { white-space:nowrap; } table.t th { color:var(--mute); font-weight:400; }
@@ -40,14 +42,15 @@
 <h1>窓口用 引換確認</h1>
 <p class="mute">参加者の画面に出ている引換コードを入れて、確認する。</p>
 
-<div class="card">
+<details class="card menu" id="loginCard">
+  <summary>ログイン（LINE）</summary>
   <p id="who" class="mute">LINEログインの確認中…</p>
   <p class="mute">スタッフでないLINEユーザーは、使えない。スタッフの登録は、LINEのbotで行う。</p>
   <details>
     <summary class="mute">予備: 合言葉で入る</summary>
     <input id="key" type="password" autocomplete="off" placeholder="合言葉（通常は、不要）">
   </details>
-</div>
+</details>
 
 <details class="card menu">
   <summary>参加状況（集計と進捗）</summary>
@@ -556,15 +559,44 @@ $("check").onclick = async () => { try { render(await call(false)); } catch (e) 
 $("redeem").onclick = async () => { try { render(await call(true)); } catch (e) { $("result").textContent = e.message; $("result").className = "ng"; } };
 </script>
 <script>
-// メニューは、見出しを押して、開閉する。ひとつを開くと、ほかは閉じる
+// メニューは、見出しを押して、開閉する。ひとつを開くと、ほかは閉じる。開くときは、スライドで開き、その場所へスクロールする
 (function () {
   const menus = Array.from(document.querySelectorAll("details.menu"));
+  const calm = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   menus.forEach((d) => d.addEventListener("toggle", () => {
     if (!d.open) return;
     menus.forEach((o) => { if (o !== d) o.open = false; });
-    d.scrollIntoView({ block: "start" });
+    fitAll();
+    const sum = d.querySelector("summary");
+    const from = sum.offsetHeight + 32; // 見出し + 上下の余白
+    const to = d.offsetHeight;
+    const scroll = () => d.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" });
+    if (calm() || !d.animate || to <= from) { scroll(); return; }
+    const a = d.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 260, easing: "ease-out" });
+    a.onfinish = scroll;
+    a.oncancel = scroll;
   }));
 })();
+
+// ログインに失敗したときだけ、ログインの欄を、自動で開く(通常は、折りたたんだまま)
+new MutationObserver(() => {
+  const t = document.getElementById("who").textContent;
+  if (t && !/^LINEログインの確認中|^LINEでログイン中|^LINEログインへ移動/.test(t)) document.getElementById("loginCard").open = true;
+}).observe(document.getElementById("who"), { childList: true, characterData: true, subtree: true });
+
+// 入力フォームは、入力内容に合わせて、高さを自動で変える
+function fit(el) {
+  if (!el || el.offsetParent === null) return; // 閉じている間は、測れない。開いたときに合わせる
+  el.style.height = "auto";
+  el.style.height = el.scrollHeight + 2 + "px";
+}
+function fitAll() { document.querySelectorAll("textarea").forEach(fit); }
+document.addEventListener("input", (e) => { if (e.target.tagName === "TEXTAREA") fit(e.target); });
+window.addEventListener("resize", fitAll);
+// 読み込みや保存のあと(値が、プログラムから入る)にも、合わせ直す
+const nativeFetch = window.fetch.bind(window);
+window.fetch = (...a) => nativeFetch(...a).finally(() => setTimeout(fitAll, 60));
+fitAll();
 </script>
 </body>
 </html>
