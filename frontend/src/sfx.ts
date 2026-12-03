@@ -11,7 +11,26 @@ export function setSoundOn(v: boolean): void {
   soundOn = v;
 }
 
+// 無音の短いWAV。audio要素で再生すると、iPhoneが再生用のセッションにして、消音スイッチがオンでも、Web Audioが鳴る
+const SILENT_WAV =
+  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+let silentEl: HTMLAudioElement | null = null;
+
+function playSilentAudio(): void {
+  try {
+    if (typeof Audio === "undefined") return;
+    if (!silentEl) {
+      silentEl = new Audio(SILENT_WAV);
+      silentEl.loop = true;
+    }
+    void silentEl.play()?.catch(() => undefined);
+  } catch {
+    /* 音が鳴らないだけ */
+  }
+}
+
 export function unlockAudio(): void {
+  playSilentAudio();
   try {
     const w = window as unknown as { AudioContext?: AudioCtor; webkitAudioContext?: AudioCtor };
     const AC = w.AudioContext ?? w.webkitAudioContext;
@@ -28,8 +47,10 @@ export function unlockAudio(): void {
 }
 
 export function beep(freq: number, dur: number, type: OscillatorType = "sine", gain = 0.2): void {
-  if (!soundOn || !audioCtx || audioCtx.state !== "running") return;
+  if (!soundOn || !audioCtx) return;
   try {
+    // センサーの許可ダイアログのあとなど、止まっていたら再開を試みる(予約した音は、再開すると鳴る)
+    if (audioCtx.state !== "running") void audioCtx.resume();
     const t = audioCtx.currentTime;
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
