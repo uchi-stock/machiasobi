@@ -6,8 +6,22 @@ const path = require("node:path");
 
 const SCREENSHOT_DIR = path.resolve(process.cwd(), "e2e-screenshots");
 
+// Webフォントの読み込み完了を待つ。共通版(dev-standardsのshared/e2e/screenshot.js、#1508)と同じ。
+// 日本語フォントはunicode-rangeで分割され、描画されて初めて読み込みが始まる。2フレーム進めて、読み込み完了を待つ。
+// 共通版が、ESMのため、CommonJSのこのe2eは、同じ処理をここに持つ(dev-standards#1697)
+async function waitForWebFonts(page) {
+  await page.evaluate(async () => {
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    for (let i = 0; i < 2; i++) {
+      await nextFrame();
+      await document.fonts.ready;
+    }
+  });
+}
+
 // nameはファイル名(URLの一部になる。ASCIIの識別子)。captionは、PRコメントの見出し
 async function captureScreenshot(page, testInfo, name, caption) {
+  await waitForWebFonts(page);
   const body = await page.screenshot({ fullPage: true });
   await testInfo.attach(name, { body, contentType: "image/png" });
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
