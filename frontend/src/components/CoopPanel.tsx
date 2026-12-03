@@ -162,7 +162,8 @@ export function CoopPanel({ count, onSolved }: { count: number; onSolved: (s: Js
         </div>
       )}
       <div id="act-count" key={pop} className={pop ? "pop" : ""} aria-live="polite">
-        {rounds} / {count} 回、そろった
+        {rounds} / {count}
+        <small>回、そろった</small>
       </div>
       <p id="coop-msg" className="msg">
         {msg}
