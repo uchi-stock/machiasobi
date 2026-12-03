@@ -22,3 +22,6 @@ canvas { width:100%; max-width:320px; display:block; margin:8px auto; }
 #guide li::before { content: counter(g, cjk-ideographic) "　"; color:var(--mute); }
 #me { display:flex; align-items:center; gap:10px; margin:8px 0; }
 #me img { width:40px; height:40px; border-radius:50%; object-fit:cover; background:#2a3548; }
+
+/* 他の参加者の進行の知らせ(画面の上に、数秒だけ出す) */
+#feed-toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 999px; background: #2a3548; color: var(--fg, #e8ecf3); font-size: 14px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); z-index: 50; pointer-events: none; }
