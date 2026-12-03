@@ -16,10 +16,19 @@
   <rect x="100" y="254" width="312" height="26" rx="13" fill="#2f2f33"/>
   <path d="M146 278C106 340 116 452 256 458C396 452 406 340 366 278z" fill="#2f2f33"/>
   <path d="M158 338c-8 34-2 66 22 92" fill="none" stroke="#5c5c63" stroke-width="10" stroke-linecap="round" opacity=".7"/>
-  <!-- 鍵穴(謎) -->
-  <g fill="#efe6d2">
-    <circle cx="256" cy="352" r="27"/>
-    <path d="M241 364h30l11 54h-52z"/>
+  <!-- 鍵穴(謎): 下の縁に光を当て、奥へ向かって暗くして、深さを出す -->
+  <defs>
+    <g id="kh"><circle cx="256" cy="352" r="27"/><path d="M241 364h30l11 54h-52z"/></g>
+    <clipPath id="khc"><circle cx="256" cy="352" r="27"/><path d="M241 364h30l11 54h-52z"/></clipPath>
+    <linearGradient id="khg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#08080a"/><stop offset=".45" stop-color="#2a1d12"/><stop offset="1" stop-color="#d9964a"/>
+    </linearGradient>
+  </defs>
+  <use href="#kh" transform="translate(0 4)" fill="#8d8d95"/>
+  <use href="#kh" transform="translate(0 -2)" fill="#18181b"/>
+  <g clip-path="url(#khc)">
+    <rect x="200" y="310" width="112" height="120" fill="url(#khg)"/>
+    <use href="#kh" fill="none" stroke="#000" stroke-width="16" opacity=".5"/>
   </g>
   </g>
 </svg>
