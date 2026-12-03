@@ -40,7 +40,7 @@ export function useFeed(enabled: boolean): string {
 }
 
 // 画面の上に、知らせを数秒だけ出す
-export function FeedToast({ enabled }: { enabled: boolean }) {
-  const text = useFeed(enabled);
+export function FeedToast({ started, acked }: { started: boolean; acked: boolean }) {
+  const text = useFeed(started && acked);
   return text ? createElement("p", { id: "feed-toast", role: "status", "aria-live": "polite" }, text) : null;
 }

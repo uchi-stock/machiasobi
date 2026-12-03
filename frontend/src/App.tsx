@@ -135,7 +135,7 @@ export function App() {
       {memories.length > 0 && <MemoriesCard memories={memories} />}
       {testSpot && <TestCard onTeleport={() => { geo.useFake(); void locate({ lat: testSpot.lat, lng: testSpot.lng, accuracy: 5 }, true); }} onReal={geo.useReal} />}
       <AppVersionInfo />
-      <FeedToast enabled={Boolean(state) && acked} />
+      <FeedToast started={state !== null} acked={acked} />
     </>
   );
 }
