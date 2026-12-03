@@ -18,6 +18,8 @@
   var q = new URLSearchParams(location.search);
   var state = q.get("liff.state");
   var cid = q.get("liffClientId");
+  // 許可する行き先(固定の一覧)。liff.stateの値は、この一覧を引くためだけに使う
+  var TARGETS = { "/staff.html": "staff.html", "/next/": "next/" };
   var toNext = function () { location.replace("next/" + location.search + location.hash); };
   if (cid && /^[0-9]+-[A-Za-z0-9]+$/.test(cid)) {
     var sc = document.createElement("script");
@@ -26,8 +28,8 @@
     sc.onerror = toNext;
     document.head.appendChild(sc);
     setTimeout(toNext, 8000); // SDKが戻してくれないときの保険
-  } else if (state && /^\/[A-Za-z0-9._\-\/]*(\?[^#]*)?(#.*)?$/.test(state) && state.indexOf("//") === -1) {
-    location.replace("." + state);
+  } else if (state && TARGETS[state.split(/[?#]/)[0]]) {
+    location.replace(TARGETS[state.split(/[?#]/)[0]]); // 固定の行き先だけ。値そのものは使わない
   } else {
     toNext();
   }
