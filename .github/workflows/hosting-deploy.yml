@@ -38,6 +38,7 @@ jobs:
       - name: 画面をビルドして、配信物を組み立てる
         env:
           VITE_BASE: /next/
+          APP_VERSION: 1.0.${{ github.run_number }}
         run: |
           (cd frontend && npm ci && npm run build)
           mkdir -p out/next

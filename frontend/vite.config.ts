@@ -14,7 +14,7 @@ export default defineConfig(
     // srcの全ソースを集計する(テストの無いファイルも0%として載る)
     // バージョン・ビルド時刻・コミットは、ビルド時に埋め込み、画面の下に出す(AppVersionInfo)
     overrides: {
-      define: { ...getAppVersionDefine(new URL('./package.json', import.meta.url)), __APP_COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? '').slice(0, 7)) },
+      define: { ...getAppVersionDefine(new URL('./package.json', import.meta.url)), ...(process.env.APP_VERSION ? { __APP_VERSION__: JSON.stringify(process.env.APP_VERSION) } : {}), __APP_COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? '').slice(0, 7)) },
       test: { coverage: { include: ['src/**/*.{ts,tsx}'], exclude: ['src/**/*.test.{ts,tsx}', 'src/setupTests.ts', 'src/vite-env.d.ts'] } },
     },
   }),
