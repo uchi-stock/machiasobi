@@ -7,6 +7,7 @@ const { parseImage } = require("./image");
 const { createCoop } = require("./coop");
 const { createLifecycle, HttpError } = require("./lifecycle");
 const { createReports } = require("./reports");
+const { createFeed } = require("./feed");
 const { newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats } = require("./views");
 
 const MAX_ACCURACY_M = 50;
@@ -51,25 +52,18 @@ function createGame(baseRepo, now = () => Date.now()) {
     };
   }
 
-  // 計測。個人を特定しない件数だけを数える（失敗しても、ゲームは止めない）
-  async function stat(name) {
-    try {
-      if (repo.incrStat) await repo.incrStat(name);
-    } catch (e) {
-      console.error("stat failed", name);
-    }
-  }
-
-
   function requireRole(p) {
     if (!p.role) throw new HttpError(409, "役を選んでください");
   }
 
   const reports = createReports({ repo, now, HttpError });
+  const feed = createFeed({ repo, now, load });
+  const stat = feed.stat; // 計測(個人を特定しない件数)。started・solved・doneは、他の参加者へも知らせる
   const coop = createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, requireOpen, HttpError });
 
   return {
     HttpError,
+    feed: feed.feed,
 
     async getState(userId) {
       const c = await course();
@@ -96,7 +90,7 @@ function createGame(baseRepo, now = () => Date.now()) {
       const p = await load(userId);
       if (!p.role) {
         p.startedAt = now();
-        await stat("started");
+        await stat("started", userId);
         await stat(`hour#${String(new Date(now() + 9 * 3600 * 1000).getUTCHours()).padStart(2, "0")}`); // 時間帯別（日本時間）
       }
       p.role = role;
@@ -140,7 +134,7 @@ function createGame(baseRepo, now = () => Date.now()) {
         await repo.putProgress(userId, p);
         return { correct: false };
       }
-      await stat(`solved#${sid(c, p)}`);
+      await stat(`solved#${sid(c, p)}`, userId);
       p.index += 1;
       p.unlocked = false;
       p.hintLevel = 0;
@@ -172,7 +166,7 @@ function createGame(baseRepo, now = () => Date.now()) {
       // 振る: 1回あたり0.25秒以上、じっとする: 指定の秒数（0.5秒の誤差を許す）。端末の申告だけでは、通さない
       const needMs = a.type === "shake" ? Math.max(1000, a.count * 250) : a.seconds * 1000 - 500;
       if (!p.actionStartedAt || now() - p.actionStartedAt < needMs) return { correct: false, wait: true };
-      await stat(`solved#${sid(c, p)}`);
+      await stat(`solved#${sid(c, p)}`, userId);
       p.index += 1;
       p.unlocked = false;
       p.hintLevel = 0;
@@ -341,7 +335,7 @@ function createGame(baseRepo, now = () => Date.now()) {
       p.rewardCode = crypto.randomBytes(4).toString("hex").toUpperCase();
       await repo.putProgress(userId, p);
       await repo.putReward(p.rewardCode, { issuedAt: p.doneAt });
-      await stat("done");
+      await stat("done", userId);
       // 所要時間（開始→完走）。5分きざみの度数で数え、中央値は、集計のときに出す（個人の時間は残さない）
       if (p.startedAt) {
         const mins = Math.min(180, Math.max(0, Math.round((now() - p.startedAt) / 60000)));

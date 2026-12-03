@@ -99,6 +99,17 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
         throw e;
       }
     },
+    // 他の参加者への進行の知らせ(匿名)。12時間で、自動で消える
+    async putEvent(e) {
+      const SK = `${String(e.at).padStart(15, "0")}#${Math.random().toString(36).slice(2, 8)}`;
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `EVENT#${courseId}`, SK, ...e, expiresAt: Math.floor(e.at / 1000) + 12 * 3600 } }));
+    },
+    async listEvents(sinceMs) {
+      const res = await doc.send(
+        new QueryCommand({ TableName: tableName, KeyConditionExpression: "PK = :pk AND SK > :sk", ExpressionAttributeValues: { ":pk": `EVENT#${courseId}`, ":sk": String(Math.floor(sinceMs)).padStart(15, "0") + "~" } }),
+      );
+      return (res.Items || []).map(({ PK, SK, expiresAt, ...rest }) => rest);
+    },
     // クライアントのエラーの報告(個人情報を含まない)。新しい順に読む
     async putClientError(item) {
       await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `CLIENTERR#${courseId}`, SK: item.at + "#" + item.id, ...item } }));

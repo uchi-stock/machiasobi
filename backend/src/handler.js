@@ -133,6 +133,7 @@ function buildRoutes(game, tweets, authorize) {
     player("POST", "/coop/solo", (u) => game.coopSolo(u).then(ok)),
     player("POST", "/coop/finish", (u) => game.coopFinish(u).then(ok)),
     player("GET", "/state", (u) => game.getState(u).then(ok)),
+    player("POST", "/feed", (u, b) => game.feed(u, b.since).then(ok)),
     // 不具合の報告(認証なし。1日の件数に上限。個人情報は、受け取らない)
     { method: "POST", path: "/client-error", run: async ({ event, body }) => ok(await game.reportClientError(body, event.headers && (event.headers["user-agent"] || event.headers["User-Agent"]))) },
     staff("GET", "/staff/errors", async () => ok(await game.listClientErrors())),
