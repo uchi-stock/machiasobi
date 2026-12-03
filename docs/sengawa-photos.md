@@ -4,9 +4,8 @@
 
 ## 出典
 
-- 古写真の多くは、地域誌「せんがわ21」No.18（2001年）の掲載写真である。提供は青野友太郎
+- 古写真の多くは、地域誌「せんがわ21」No.18（2001年）の掲載写真である。提供者は、出典ページの表記に従う（氏名はここに書かない）
 - 画像のURLは、`https://memory.share-nest.co.jp/photos/sengawa/<名前>.jpg` である
-- 人物の写真は、`https://memory.share-nest.co.jp/interview/<名前>/<名前>.jpg` である
 - 画像は、LINEで送れる条件（https・JPEG・容量）を、使う前に確認する
 
 ## 古写真
@@ -40,11 +39,6 @@
 | 2001 | 入間公園 | https://memory.share-nest.co.jp/photos/sengawa/no18-2001-iruma-park.jpg |
 | 2001 | 若葉町の住宅街 | https://memory.share-nest.co.jp/photos/sengawa/no18-2001-wakaba-jutaku.jpg |
 
-## 人物
+## 人物の写真
 
-| 人物 | 画像 |
-| --- | --- |
-| 小幡邦仁さん | https://memory.share-nest.co.jp/interview/obata/obata.jpg |
-| 田中次郎さん | https://memory.share-nest.co.jp/interview/tanaka/tanaka.jpg |
-| 稲川昭三郎さん | https://memory.share-nest.co.jp/interview/inagawa/inagawa.jpg |
-| 村野坦さん | https://memory.share-nest.co.jp/interview/murano/murano.jpg |
+インタビューの語り手の顔写真は、リンクを載せない（私人の肖像のため。#203）。
