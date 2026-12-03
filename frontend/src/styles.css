@@ -13,6 +13,7 @@ canvas { width:100%; max-width:320px; display:block; margin:8px auto; }
 [hidden] { display:none !important; }
 #act-progress { font-size:28px; font-weight:700; letter-spacing:2px; }
 #act-count { font-size:64px; font-weight:800; text-align:center; color:var(--acc); line-height:1.1; margin:4px 0; }
+#act-count small { display:block; font-size:18px; font-weight:700; line-height:1.4; }
 .pop { animation: pop .22s ease-out; } @keyframes pop { 0% { transform:scale(1); } 40% { transform:scale(1.35); } 100% { transform:scale(1); } }
 #guide { margin:12px 0; border-left:2px solid var(--acc); padding:2px 0 2px 12px; }
 #guide summary { cursor:pointer; color:var(--acc); font-size:15px; letter-spacing:2px; }

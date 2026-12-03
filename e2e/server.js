@@ -46,6 +46,14 @@ http.createServer(async (req, res) => {
       return res.end(fs.readFileSync(file));
     }
   }
+  // 出題の画像(本番は、CloudFrontが /img/ を配る)。E2Eでも同じ場所から返す(#224)
+  if (url.pathname.startsWith("/img/")) {
+    const file = path.join(__dirname, "..", "site", "img", path.basename(url.pathname));
+    if (fs.existsSync(file)) {
+      res.setHeader("Content-Type", { ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg" }[path.extname(file)] || "application/octet-stream");
+      return res.end(fs.readFileSync(file));
+    }
+  }
   // 新しい画面(frontend/dist)。ビルド済みのものを /next/ で返す
   if (url.pathname.startsWith("/next/")) {
     const dist = path.join(__dirname, "..", "frontend", "dist");
