@@ -85,13 +85,13 @@ export function RoleCard({ roles, onPick }: { roles: string[]; onPick: (state: J
   );
 }
 
-export function PermCard({ onStart }: { onStart: () => void }) {
+export function PermCard() {
   return (
     <section id="s-perm" className="card">
       <h2>気配を感じ取る力を貸して</h2>
       <p>センの気配をたどるには、あなたの今いる場所が必要。</p>
       <p className="mute">位置は、その場で距離を測るだけに使う。保存しない。画面を開いている間だけ使う。</p>
-      <button id="perm-ok" onClick={onStart}>位置情報を使う</button>
+      <p className="mute">端末の許可の確認が出たら、「許可」を選んで。</p>
     </section>
   );
 }

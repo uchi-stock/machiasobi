@@ -27,10 +27,9 @@ describe("ActionPanel", () => {
     expect(onSolved).toHaveBeenCalledWith({ correct: true });
   });
 
-  it("音のオン・オフを切り替えられる", () => {
+  it("音のボタンは、出さない(音は、操作の中で自動で解錠する)", () => {
     render(<ActionPanel action={{ type: "still", seconds: 3 }} onSolved={() => {}} />);
-    fireEvent.click(screen.getByText("🔊 音: オン"));
-    expect(screen.getByText("🔇 音: オフ")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("🔇 音: オフ"));
+    expect(screen.queryByText(/音:/)).toBeNull();
   });
+
 });

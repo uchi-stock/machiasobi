@@ -49,13 +49,15 @@ export function useGeo(active: boolean, onPos: (p: Pos) => void) {
         const r = await navigator.permissions.query({ name: "geolocation" });
         if (r.state === "granted") { setPermOk(true); setDenied(null); startGps(); return; }
         if (r.state === "denied") { setDenied(DENY_PERM); return; }
-        return; // 未承諾: 説明とボタンを出す
+        startGps(); // 未承諾: ボタンは出さず、そのまま取得を始める(端末の許可ダイアログが出る)
+        return;
       }
     } catch {
       /* Permissions APIが使えない環境(iPhoneの一部等)。次の判定へ */
     }
     // 承諾済みの記録があれば、説明とボタンを出さずに、そのまま始める
-    if (lsGet(GEO_OK) === "1") { setPermOk(true); setDenied(null); startGps(); }
+    if (lsGet(GEO_OK) === "1") { setPermOk(true); setDenied(null); }
+    startGps();
   }, [startGps]);
 
   useEffect(() => {

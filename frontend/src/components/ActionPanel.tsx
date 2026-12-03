@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Json } from "../api";
 import { askMotion, dynamicAcceleration } from "../motion";
-import { doneSfx, isSoundOn, beep, setSoundOn, shakeSfx, unlockAudio } from "../sfx";
+import { doneSfx, shakeSfx, unlockAudio } from "../sfx";
 
 // 進み具合の表示(●が済み、○がこれから)。数える前は、メッセージだけを出す
 function progressText(shown: number | null, total: number, note: string): string {
@@ -18,7 +18,6 @@ export function ActionPanel({ action, onSolved }: { action: Action; onSolved: (s
   const [note, setNote] = useState("");
   const [started, setStarted] = useState(false);
   const [showTap, setShowTap] = useState(false);
-  const [sound, setSound] = useState(isSoundOn());
   const [pop, setPop] = useState(0);
   const stopRef = useRef<() => void>(() => {});
   const tapRef = useRef<() => void>(() => {});
@@ -145,21 +144,6 @@ export function ActionPanel({ action, onSolved }: { action: Action; onSolved: (s
       <p id="act-progress" className="bottle">
         {progressText(shown, total, note)}
       </p>
-      <button
-        id="act-sound"
-        className="sub"
-        onClick={() => {
-          const next = !sound;
-          setSound(next);
-          setSoundOn(next);
-          if (next) {
-            unlockAudio();
-            beep(660, 0.1, "sine", 0.2);
-          }
-        }}
-      >
-        {sound ? "🔊 音: オン" : "🔇 音: オフ"}
-      </button>
       {!started && (
         <button id="act-start" onClick={onStart}>
           はじめる
