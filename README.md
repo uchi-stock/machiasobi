@@ -2,10 +2,11 @@
 
 仙川の歴史を歩いて解く、没入型の謎解きの検証用アプリ。LINEで集まり、Webアプリで街を歩く。
 
-- 公開URL: https://uchi-stock.github.io/machiasobi/
-- 運営画面（スタッフのみ・LINEログイン）: https://uchi-stock.github.io/machiasobi/staff.html
+- 公開URL: https://d5i46j27t5ydl.cloudfront.net/（LINEミニアプリのURLは、https://miniapp.line.me/2012900620-yzLWV6Jn）
+- 運営画面（スタッフのみ・LINEログイン）: https://d5i46j27t5ydl.cloudfront.net/staff.html
+- 旧URL（https://uchi-stock.github.io/machiasobi/）は、上の公開URLへ転送する
 - 構成:
-  - 画面: `frontend/`（React + Vite）。GitHub Pagesで配信する
+  - 画面: `frontend/`（React + Vite）。S3 + CloudFrontで配信する（`hosting/`）
   - 運営画面: `site/`（静的）
   - API: `backend/`（AWS Lambda + DynamoDB）
   - LINE bot: `bot/`
@@ -36,7 +37,7 @@
 - 位置と、LINEの名前・IDは、保存しない
 - 地図は出さない
 - 有料にしない。無料のイベントとして扱う
-- 配信を、S3 + CloudFrontへ移さない。GitHub Pagesのままにする
+- 配信は、S3 + CloudFront（CloudFrontの標準ドメイン。独自ドメインは使わない）。旧GitHub Pagesは、転送だけを置く
 - 答え・座標などのコンテンツを、公開のリポジトリへ置かない
 
 ### 5. 近所さんを探せ
@@ -58,7 +59,7 @@
 
 | 層 | 採用 |
 | --- | --- |
-| 画面 | React + Vite + TypeScript + Bootstrap（現行の静的な画面から移行中）。GitHub Pages |
+| 画面 | React + Vite + TypeScript + Bootstrap。S3 + CloudFront |
 | API | OSLS + API Gateway + Lambda + DynamoDB。位置・回答・進捗の判定は、サーバーで行う |
 | LINE | LINEミニアプリ（LIFF）、bot（Messaging API）、Flex Message |
 | つぶやき | bot で受け付け、規則とAIで確かめ、運営が承認する |
@@ -94,7 +95,7 @@
 ### 10. 何がどれだけ必要か
 
 - 人: 運営のオーナーとスタッフ、協力店の店主、演者・学生（Issue #40）、歴史の監修者
-- 費用: AWSの従量課金（Lambda・DynamoDB・API Gateway）。GitHub Pagesは、無料である。AIの呼び出しは、1日の回数に上限を設ける。金額は、未算出である
+- 費用: AWSの従量課金（Lambda・DynamoDB・API Gateway）。S3 + CloudFrontは、小規模のため、ほぼ無料である。AIの呼び出しは、1日の回数に上限を設ける。金額は、未算出である
 - 補助金・助成の調査は、Issue #41で扱う
 
 ## ドキュメント
@@ -126,5 +127,6 @@
 - デプロイ（GitHub Actions）
   - `Deploy API`: APIをデプロイし、サンプルのコンテンツを入れる（保存済みの内容は、上書きしない）
   - `Deploy LINE bot`: LINE botと、リッチメニューをデプロイする
-  - `Deploy to GitHub Pages`: 画面を公開し、公開後に、実ブラウザで確認する
+  - `Deploy hosting (S3 + CloudFront)`: 画面と運営画面を公開し、公開後に、実ブラウザで確認する
+  - `Deploy GitHub Pages redirect`: 旧URLから、新しい公開URLへの転送を置く
   - `Open staff setup`: オーナー登録の受付を、15分だけ開く（最初の1人だけ）

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>移転しました</title>
+<script>
+// 配信先を、CloudFrontへ移した(#198)。旧URLへのアクセス(店先のQRなど)を、同じパス・クエリ・#のまま、新しい配信先へ転送する
+var NEW = "https://d5i46j27t5ydl.cloudfront.net";
+var path = location.pathname.replace(/^\/machiasobi/, "") || "/";
+location.replace(NEW + path + location.search + location.hash);
+</script>
+</head>
+<body>
+<p>移転しました。<a href="https://d5i46j27t5ydl.cloudfront.net/">新しいURLへ</a></p>
+</body>
+</html>
