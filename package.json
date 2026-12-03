@@ -1,7 +1,7 @@
 {
   "name": "machiasobi",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "仙川の歴史を歩いて解く没入型謎解き（検証用の最小実装）",
   "scripts": {
     "test": "node --test bot/*.test.js",

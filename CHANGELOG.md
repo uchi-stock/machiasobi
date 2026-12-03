@@ -1,3 +1,17 @@
+# [1.1.0](https://github.com/uchi-stock/machiasobi/compare/v1.0.0...v1.1.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* **bot:** crop trivia images to the usable photo and host them ([#242](https://github.com/uchi-stock/machiasobi/issues/242)) ([#243](https://github.com/uchi-stock/machiasobi/issues/243)) ([4b22fff](https://github.com/uchi-stock/machiasobi/commit/4b22fffa1485ce30c2a3406fd3f6fb93e85379d5))
+
+
+### Features
+
+* **bot:** 雑学をカードで返し、出典のリンクを添える ([#240](https://github.com/uchi-stock/machiasobi/issues/240)) ([#241](https://github.com/uchi-stock/machiasobi/issues/241)) ([b3ebc44](https://github.com/uchi-stock/machiasobi/commit/b3ebc44cc417288eef9ce35bfd8f12e2090d4b95))
+* **staff:** 運営画面の入力欄の自動調整と折りたたみの改善 ([#238](https://github.com/uchi-stock/machiasobi/issues/238)) ([#239](https://github.com/uchi-stock/machiasobi/issues/239)) ([37df5d3](https://github.com/uchi-stock/machiasobi/commit/37df5d3ba8f838735a410e9d13d279ab7304f23d))
+* 他の参加者の進行を、遊んでいる人へ知らせる ([#244](https://github.com/uchi-stock/machiasobi/issues/244)) ([#245](https://github.com/uchi-stock/machiasobi/issues/245)) ([c5a0861](https://github.com/uchi-stock/machiasobi/commit/c5a08615569d413386c64404b8b51a84f3e2e67f))
+
 # 1.0.0 (2026-12-03)
 
 
