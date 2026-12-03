@@ -108,6 +108,10 @@ function createDynamoStore({ tableName, salt, client, now = () => Date.now() }) 
       return true;
     },
     // 招待コード。roleは、コードで登録される役(staff か owner)
+    // 進行通知の連携コード(10分有効)。画面で入力すると、backendが1回だけ使う
+    async createLink(code, uid) {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `LINK#${code}`, SK: "L", uid, expiresAt: ttl(600) } }));
+    },
     async createInvite(code, role = "staff") {
       await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `INVITE#${code}`, SK: "I", role, expiresAt: ttl(600) } }));
     },
@@ -214,6 +218,10 @@ function createMemoryStore() {
       this.owner = true;
       this.staff.set(uid, "owner");
       return true;
+    },
+    links: new Map(),
+    async createLink(code, uid) {
+      this.links.set(code, uid);
     },
     async createInvite(code, role = "staff") {
       this.invites.set(code, role);

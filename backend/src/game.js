@@ -15,7 +15,7 @@ const CACHE_MS = 60 * 1000;
 
 // ゲームの進行ロジック。AWS SDKに依存せず、repositoryを差し替えて単体テストできる。
 // 答え・座標などのコンテンツはサーバー側（DynamoDB）にだけ置き、レスポンスには含めない
-function createGame(baseRepo, now = () => Date.now()) {
+function createGame(baseRepo, now = () => Date.now(), line = null) {
   let cache = null;
 
   const { repo, eventOf, requireOpen } = createLifecycle({ baseRepo, now, getCache: () => cache, HttpError });
@@ -57,13 +57,15 @@ function createGame(baseRepo, now = () => Date.now()) {
   }
 
   const reports = createReports({ repo, now, HttpError });
-  const feed = createFeed({ repo, now, load });
+  const feed = createFeed({ repo, now, load, line });
   const stat = feed.stat; // 計測(個人を特定しない件数)。started・solved・doneは、他の参加者へも知らせる
   const coop = createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, requireOpen, HttpError });
 
   return {
     HttpError,
     feed: feed.feed,
+    link: feed.link,
+    unlink: feed.unlink,
 
     async getState(userId) {
       const c = await course();

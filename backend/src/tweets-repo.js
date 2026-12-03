@@ -21,6 +21,24 @@ function createDynamoTweetsRepo({ tableName, client } = {}) {
       const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `STAFF#${hash}`, SK: "ROLE" } }));
       return r.Item ? r.Item.role : null;
     },
+    // 通知の連携コード(botが発行。10分有効)を、1回だけ使う。使えたら、LINEのユーザーIDを返す。使えなければ、null
+    async consumeLink(code) {
+      try {
+        const r = await doc.send(
+          new DeleteCommand({
+            TableName: tableName,
+            Key: { PK: `LINK#${code}`, SK: "L" },
+            ConditionExpression: "attribute_exists(PK) AND expiresAt > :now",
+            ExpressionAttributeValues: { ":now": Math.floor(Date.now() / 1000) },
+            ReturnValues: "ALL_OLD",
+          }),
+        );
+        return (r.Attributes && r.Attributes.uid) || null;
+      } catch (e) {
+        if (e && e.name === "ConditionalCheckFailedException") return null;
+        throw e;
+      }
+    },
     // 状態ごとの件数（つぶやき・記憶）。原文は、読まない
     async counts() {
       const count = async (pk) => {

@@ -5,7 +5,12 @@
 const SIX_HOURS_MS = 6 * 3600 * 1000;
 const KINDS = new Set(["started", "solved", "done"]);
 
-function createFeed({ repo, now, load }) {
+const TEXT = { started: "だれかが、旅を始めたよ。", solved: "だれかが、謎を解いたよ。", done: "だれかが、最後までたどりついたよ。" };
+const PUSH_GAP_MS = 3 * 60 * 1000; // 1人へのLINE通知は、3分に1回まで(月の通数を守る)
+const MAX_ATTEMPTS = 5;
+
+// line: { consume(code) → LINEのユーザーID または null, push(userId, text) }。無いときは、LINE通知をしない
+function createFeed({ repo, now, load, line }) {
   const tag = (userId) => String(userId).slice(0, 8);
   const self = {
     // 進行の記録。失敗しても、ゲームは止めない
@@ -16,6 +21,38 @@ function createFeed({ repo, now, load }) {
       } catch (e) {
         console.error("feed record failed", kind);
       }
+      await self.notify(kind, userId);
+    },
+    // 連携した参加者へ、LINEで個別に知らせる(匿名)。送らない人は、画面内の通知と同じ(完走済み・6時間超)
+    async notify(kind, userId) {
+      if (!line || !line.push || !repo.listLinks) return;
+      try {
+        const t = now();
+        for (const l of await repo.listLinks()) {
+          if (l.player === userId || t - (l.pushedAt || 0) < PUSH_GAP_MS) continue;
+          const p = await load(l.player);
+          if (p.doneAt || (p.startedAt && t - p.startedAt >= SIX_HOURS_MS)) continue;
+          await repo.putLink(l.player, { lineUserId: l.lineUserId, pushedAt: t });
+          await line.push(l.lineUserId, TEXT[kind]);
+        }
+      } catch (e) {
+        console.error("line notify failed", e && e.message);
+      }
+    },
+    // 画面で入力した連携コード(botに「通知」と送ると出る)で、この参加者とLINEを結びつける
+    async link(userId, code) {
+      if (!line || !line.consume || !repo.putLink) return { linked: false, reason: "unavailable" };
+      const c = String(code || "").normalize("NFKC").replace(/\D/g, "");
+      if (!/^\d{6}$/.test(c)) return { linked: false, reason: "invalid" };
+      if (repo.takeDaily && !(await repo.takeDaily(`linktry#${tag(userId)}`, MAX_ATTEMPTS))) return { linked: false, reason: "limited" };
+      const lineUserId = await line.consume(c);
+      if (!lineUserId) return { linked: false, reason: "invalid" };
+      await repo.putLink(userId, { lineUserId, pushedAt: 0 });
+      return { linked: true };
+    },
+    async unlink(userId) {
+      if (repo.delLink) await repo.delLink(userId);
+      return { linked: false };
     },
     // 計測。個人を特定しない件数だけを数える(失敗しても、ゲームは止めない)。userIdがあれば、進行も知らせる
     async stat(name, userId) {
@@ -41,4 +78,4 @@ function createFeed({ repo, now, load }) {
   return self;
 }
 
-module.exports = { createFeed, SIX_HOURS_MS };
+module.exports = { createFeed, SIX_HOURS_MS, PUSH_GAP_MS };

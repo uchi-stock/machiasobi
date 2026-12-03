@@ -14,6 +14,8 @@ provider:
     # 運営画面のLINEログイン: LINE Loginチャネルのチャネルid(LIFF IDの前半)と、IDのハッシュ用のソルト
     LINE_LOGIN_CHANNEL_ID: "2012884588,2012900620" # LIFFアプリ、LINEミニアプリの順
     LINE_CHANNEL_SECRET: ${env:LINE_CHANNEL_SECRET, ''}
+    # 進行のLINE個別通知(push)に使う。未設定のときは、通知しない
+    LINE_CHANNEL_ACCESS_TOKEN: ${env:LINE_CHANNEL_ACCESS_TOKEN, ''}
     # つぶやきのテーブルは、botのスタックが作る。未デプロイのときは、空になる
     TWEETS_TABLE: ${cf:machiasobi-line-bot.TweetsTableName, ''}
   iam:

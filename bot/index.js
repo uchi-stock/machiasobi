@@ -112,6 +112,18 @@ function getStaffFlow() {
   return staffFlow;
 }
 
+let notifyFlow;
+function getNotifyFlow() {
+  if (!notifyFlow) {
+    const crypto = require("crypto");
+    const { createDynamoStore } = require("./store");
+    const { createNotifyFlow } = require("./notify");
+    const store = createDynamoStore({ tableName: process.env.TABLE_NAME, salt: process.env.LINE_CHANNEL_SECRET });
+    notifyFlow = createNotifyFlow({ store, randomCode: () => String(crypto.randomInt(0, 1000000)).padStart(6, "0") });
+  }
+  return notifyFlow;
+}
+
 let flow;
 function getFlow() {
   if (!flow) {
@@ -133,14 +145,21 @@ function getFlow() {
   return flow;
 }
 
+// 通知の連携・スタッフ登録・つぶやきの順に試す。どれにも当たらなければ、null
+async function handleFlows(uid, text) {
+  for (const get of [getNotifyFlow, getStaffFlow, getFlow]) {
+    const t = await get().handle(uid, text);
+    if (t !== null) return t;
+  }
+  return null;
+}
+
 // つぶやきの受付を先に試し、関係なければ、従来の返信にする。失敗しても、本文はログに出さない
 async function respond(ev) {
   const isText = ev.type === "message" && ev.message && ev.message.type === "text";
   if (isText && ev.source && ev.source.type === "user" && ev.source.userId) {
     try {
-      const st = await getStaffFlow().handle(ev.source.userId, ev.message.text);
-      if (st !== null) return { text: st };
-      const t = await getFlow().handle(ev.source.userId, ev.message.text);
+      const t = await handleFlows(ev.source.userId, ev.message.text);
       if (t !== null) return { text: t };
     } catch (e) {
       console.error("tweet flow failed", e && e.message);

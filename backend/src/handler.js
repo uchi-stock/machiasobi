@@ -134,6 +134,8 @@ function buildRoutes(game, tweets, authorize) {
     player("POST", "/coop/finish", (u) => game.coopFinish(u).then(ok)),
     player("GET", "/state", (u) => game.getState(u).then(ok)),
     player("POST", "/feed", (u, b) => game.feed(u, b.since).then(ok)),
+    player("POST", "/link", (u, b) => game.link(u, b.code).then(ok)),
+    player("POST", "/unlink", (u) => game.unlink(u).then(ok)),
     // 不具合の報告(認証なし。1日の件数に上限。個人情報は、受け取らない)
     { method: "POST", path: "/client-error", run: async ({ event, body }) => ok(await game.reportClientError(body, event.headers && (event.headers["user-agent"] || event.headers["User-Agent"]))) },
     staff("GET", "/staff/errors", async () => ok(await game.listClientErrors())),
@@ -193,7 +195,18 @@ exports.handler = async (event) => {
   if (!cached) {
     const { createDynamoRepo } = require("./repo");
     const tweetsRepo = process.env.TWEETS_TABLE ? require("./tweets-repo").createDynamoTweetsRepo({ tableName: process.env.TWEETS_TABLE }) : null;
-    cached = createHandler(createGame(createDynamoRepo({ tableName: process.env.TABLE_NAME, courseId: process.env.COURSE_ID || "main" })), {
+    const token = process.env.LINE_CHANNEL_ACCESS_TOKEN;
+    const line = tweetsRepo
+      ? {
+          consume: (c) => tweetsRepo.consumeLink(c),
+          push: async (to, text) => {
+            if (!token) return;
+            const r = await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ to, messages: [{ type: "text", text }] }) });
+            if (!r.ok) console.error("line push failed", r.status);
+          },
+        }
+      : null;
+    cached = createHandler(createGame(createDynamoRepo({ tableName: process.env.TABLE_NAME, courseId: process.env.COURSE_ID || "main" }), undefined, line), {
       staffKey: process.env.STAFF_KEY || "",
       tweets: tweetsRepo,
       lineStaff: tweetsRepo
