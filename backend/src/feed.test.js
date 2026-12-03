@@ -49,3 +49,34 @@ test("始めていない人にも届く。計測の失敗は、ゲームを止�
   repo.incrStat = async () => { throw new Error("x"); };
   await assert.doesNotReject(feed.stat("started", "z"));
 });
+
+test("連携した参加者へ、LINEで個別に知らせる(自分・完走済み・直前に送った人には送らない)", async () => {
+  const { createGame } = require("./game");
+  const { createMemoryRepo } = require("./memory-repo");
+  const sample = require("../content.sample.json");
+  let clock = 1_000_000;
+  const sent = [];
+  const line = { consume: async (c) => (c === "123456" ? "Uline" : null), push: async (to, text) => sent.push([to, text]) };
+  const repo = createMemoryRepo(sample);
+  const g = createGame(repo, () => clock, line);
+  assert.deepEqual(await g.link("b", "000000"), { linked: false, reason: "invalid" });
+  assert.deepEqual(await g.link("b", "12"), { linked: false, reason: "invalid" });
+  assert.deepEqual(await g.link("b", "123456"), { linked: true });
+  await repo.putProgress("b", { startedAt: clock });
+  await repo.putEvent({ at: clock, kind: "started", by: "a" });
+  const { createFeed } = require("./feed");
+  const f = createFeed({ repo, now: () => clock, load: async (u) => (await repo.getProgress(u)) || {}, line });
+  await f.notify("started", "a");
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0][0], "Uline");
+  await f.notify("solved", "a"); // 3分以内は、送らない
+  assert.equal(sent.length, 1);
+  clock += 4 * 60 * 1000;
+  await f.notify("solved", "b"); // 自分の進行は、自分には送らない
+  assert.equal(sent.length, 1);
+  await repo.putProgress("b", { startedAt: 1_000_000, doneAt: clock });
+  await f.notify("done", "a"); // 完走済みには、送らない
+  assert.equal(sent.length, 1);
+  await g.unlink("b");
+  assert.equal((await repo.listLinks()).length, 0);
+});

@@ -67,6 +67,8 @@ jobs:
           STAFF_KEY: ${{ secrets.STAFF_KEY }}
           # スタッフ名簿のIDのハッシュ用（botと同じソルト）
           LINE_CHANNEL_SECRET: ${{ secrets.LINE_CHANNEL_SECRET }}
+          # 進行のLINE個別通知(push)用
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
         run: npx osls deploy
       - name: コンテンツを同期する
         env:

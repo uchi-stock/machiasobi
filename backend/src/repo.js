@@ -110,6 +110,17 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
       );
       return (res.Items || []).map(({ PK, SK, expiresAt, ...rest }) => rest);
     },
+    // LINEの個別通知の宛先(連携した参加者)。PK=LINK#<コース>、SK=参加者のid
+    async putLink(player, link) {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `LINK#${courseId}`, SK: player, ...link } }));
+    },
+    async delLink(player) {
+      await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK: `LINK#${courseId}`, SK: player } }));
+    },
+    async listLinks() {
+      const res = await doc.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "PK = :pk", ExpressionAttributeValues: { ":pk": `LINK#${courseId}` } }));
+      return (res.Items || []).map(({ PK, SK, ...rest }) => ({ player: SK, ...rest }));
+    },
     // クライアントのエラーの報告(個人情報を含まない)。新しい順に読む
     async putClientError(item) {
       await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `CLIENTERR#${courseId}`, SK: item.at + "#" + item.id, ...item } }));

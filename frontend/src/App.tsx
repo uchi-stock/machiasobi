@@ -5,6 +5,7 @@ import { Guide } from "./components/Guide";
 import { useGeo, useLiff, useMemories, useShop, type Denied, type Pos } from "./hooks";
 import { unlockAudio } from "./sfx";
 import { FeedToast } from "./feed";
+import { LineNotify } from "./LineNotify";
 import { ACK_KEY, ClosedCard, DeniedCard, DoneCard, EndCard, farMessage, GroupCard, Header, MemoriesCard, PermCard, PlayCard, RoleCard, ShopCard, TestCard, textOf, WarnCard } from "./screens";
 
 // 位置を送り、結果から、画面に出すメッセージを決める
@@ -135,6 +136,7 @@ export function App() {
       {memories.length > 0 && <MemoriesCard memories={memories} />}
       {testSpot && <TestCard onTeleport={() => { geo.useFake(); void locate({ lat: testSpot.lat, lng: testSpot.lng, accuracy: 5 }, true); }} onReal={geo.useReal} />}
       <AppVersionInfo />
+      <LineNotify started={state !== null} acked={acked} />
       <FeedToast started={state !== null} acked={acked} />
     </>
   );
