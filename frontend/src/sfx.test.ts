@@ -67,4 +67,21 @@ describe("sfx", () => {
     expect(osc.start).toHaveBeenCalled();
     expect(play).toHaveBeenCalled();
   });
+
+  it("音は、audio要素でも鳴らす(消音スイッチやWeb Audioの停止の影響を受けない)", async () => {
+    const play = vi.fn(() => Promise.resolve());
+    const made: { src: string }[] = [];
+    class Aud { src = ""; loop = false; volume = 1; currentTime = 0; play = play; constructor() { made.push(this); } }
+    vi.stubGlobal("Audio", Aud);
+    vi.resetModules();
+    const fresh = await import("./sfx");
+    fresh.unlockAudio();
+    play.mockClear();
+    fresh.beep(440, 0.1, "sine", 0.2);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(made.some((a) => a.src.startsWith("data:audio/wav;base64,"))).toBe(true);
+    fresh.setSoundOn(false);
+    fresh.beep(440, 0.1);
+    expect(play).toHaveBeenCalledTimes(1);
+  });
 });
