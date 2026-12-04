@@ -3,7 +3,7 @@ const crypto = require("crypto");
 
 const { cardFor, triviaCard } = require("./flex");
 const { emit } = require("./metric");
-const { createNicknamer, nickWithLlm } = require("./nickname");
+const { createNicknamer, createResetFlow, nickWithLlm } = require("./nickname");
 
 // LINEミニアプリのURL。LINEの中で開く(外部ブラウザへ飛ばない)
 const APP_URL = process.env.APP_URL || "https://miniapp.line.me/2012900620-yzLWV6Jn";
@@ -53,14 +53,28 @@ async function displayName(event) {
 }
 
 // あだ名で呼ぶ。本名では呼ばない。作れない・取れないときは、null(「あなた」と呼ぶ)
+let sharedStore;
+function getStore() {
+  if (!sharedStore) {
+    const { createDynamoStore } = require("./store");
+    sharedStore = createDynamoStore({ tableName: process.env.TABLE_NAME, salt: process.env.LINE_CHANNEL_SECRET });
+  }
+  return sharedStore;
+}
+
+let resetFlow;
+function getResetFlow() {
+  if (!resetFlow) resetFlow = createResetFlow({ store: getStore() });
+  return resetFlow;
+}
+
 let nicknamer;
 async function nickFor(event) {
   const uid = event.source && event.source.userId;
   if (!uid || event.source.type !== "user") return null;
   try {
     if (!nicknamer) {
-      const { createDynamoStore } = require("./store");
-      const store = createDynamoStore({ tableName: process.env.TABLE_NAME, salt: process.env.LINE_CHANNEL_SECRET });
+      const store = getStore();
       const cap = Number(process.env.LLM_DAILY_CAP || 300);
       nicknamer = createNicknamer({
         store,
@@ -176,7 +190,7 @@ function getFlow() {
 
 // 通知の連携・スタッフ登録・つぶやきの順に試す。どれにも当たらなければ、null
 async function handleFlows(uid, text) {
-  for (const get of [getNotifyFlow, getStaffFlow, getFlow]) {
+  for (const get of [getResetFlow, getNotifyFlow, getStaffFlow, getFlow]) {
     const t = await get().handle(uid, text);
     if (t !== null) return t;
   }

@@ -71,4 +71,26 @@ function createNicknamer({ store, llm, takeBudget }) {
   };
 }
 
-module.exports = { createNicknamer, nickWithLlm, fallbackNick, validNick, buildPrompt };
+// 「リセット」→「本当にリセットしますか」→「はい」で、あだ名だけを消す(管理者登録は、消さない)。
+// 確認待ちは、10分で切れる。「はい」以外の返事は、取り消し
+function createResetFlow({ store }) {
+  const norm = (t) => String(t).normalize("NFKC").replace(/\s+/g, "");
+  return {
+    async handle(uid, text) {
+      const t = norm(text);
+      if ((await store.getState(uid)) === "reset-confirm") {
+        await store.clearState(uid);
+        if (t === "はい") {
+          await store.delNick(uid);
+          return "あだ名を消したよ。ブロックして解除すると、はじめましての挨拶から試せる。";
+        }
+        if (t !== "リセット") return "リセットは、やめておくよ。";
+      }
+      if (t !== "リセット") return null;
+      await store.setState(uid, "reset-confirm");
+      return "本当にリセットしますか？あだ名が消える(管理者登録は、そのまま)。\n「はい」と送ると、リセットする。";
+    },
+  };
+}
+
+module.exports = { createResetFlow, createNicknamer, nickWithLlm, fallbackNick, validNick, buildPrompt };
