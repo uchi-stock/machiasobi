@@ -166,6 +166,17 @@ describe("useLiff", () => {
   });
 });
 
+describe("useGeo: 位置情報に対応しない環境", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("例外を出さず、使えない旨を案内する", () => {
+    vi.stubGlobal("navigator", {});
+    const { result } = renderHook(() => useGeo(true, () => {}));
+    act(() => result.current.retry());
+    expect(result.current.permOk).toBe(false);
+    expect(result.current.denied?.title).toBe("位置情報が使えない");
+  });
+});
+
 describe("getSpeechRec", () => {
   afterEach(() => vi.unstubAllGlobals());
   it("音声認識に対応する環境でだけ、コンストラクタを返す", () => {
