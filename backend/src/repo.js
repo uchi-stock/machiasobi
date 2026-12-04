@@ -114,6 +114,10 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
     async putLink(player, link) {
       await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `LINK#${courseId}`, SK: player, ...link, expiresAt: Math.floor(Date.now() / 1000) + 60 * 24 * 3600 } }));
     },
+    async getLink(player) {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `LINK#${courseId}`, SK: player } }));
+      return r.Item ? { lineUserId: r.Item.lineUserId } : null;
+    },
     async delLink(player) {
       await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK: `LINK#${courseId}`, SK: player } }));
     },

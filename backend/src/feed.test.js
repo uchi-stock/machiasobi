@@ -94,3 +94,21 @@ test("LINEの中では、検証済みのIDで、コード無しに連携する�
   const off = createGame(createMemoryRepo(sample), () => 1_000_000, null);
   assert.deepEqual(await off.linkAuto("p1", "Uline"), { linked: false, reason: "unavailable" });
 });
+
+test("連携した参加者のあだ名が、進行の記録とLINE通知に付く。無ければ、だれか", async () => {
+  const { createMemoryRepo } = require("./memory-repo");
+  const repo = createMemoryRepo();
+  const pushed = [];
+  const line = { consume: async () => null, push: async (to, text) => pushed.push([to, text]), nick: async (u) => (u === "LA" ? "千" : null) };
+  let t = 1_000_000;
+  const f = createFeed({ repo, now: () => t, load: async () => ({}), line });
+  await repo.putLink("a", { lineUserId: "LA", pushedAt: 0 });
+  await repo.putLink("b", { lineUserId: "LB", pushedAt: 0 });
+  await f.record("solved", "a");
+  assert.deepEqual(pushed, [["LB", "千さんが、謎を解いたよ。"]]);
+  const r = await f.feed("c", 1);
+  assert.equal(r.events[0].nick, "千");
+  t += 10 * 60 * 1000;
+  await f.record("started", "b");
+  assert.equal(pushed[1][1], "だれかが、旅を始めたよ。");
+});
