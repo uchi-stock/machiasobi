@@ -110,9 +110,9 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
       );
       return (res.Items || []).map(({ PK, SK, expiresAt, ...rest }) => rest);
     },
-    // LINEの個別通知の宛先(連携した参加者)。PK=LINK#<コース>、SK=参加者のid
+    // LINEの個別通知の宛先(連携した参加者)。PK=LINK#<コース>、SK=参加者のid。最後の更新から60日で、TTLにより消える
     async putLink(player, link) {
-      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `LINK#${courseId}`, SK: player, ...link } }));
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `LINK#${courseId}`, SK: player, ...link, expiresAt: Math.floor(Date.now() / 1000) + 60 * 24 * 3600 } }));
     },
     async delLink(player) {
       await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK: `LINK#${courseId}`, SK: player } }));
