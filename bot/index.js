@@ -3,7 +3,7 @@ const crypto = require("crypto");
 
 const { cardFor, triviaCard } = require("./flex");
 const { emit } = require("./metric");
-const { createNicknamer, createResetFlow, nickWithLlm } = require("./nickname");
+const { createNicknamer, createResetFlow, introText, nickWithLlm } = require("./nickname");
 
 // LINEミニアプリのURL。LINEの中で開く(外部ブラウザへ飛ばない)
 const APP_URL = process.env.APP_URL || "https://miniapp.line.me/2012900620-yzLWV6Jn";
@@ -82,7 +82,7 @@ async function nickFor(event) {
         takeBudget: () => store.takeLlmBudget(new Date().toISOString().slice(0, 10), cap),
       });
     }
-    return await nicknamer.ensure(uid, () => displayName(event));
+    return await nicknamer.ensure(uid, () => displayName(event), (name, nick) => { event.intro = introText(name, nick); });
   } catch (e) {
     console.error("nickname failed", e && e.message);
     emit("NicknameFailed");
@@ -125,18 +125,19 @@ async function postReply(token, messages) {
 }
 
 // カード(Flex Message)で返す。送れなかったときは、テキストで返し直す(カードが使えない環境の保険)
-async function reply(token, text, flexMessage = null, image = null) {
+async function reply(token, text, flexMessage = null, image = null, intro = null) {
+  const lead = intro ? [{ type: "text", text: intro }] : []; // 初めてあだ名で呼ぶときの導入を、先に出す
   if (flexMessage) {
-    const res = await postReply(token, [flexMessage]);
+    const res = await postReply(token, [...lead, flexMessage]);
     if (res.ok) return;
     console.error("flex reply failed", res.status);
   }
   if (image) {
-    const res = await postReply(token, [{ type: "text", text }, { type: "image", originalContentUrl: image, previewImageUrl: image }]);
+    const res = await postReply(token, [...lead, { type: "text", text }, { type: "image", originalContentUrl: image, previewImageUrl: image }]);
     if (res.ok) return;
     console.error("image reply failed", res.status); // 画像が送れなければ、テキストだけで返す
   }
-  const res = await postReply(token, [{ type: "text", text }]);
+  const res = await postReply(token, [...lead, { type: "text", text }]);
   if (!res.ok) {
     console.error("reply failed", res.status);
     emit("ReplyFailed");
@@ -216,7 +217,7 @@ async function respond(ev) {
   }
   // 案内の返事は、カード(Flex Message)も添える。送れないときは、テキストで返す
   const name = await nickFor(ev);
-  return { text: answer(ev, name), flex: cardFor(ev, name ? `${name}さん` : "あなた", APP_URL) };
+  return { text: answer(ev, name), flex: cardFor(ev, name ? `${name}さん` : "あなた", APP_URL), intro: ev.intro };
 }
 
 exports.handler = async (e) => {
@@ -226,8 +227,8 @@ exports.handler = async (e) => {
   const events = JSON.parse(body).events || [];
   await Promise.allSettled(
     events.map(async (ev) => {
-      const { text, flex, image } = await respond(ev);
-      return text && ev.replyToken ? reply(ev.replyToken, text, flex || null, image || null) : null;
+      const { text, flex, image, intro } = await respond(ev);
+      return text && ev.replyToken ? reply(ev.replyToken, text, flex || null, image || null, intro || null) : null;
     }),
   );
   return { statusCode: 200, body: "ok" };

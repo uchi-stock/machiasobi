@@ -58,17 +58,26 @@ async function nickWithLlm(name, { fetch: fetchFn = fetch, apiKey, model = "gemi
 // takeBudgetは、LLMの1日の呼び出し数の上限。取れなければ、1文字目を使う
 function createNicknamer({ store, llm, takeBudget }) {
   return {
-    async ensure(uid, getName) {
+    // 初めて作ったときだけ、onNew(name, nick)を呼ぶ(導入の台詞を出すため)
+    async ensure(uid, getName, onNew = null) {
       const have = await store.getNick(uid);
       if (have) return have;
       const name = await getName();
       if (!name) return null;
       const viaLlm = (await takeBudget()) ? await llm(name) : null;
       const nick = viaLlm || fallbackNick(name);
-      if (nick) await store.setNick(uid, nick);
+      if (nick) {
+        await store.setNick(uid, nick);
+        if (onNew) onNew(name, nick);
+      }
       return nick;
     },
   };
+}
+
+// 初めて呼ぶときの導入。本人にだけ見せる(保存・ログ出力はしない)
+function introText(name, nick) {
+  return `ようこそ、おたくの名前は${name}かい。\n贅沢な名だねぇ。\nこれからは${nick}と呼ぶことにするよ。`;
 }
 
 // 「リセット」→「本当にリセットしますか」→「はい」で、あだ名だけを消す(管理者登録は、消さない)。
@@ -93,4 +102,4 @@ function createResetFlow({ store }) {
   };
 }
 
-module.exports = { createResetFlow, createNicknamer, nickWithLlm, fallbackNick, validNick, buildPrompt };
+module.exports = { introText, createResetFlow, createNicknamer, nickWithLlm, fallbackNick, validNick, buildPrompt };
