@@ -1,0 +1,28 @@
+# 一時workflow(#229): 自動マージが github-actions[bot] で行われる原因(BOT_TOKENが、PRのイベントで空になっていないか)を調べる。作成日 2026-12-04。調査後に削除する
+name: tmp-diagnose-bot-token
+on:
+  push:
+    branches: [claude/tmp-diagnose-229]
+  pull_request:
+    branches: [main]
+    paths: [".github/workflows/tmp-diagnose-bot-token.yml"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: BOT_TOKENの有無と有効性を調べる(値は出さない)
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          {
+            echo "event=$EVENT"
+            if [ -z "$BOT_TOKEN" ]; then echo "BOT_TOKEN: 空"; else
+              echo "BOT_TOKEN: 設定あり"
+              code=$(curl -s -o /tmp/u.json -w '%{http_code}' -H "Authorization: Bearer $BOT_TOKEN" https://api.github.com/user)
+              echo "GET /user: HTTP $code"
+              [ "$code" = 200 ] && echo "持ち主: $(jq -r .login /tmp/u.json)"
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
