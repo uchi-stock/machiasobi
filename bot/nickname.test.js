@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { createNicknamer, nickWithLlm, fallbackNick, validNick } = require("./nickname");
+const { createNicknamer, createResetFlow, nickWithLlm, fallbackNick, validNick } = require("./nickname");
 const { createMemoryStore } = require("./store");
 
 test("1文字目を、代わりのあだ名にする", () => {
@@ -45,4 +45,18 @@ test("delNickは、あだ名だけを消す", async () => {
   await store.setNick("U1", "千");
   await store.delNick("U1");
   assert.equal(await store.getNick("U1"), null);
+});
+
+test("リセットは、確認してから、あだ名だけを消す", async () => {
+  const store = createMemoryStore();
+  await store.setNick("U1", "千");
+  const f = createResetFlow({ store });
+  assert.equal(await f.handle("U1", "こんにちは"), null);
+  assert.match(await f.handle("U1", "リセット"), /本当にリセット/);
+  assert.match(await f.handle("U1", "いいえ"), /やめておく/);
+  assert.equal(await store.getNick("U1"), "千");
+  await f.handle("U1", "リセット");
+  assert.match(await f.handle("U1", "はい"), /消した/);
+  assert.equal(await store.getNick("U1"), null);
+  assert.equal(await f.handle("U1", "はい"), null);
 });

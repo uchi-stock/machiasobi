@@ -3,7 +3,7 @@ const crypto = require("crypto");
 
 const { cardFor, triviaCard } = require("./flex");
 const { emit } = require("./metric");
-const { createNicknamer, nickWithLlm } = require("./nickname");
+const { createNicknamer, createResetFlow, nickWithLlm } = require("./nickname");
 
 // LINEミニアプリのURL。LINEの中で開く(外部ブラウザへ飛ばない)
 const APP_URL = process.env.APP_URL || "https://miniapp.line.me/2012900620-yzLWV6Jn";
@@ -60,6 +60,12 @@ function getStore() {
     sharedStore = createDynamoStore({ tableName: process.env.TABLE_NAME, salt: process.env.LINE_CHANNEL_SECRET });
   }
   return sharedStore;
+}
+
+let resetFlow;
+function getResetFlow() {
+  if (!resetFlow) resetFlow = createResetFlow({ store: getStore() });
+  return resetFlow;
 }
 
 let nicknamer;
@@ -184,12 +190,7 @@ function getFlow() {
 
 // 通知の連携・スタッフ登録・つぶやきの順に試す。どれにも当たらなければ、null
 async function handleFlows(uid, text) {
-  // あだ名だけを消す(はじめからやり直して試す用)。管理者登録は、消さない
-  if (text.normalize("NFKC").replace(/\s+/g, "") === "リセット") {
-    await getStore().delNick(uid);
-    return "あだ名を消したよ。ブロックして解除すると、はじめましての挨拶から試せる。";
-  }
-  for (const get of [getNotifyFlow, getStaffFlow, getFlow]) {
+  for (const get of [getResetFlow, getNotifyFlow, getStaffFlow, getFlow]) {
     const t = await get().handle(uid, text);
     if (t !== null) return t;
   }
