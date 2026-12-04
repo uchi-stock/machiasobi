@@ -69,7 +69,7 @@ async function decide(tweets, body, setStatus) {
 }
 
 // ルートの表。staff: 運営の認証が要る、player: 参加者のトークンが要る、match: パスが正規表現のとき
-function buildRoutes(game, tweets, authorize) {
+function buildRoutes(game, tweets, authorize, lineUser) {
   const staff = (method, path, run) => ({ method, path, staff: true, run });
   const player = (method, path, run) => ({ method, path, player: true, run: ({ userId, body }) => run(userId, body) });
   const ok = (data) => json(200, data);
@@ -135,6 +135,16 @@ function buildRoutes(game, tweets, authorize) {
     player("GET", "/state", (u) => game.getState(u).then(ok)),
     player("POST", "/feed", (u, b) => game.feed(u, b.since).then(ok)),
     player("POST", "/link", (u, b) => game.link(u, b.code).then(ok)),
+    // LINEの中(ミニアプリ)では、検証済みのアクセストークンで、コード無しに連携する。LINEの外では、連携しない
+    {
+      method: "POST",
+      path: "/link/auto",
+      player: true,
+      run: async ({ event, userId }) => {
+        const lineUserId = lineUser ? await lineUser(event) : null;
+        return ok(lineUserId ? await game.linkAuto(userId, lineUserId) : { linked: false, reason: "no-line" });
+      },
+    },
     player("POST", "/unlink", (u) => game.unlink(u).then(ok)),
     // 不具合の報告(認証なし。1日の件数に上限。個人情報は、受け取らない)
     { method: "POST", path: "/client-error", run: async ({ event, body }) => ok(await game.reportClientError(body, event.headers && (event.headers["user-agent"] || event.headers["User-Agent"]))) },
@@ -151,10 +161,10 @@ function buildRoutes(game, tweets, authorize) {
   ];
 }
 
-function createHandler(game, { staffKey = "", tweets = null, lineStaff = null } = {}) {
+function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, lineUser = null } = {}) {
   // 運営の認証: 予備の合言葉(STAFF_KEYが設定されたとき)か、LINEログインのスタッフ名簿
   const authorize = async (event) => staffAuthorized(event, staffKey) || (lineStaff ? lineStaff(event) : false);
-  const routes = buildRoutes(game, tweets, authorize);
+  const routes = buildRoutes(game, tweets, authorize, lineUser);
   const find = (method, path) => {
     for (const r of routes) {
       if (r.method !== method) continue;
@@ -209,6 +219,7 @@ exports.handler = async (event) => {
     cached = createHandler(createGame(createDynamoRepo({ tableName: process.env.TABLE_NAME, courseId: process.env.COURSE_ID || "main" }), undefined, line), {
       staffKey: process.env.STAFF_KEY || "",
       tweets: tweetsRepo,
+      lineUser: require("./line-staff").createLineUserResolver({ loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID }),
       lineStaff: tweetsRepo
         ? require("./line-staff").createLineStaffVerifier({
             loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID,

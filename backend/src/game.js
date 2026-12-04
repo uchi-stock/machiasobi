@@ -65,6 +65,7 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
     HttpError,
     feed: feed.feed,
     link: feed.link,
+    linkAuto: feed.linkAuto,
     unlink: feed.unlink,
 
     async getState(userId) {
