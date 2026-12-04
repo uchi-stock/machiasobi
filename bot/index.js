@@ -2,6 +2,7 @@
 const crypto = require("crypto");
 
 const { cardFor, triviaCard } = require("./flex");
+const { emit } = require("./metric");
 
 // LINEミニアプリのURL。LINEの中で開く(外部ブラウザへ飛ばない)
 const APP_URL = process.env.APP_URL || "https://miniapp.line.me/2012900620-yzLWV6Jn";
@@ -97,7 +98,10 @@ async function reply(token, text, flexMessage = null, image = null) {
     console.error("image reply failed", res.status); // 画像が送れなければ、テキストだけで返す
   }
   const res = await postReply(token, [{ type: "text", text }]);
-  if (!res.ok) console.error("reply failed", res.status);
+  if (!res.ok) {
+    console.error("reply failed", res.status);
+    emit("ReplyFailed");
+  }
 }
 
 let staffFlow;
@@ -163,6 +167,7 @@ async function respond(ev) {
       if (t !== null) return { text: t };
     } catch (e) {
       console.error("tweet flow failed", e && e.message);
+      emit("FlowFailed");
       return { text: "ごめんね、いまは受け取れなかった。少し待って、もう一度ね。" };
     }
   }
