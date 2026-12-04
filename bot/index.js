@@ -3,6 +3,7 @@ const crypto = require("crypto");
 
 const { cardFor, triviaCard } = require("./flex");
 const { emit } = require("./metric");
+const { createNicknamer, nickWithLlm } = require("./nickname");
 
 // LINEミニアプリのURL。LINEの中で開く(外部ブラウザへ飛ばない)
 const APP_URL = process.env.APP_URL || "https://miniapp.line.me/2012900620-yzLWV6Jn";
@@ -33,7 +34,7 @@ function answer(event, name = null) {
   return "「スタート」で入口を案内する。「ヒント」で手がかりを出す。「つぶやく」で、町へのつぶやきを受け付ける。";
 }
 
-// 表示名を取得する。友だちでない・ブロック済み・グループ等で失敗したらnull（「あなた」と呼ぶ）にする。
+// 表示名を取得する。ユーザーの呼びかけには、使わない(あだ名を使う)。友だちでない・ブロック済み・グループ等で失敗したらnull（「あなた」と呼ぶ）にする。
 // 個人情報のため、保存もログ出力もしない
 async function displayName(event) {
   const userId = event.source && event.source.userId;
@@ -47,6 +48,30 @@ async function displayName(event) {
     return (p.displayName || "").slice(0, 30) || null;
   } catch (e) {
     console.error("profile failed", e && e.message); // 名前が取れなくても、「あなた」と呼ぶ
+    return null;
+  }
+}
+
+// あだ名で呼ぶ。本名では呼ばない。作れない・取れないときは、null(「あなた」と呼ぶ)
+let nicknamer;
+async function nickFor(event) {
+  const uid = event.source && event.source.userId;
+  if (!uid || event.source.type !== "user") return null;
+  try {
+    if (!nicknamer) {
+      const { createDynamoStore } = require("./store");
+      const store = createDynamoStore({ tableName: process.env.TABLE_NAME, salt: process.env.LINE_CHANNEL_SECRET });
+      const cap = Number(process.env.LLM_DAILY_CAP || 300);
+      nicknamer = createNicknamer({
+        store,
+        llm: (name) => nickWithLlm(name, { apiKey: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || undefined }),
+        takeBudget: () => store.takeLlmBudget(new Date().toISOString().slice(0, 10), cap),
+      });
+    }
+    return await nicknamer.ensure(uid, () => displayName(event));
+  } catch (e) {
+    console.error("nickname failed", e && e.message);
+    emit("NicknameFailed");
     return null;
   }
 }
@@ -176,7 +201,7 @@ async function respond(ev) {
     if (talk) return talk;
   }
   // 案内の返事は、カード(Flex Message)も添える。送れないときは、テキストで返す
-  const name = await displayName(ev);
+  const name = await nickFor(ev);
   return { text: answer(ev, name), flex: cardFor(ev, name ? `${name}さん` : "あなた", APP_URL) };
 }
 

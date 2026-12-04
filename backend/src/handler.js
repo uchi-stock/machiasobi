@@ -209,6 +209,7 @@ exports.handler = async (event) => {
     const line = tweetsRepo
       ? {
           consume: (c) => tweetsRepo.consumeLink(c),
+          nick: (uid) => tweetsRepo.getNick(require("./line-staff").hashUser(uid, process.env.LINE_CHANNEL_SECRET)),
           push: async (to, text) => {
             if (!token) return;
             const r = await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ to, messages: [{ type: "text", text }] }) });

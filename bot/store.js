@@ -68,6 +68,14 @@ function createDynamoStore({ tableName, salt, client, now = () => Date.now() }) 
         throw e;
       }
     },
+    // あだ名(表示名から作った、ひねった呼び名)。表示名そのものは、保存しない。90日で消える
+    async getNick(uid) {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `NICK#${hashUser(uid, salt)}`, SK: "N" } }));
+      return r.Item && r.Item.expiresAt > Math.floor(now() / 1000) ? r.Item.nick : null;
+    },
+    async setNick(uid, nick) {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `NICK#${hashUser(uid, salt)}`, SK: "N", nick, expiresAt: ttl(90 * DAY) } }));
+    },
     async putTweet(uid, t) {
       const id = `${t.createdAt}-${crypto.randomBytes(3).toString("hex")}`;
       await doc.send(
@@ -203,6 +211,9 @@ function createMemoryStore() {
     async clearState(uid) { states.delete(uid); },
     async countToday(uid, day) { return tweets.filter((t) => t.uid === uid && t.day === day).length; },
     async recentTweets(uid, day) { return tweets.filter((t) => t.uid === uid && t.day === day).map((t) => ({ hash: t.hash, createdAt: t.createdAt })); },
+    nicks: new Map(),
+    async getNick(uid) { return this.nicks.get(uid) || null; },
+    async setNick(uid, nick) { this.nicks.set(uid, nick); },
     staff: new Map(),
     setup: false,
     owner: false,

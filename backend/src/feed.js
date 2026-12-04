@@ -5,26 +5,40 @@
 const SIX_HOURS_MS = 6 * 3600 * 1000;
 const KINDS = new Set(["started", "solved", "done"]);
 
-const TEXT = { started: "だれかが、旅を始めたよ。", solved: "だれかが、謎を解いたよ。", done: "だれかが、最後までたどりついたよ。" };
+const VERB = { started: "旅を始めたよ。", solved: "謎を解いたよ。", done: "最後までたどりついたよ。" };
+// あだ名があれば「<あだ名>が、…」。無ければ「だれかが、…」(本名は使わない)
+const textOf = (kind, nick) => (nick ? nick + "さん" : "だれか") + "が、" + VERB[kind];
 const PUSH_GAP_MS = 3 * 60 * 1000; // 1人へのLINE通知は、3分に1回まで(月の通数を守る)
 const MAX_ATTEMPTS = 5;
 
-// line: { consume(code) → LINEのユーザーID または null, push(userId, text) }。無いときは、LINE通知をしない
+// line: { consume(code) → LINEのユーザーID または null, push(userId, text), nick(lineUserId) → あだ名 または null }。無いときは、LINE通知をしない
 function createFeed({ repo, now, load, line }) {
   const tag = (userId) => String(userId).slice(0, 8);
   const self = {
     // 進行の記録。失敗しても、ゲームは止めない
     async record(kind, userId) {
       if (!KINDS.has(kind) || !repo.putEvent) return;
+      const nick = await self.nickOf(userId);
       try {
-        await repo.putEvent({ at: now(), kind, by: tag(userId) });
+        await repo.putEvent({ at: now(), kind, by: tag(userId), ...(nick ? { nick } : {}) });
       } catch (e) {
         console.error("feed record failed", kind);
       }
-      await self.notify(kind, userId);
+      await self.notify(kind, userId, nick);
+    },
+    // この参加者のあだ名(LINEと連携していて、botが付けた場合だけ)。取れなければ、null
+    async nickOf(userId) {
+      try {
+        if (!line || !line.nick || !repo.getLink) return null;
+        const l = await repo.getLink(userId);
+        return l ? await line.nick(l.lineUserId) : null;
+      } catch (e) {
+        console.error("nick lookup failed", e && e.message);
+        return null;
+      }
     },
     // 連携した参加者へ、LINEで個別に知らせる(匿名)。送らない人は、画面内の通知と同じ(完走済み・6時間超)
-    async notify(kind, userId) {
+    async notify(kind, userId, nick = null) {
       if (!line || !line.push || !repo.listLinks) return;
       try {
         const t = now();
@@ -33,7 +47,7 @@ function createFeed({ repo, now, load, line }) {
           const p = await load(l.player);
           if (p.doneAt || (p.startedAt && t - p.startedAt >= SIX_HOURS_MS)) continue;
           await repo.putLink(l.player, { lineUserId: l.lineUserId, pushedAt: t });
-          await line.push(l.lineUserId, TEXT[kind]);
+          await line.push(l.lineUserId, textOf(kind, nick));
         }
       } catch (e) {
         console.error("line notify failed", e && e.message);
@@ -77,7 +91,7 @@ function createFeed({ repo, now, load, line }) {
       const from = Number(since);
       if (!Number.isFinite(from) || from <= 0 || !repo.listEvents) return { events: [], now: t };
       const list = await repo.listEvents(Math.max(from, t - SIX_HOURS_MS));
-      const events = list.filter((e) => e.by !== tag(userId)).map(({ at, kind }) => ({ at, kind })).slice(-20);
+      const events = list.filter((e) => e.by !== tag(userId)).map(({ at, kind, nick }) => ({ at, kind, ...(nick ? { nick } : {}) })).slice(-20);
       return { events, now: t };
     },
   };

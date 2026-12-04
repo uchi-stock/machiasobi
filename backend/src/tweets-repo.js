@@ -21,6 +21,11 @@ function createDynamoTweetsRepo({ tableName, client } = {}) {
       const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `STAFF#${hash}`, SK: "ROLE" } }));
       return r.Item ? r.Item.role : null;
     },
+    // botが付けたあだ名(表示名から作った呼び名)。無ければ、null
+    async getNick(hash) {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `NICK#${hash}`, SK: "N" } }));
+      return r.Item && r.Item.expiresAt > Math.floor(Date.now() / 1000) ? r.Item.nick : null;
+    },
     // 通知の連携コード(botが発行。10分有効)を、1回だけ使う。使えたら、LINEのユーザーIDを返す。使えなければ、null
     async consumeLink(code) {
       try {

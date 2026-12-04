@@ -56,6 +56,9 @@ function createMemoryRepo(course) {
     async putLink(player, link) {
       links.set(player, { ...link });
     },
+    async getLink(player) {
+      return links.has(player) ? { ...links.get(player) } : null;
+    },
     async delLink(player) {
       links.delete(player);
     },

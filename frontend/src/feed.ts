@@ -5,11 +5,17 @@ import { API, api } from "./api";
 // 最後まで終わった人・始めてから6時間以上の人には、サーバーが送らない
 const POLL_MS = 20000;
 const SHOW_MS = 5000;
-const TEXT: Record<string, string> = {
-  started: "だれかが、旅を始めた",
-  solved: "だれかが、謎を解いた",
-  done: "だれかが、最後までたどりついた",
+const VERB: Record<string, string> = {
+  started: "旅を始めた",
+  solved: "謎を解いた",
+  done: "最後までたどりついた",
 };
+// あだ名があれば「<あだ名>さんが、…」。無ければ「だれかが、…」
+export function feedText(kind: string, nick?: string): string {
+  if (!VERB[kind]) return "";
+  const who = nick ? nick + "さん" : "だれか";
+  return who + "が、" + VERB[kind];
+}
 
 export function useFeed(enabled: boolean): string {
   const [text, setText] = useState("");
@@ -20,11 +26,11 @@ export function useFeed(enabled: boolean): string {
     const tick = async () => {
       if (document.visibilityState === "hidden") return;
       try {
-        const r = (await api("/feed", "POST", { since })) as { events?: { kind: string }[]; now?: number };
+        const r = (await api("/feed", "POST", { since })) as { events?: { kind: string; nick?: string }[]; now?: number };
         if (typeof r.now === "number") since = r.now;
-        const last = (r.events ?? []).filter((e) => TEXT[e.kind]).pop();
+        const last = (r.events ?? []).filter((e) => VERB[e.kind]).pop();
         if (last) {
-          setText(TEXT[last.kind]);
+          setText(feedText(last.kind, last.nick));
           clearTimeout(hideTimer);
           hideTimer = setTimeout(() => setText(""), SHOW_MS);
         }
