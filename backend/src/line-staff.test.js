@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { createLineStaffVerifier, hashUser } = require("./line-staff");
+const { createLineStaffVerifier, createLineUserResolver, hashUser } = require("./line-staff");
 
 const ev = (token) => ({ headers: token ? { "x-line-access-token": token } : {} });
 const line = ({ clientId = "111", expires = 100, userId = "Uabc123", profileOk = true, verifyOk = true } = {}) => async (url) => {
@@ -45,4 +45,13 @@ test("チャネルidを複数指定すると、どれのトークンでも通る
   assert.equal(await mk("111")(ev("tok")), true);
   assert.equal(await mk("222")(ev("tok")), true);
   assert.equal(await mk("333")(ev("tok")), false);
+});
+
+test("LINEのユーザーIDを返す。トークン無し・別チャネル・期限切れ・通信失敗は、nullを返す", async () => {
+  const r = (f) => createLineUserResolver({ fetch: f, loginChannelId: "111" });
+  assert.equal(await r(line())(ev("tok")), "Uabc123");
+  assert.equal(await r(line())(ev()), null);
+  assert.equal(await r(line({ clientId: "999" }))(ev("tok")), null);
+  assert.equal(await r(line({ expires: 0 }))(ev("tok")), null);
+  assert.equal(await r(async () => { throw new Error("net"); })(ev("tok")), null);
 });

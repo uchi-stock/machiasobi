@@ -50,6 +50,12 @@ function createFeed({ repo, now, load, line }) {
       await repo.putLink(userId, { lineUserId, pushedAt: 0 });
       return { linked: true };
     },
+    // LINEの中(ミニアプリ)で遊ぶ人は、検証済みのLINEのユーザーIDで、コード無しで連携する
+    async linkAuto(userId, lineUserId) {
+      if (!line || !repo.putLink || !lineUserId) return { linked: false, reason: "unavailable" };
+      await repo.putLink(userId, { lineUserId, pushedAt: 0 });
+      return { linked: true };
+    },
     async unlink(userId) {
       if (repo.delLink) await repo.delLink(userId);
       return { linked: false };

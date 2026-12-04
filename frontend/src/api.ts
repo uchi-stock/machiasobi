@@ -23,7 +23,7 @@ export function lsSet(k: string, v: string): void {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any, sonarjs/redundant-type-aliases -- 通信の本文は形が決まらないため、any
 export type Json = any;
 
-export async function api(path: string, method: "GET" | "POST", body?: unknown): Promise<Json> {
+export async function api(path: string, method: "GET" | "POST", body?: unknown, extraHeaders?: Record<string, string>): Promise<Json> {
   let token = lsGet(TOKEN_KEY);
   if (!token) {
     const r = await fetch(API + "/session", { method: "POST" });
@@ -32,7 +32,7 @@ export async function api(path: string, method: "GET" | "POST", body?: unknown):
   }
   const res = await fetch(API + path, {
     method,
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", ...extraHeaders },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = (await res.json().catch(() => ({}))) as Json;

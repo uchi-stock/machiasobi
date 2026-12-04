@@ -80,3 +80,17 @@ test("連携した参加者へ、LINEで個別に知らせる(自分・完走済
   await g.unlink("b");
   assert.equal((await repo.listLinks()).length, 0);
 });
+
+test("LINEの中では、検証済みのIDで、コード無しに連携する。LINE通知が無効なら、連携しない", async () => {
+  const { createGame } = require("./game");
+  const { createMemoryRepo } = require("./memory-repo");
+  const sample = require("../content.sample.json");
+  const line = { consume: async () => null, push: async () => {} };
+  const repo = createMemoryRepo(sample);
+  const g = createGame(repo, () => 1_000_000, line);
+  assert.deepEqual(await g.linkAuto("p1", "Uline"), { linked: true });
+  assert.deepEqual(await repo.listLinks(), [{ player: "p1", lineUserId: "Uline", pushedAt: 0 }]);
+  assert.deepEqual(await g.linkAuto("p2", ""), { linked: false, reason: "unavailable" });
+  const off = createGame(createMemoryRepo(sample), () => 1_000_000, null);
+  assert.deepEqual(await off.linkAuto("p1", "Uline"), { linked: false, reason: "unavailable" });
+});
