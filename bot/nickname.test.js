@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { createNicknamer, createResetFlow, nickWithLlm, fallbackNick, validNick } = require("./nickname");
+const { introText, createNicknamer, createResetFlow, nickWithLlm, fallbackNick, validNick } = require("./nickname");
 const { createMemoryStore } = require("./store");
 
 test("1文字目を、代わりのあだ名にする", () => {
@@ -59,4 +59,13 @@ test("リセットは、確認してから、あだ名だけを消す", async ()
   assert.match(await f.handle("U1", "はい"), /消した/);
   assert.equal(await store.getNick("U1"), null);
   assert.equal(await f.handle("U1", "はい"), null);
+});
+
+test("初めて作ったときだけ、導入の台詞を出す", async () => {
+  const n = createNicknamer({ store: createMemoryStore(), llm: async () => "千", takeBudget: async () => true });
+  const seen = [];
+  await n.ensure("U1", async () => "千尋", (a, b) => seen.push([a, b]));
+  await n.ensure("U1", async () => "千尋", (a, b) => seen.push([a, b]));
+  assert.deepEqual(seen, [["千尋", "千"]]);
+  assert.match(introText("千尋", "千"), /おたくの名前は千尋かい[\s\S]*贅沢な名だねぇ[\s\S]*千と呼ぶ/);
 });
