@@ -1,3 +1,16 @@
+# [1.3.0](https://github.com/uchi-stock/machiasobi/compare/v1.2.0...v1.3.0) (2026-12-04)
+
+
+### Bug Fixes
+
+* **bot:** notify.jsをzipに含め、取りこぼしを防ぐテストを足す([#254](https://github.com/uchi-stock/machiasobi/issues/254)) ([#255](https://github.com/uchi-stock/machiasobi/issues/255)) ([c333c9f](https://github.com/uchi-stock/machiasobi/commit/c333c9f99e763d44f498c20a1b7b8e7affd9fd71))
+
+
+### Features
+
+* **bot:** 処理の失敗をメトリクスにして、アラームで検知する([#259](https://github.com/uchi-stock/machiasobi/issues/259)) ([#260](https://github.com/uchi-stock/machiasobi/issues/260)) ([f22f16d](https://github.com/uchi-stock/machiasobi/commit/f22f16d27e228d1f1be9b88ffa743431bece645c))
+* LINEの中で遊ぶ人は、コード無しで、進行のLINE通知に自動で連携する([#263](https://github.com/uchi-stock/machiasobi/issues/263)) ([#264](https://github.com/uchi-stock/machiasobi/issues/264)) ([9c48cf3](https://github.com/uchi-stock/machiasobi/commit/9c48cf34acd4363d1111be2634e71fda28a56ca2))
+
 # [1.2.0](https://github.com/uchi-stock/machiasobi/compare/v1.1.0...v1.2.0) (2026-12-03)
 
 
