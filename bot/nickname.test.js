@@ -39,3 +39,10 @@ test("あだ名を作って保存し、2回目は作り直さない。予算が�
   assert.equal(await noBudget.ensure("U2", async () => "ゆうこ"), "ゆ");
   assert.equal(await noBudget.ensure("U3", async () => null), null);
 });
+
+test("delNickは、あだ名だけを消す", async () => {
+  const store = createMemoryStore();
+  await store.setNick("U1", "千");
+  await store.delNick("U1");
+  assert.equal(await store.getNick("U1"), null);
+});

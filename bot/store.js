@@ -76,6 +76,9 @@ function createDynamoStore({ tableName, salt, client, now = () => Date.now() }) 
     async setNick(uid, nick) {
       await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `NICK#${hashUser(uid, salt)}`, SK: "N", nick, expiresAt: ttl(90 * DAY) } }));
     },
+    async delNick(uid) {
+      await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK: `NICK#${hashUser(uid, salt)}`, SK: "N" } }));
+    },
     async putTweet(uid, t) {
       const id = `${t.createdAt}-${crypto.randomBytes(3).toString("hex")}`;
       await doc.send(
@@ -214,6 +217,7 @@ function createMemoryStore() {
     nicks: new Map(),
     async getNick(uid) { return this.nicks.get(uid) || null; },
     async setNick(uid, nick) { this.nicks.set(uid, nick); },
+    async delNick(uid) { this.nicks.delete(uid); },
     staff: new Map(),
     setup: false,
     owner: false,
