@@ -159,6 +159,31 @@ Resources:
       Threshold: 8000
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
+  # 処理の失敗(botが自分で受け止めて返信するため、Lambdaのエラーには数えられない)。bot/metric.jsが、ログから数える
+  FlowFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: LINE botの処理が失敗した(返信は、お詫びの文になる)
+      Namespace: machiasobi/bot
+      MetricName: FlowFailed
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+  ReplyFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: LINEへの返信が失敗した(トークン・LINE側の障害の疑い)
+      Namespace: machiasobi/bot
+      MetricName: ReplyFailed
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
 Outputs:
   WebhookUrl:
     Value: !GetAtt Url.FunctionUrl

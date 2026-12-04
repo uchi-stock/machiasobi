@@ -56,7 +56,7 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: |
-          (cd bot && zip -q ../bot.zip index.js moderation.js tweets.js store.js summarize.js llm-json.js staff.js notify.js flex.js chat.js sengawa-trivia.json)
+          (cd bot && zip -q ../bot.zip index.js moderation.js tweets.js store.js summarize.js llm-json.js staff.js notify.js metric.js flex.js chat.js sengawa-trivia.json)
           for fn in machiasobi-line-bot machiasobi-summarize; do
             aws lambda update-function-code --function-name "$fn" --zip-file fileb://bot.zip > /dev/null
             aws lambda wait function-updated --function-name "$fn"
