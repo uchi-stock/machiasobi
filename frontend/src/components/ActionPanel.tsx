@@ -18,6 +18,7 @@ export function ActionPanel({ action, onSolved }: { action: Action; onSolved: (s
   const [note, setNote] = useState("");
   const [started, setStarted] = useState(false);
   const [showTap, setShowTap] = useState(false);
+  const [autoFailed, setAutoFailed] = useState(false);
   const [pop, setPop] = useState(0);
   const stopRef = useRef<() => void>(() => {});
   const tapRef = useRef<() => void>(() => {});
@@ -131,9 +132,15 @@ export function ActionPanel({ action, onSolved }: { action: Action; onSolved: (s
       await run(ok);
     } catch (e) {
       setNote((e as Error).message);
+      setAutoFailed(true);
     }
     if (!ok) setShowTap(true);
   }
+
+  // 振る出題は、開始ボタンなしで、自動で始める。始められなかったときだけ、ボタンを出す
+  useEffect(() => {
+    if (action.type === "shake") void onStart();
+  }, []);
 
   const unit = action.type === "shake" ? " 回" : " 秒";
   return (
@@ -144,7 +151,7 @@ export function ActionPanel({ action, onSolved }: { action: Action; onSolved: (s
       <p id="act-progress" className="bottle">
         {progressText(shown, total, note)}
       </p>
-      {!started && (
+      {!started && (action.type !== "shake" || autoFailed) && (
         <button id="act-start" onClick={onStart}>
           はじめる
         </button>

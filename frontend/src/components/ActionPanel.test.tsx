@@ -16,8 +16,7 @@ describe("ActionPanel", () => {
     const onSolved = vi.fn();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     render(<ActionPanel action={{ type: "shake", count: 2 }} onSolved={(s) => { done++; onSolved(s); }} />);
-    expect(screen.getByText("はじめる")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("はじめる"));
+    expect(screen.queryByText("はじめる")).toBeNull(); // 振る出題は、開始ボタンなしで始まる
     const tap = await screen.findByText("センサーを使わず、タップで進める");
     fireEvent.click(tap);
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });

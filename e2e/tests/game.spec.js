@@ -38,7 +38,7 @@ async function playToCoop(p) {
   }
   await teleport(p);
   await p.waitForSelector("#act:not([hidden])");
-  await p.click("#act-start");
+  // 振る出題は、開始ボタンなしで、自動で始まる(センサーが無い環境では、タップの代替が出る)
   await p.waitForSelector("#act-tap:not([hidden])", { timeout: 8000 });
   for (let i = 0; i < 3; i++) { await p.click("#act-tap"); await p.waitForTimeout(300); }
   await expect(p.locator("#bottle")).toContainText("●●●", { timeout: 15000 });
@@ -103,15 +103,8 @@ test("二人で最後まで: 同時でないと進まず、同時に振ると進
   await Promise.all([playToCoop(A), playToCoop(B)]);
 
   await expect(A.locator("#act-start")).toBeHidden();
-  await A.click("#coop-open");
-  await A.waitForSelector("#coop-room:not([hidden])");
-  const code = (await A.textContent("#coop-code-show")).replace(/\D/g, "");
-  expect(code).toHaveLength(4);
-  await B.fill("#coop-code", code);
-  await B.click("#coop-join");
-  await B.waitForSelector("#coop-room:not([hidden])");
-  await A.waitForFunction(() => document.getElementById("coop-members").textContent.includes("2 / 2"), null, { timeout: 5000 });
-  await captureScreenshot(A, testInfo, `${TAG}-04-coop`, `${LABEL}: 協力の部屋(二人がそろった)`);
+  await expect(A.locator("#coop-go")).toBeVisible();
+  await captureScreenshot(A, testInfo, `${TAG}-04-coop`, `${LABEL}: 協力の画面(合言葉なし。同じ場所で同時に振る)`);
 
   // 同時でない: Aだけが先に振る
   await A.click("#coop-go");
