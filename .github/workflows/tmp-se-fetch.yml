@@ -1,0 +1,40 @@
+# 正解の効果音の候補(OpenGameArt、CC0)を取得して、試聴用に置く一時workflow。目的: #276 / 作成日: 2026-12-05
+name: tmp-se-fetch
+on:
+  push:
+    branches: [claude/audio-correct-se-276]
+    paths: [.github/workflows/tmp-se-fetch.yml]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg unzip
+      - name: Fetch
+        run: |
+          mkdir -p w out
+          while read -r id slug; do
+            curl -sSL -A "Mozilla/5.0" "https://opengameart.org/content/$slug" -o "w/$slug.html"
+            lic=$(grep -oE 'CC0|CC-BY[^<"]{0,8}|OGA-BY[^<"]{0,6}|GPL[^<"]{0,5}' "w/$slug.html" | sort -u | tr '\n' ' ')
+            author=$(grep -oE 'href="/users/[^"]+"[^>]*>[^<]+' "w/$slug.html" | head -1 | sed 's/.*>//')
+            url=$(grep -oE 'https://opengameart.org/sites/default/files/[^"]+\.(mp3|ogg|wav|zip)' "w/$slug.html" | grep -v '/styles/' | sort -u | head -1)
+            echo "$id | $slug | license: $lic | author: $author | file: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ -z "$url" ] && continue
+            f="w/$id.${url##*.}"; curl -sSL "$url" -o "$f"
+            if [ "${f##*.}" = zip ]; then mkdir "w/$id"; unzip -q "$f" -d "w/$id"; f=$(find "w/$id" -type f \( -name '*.mp3' -o -name '*.ogg' -o -name '*.wav' \) | head -1); fi
+            ffmpeg -loglevel error -y -i "$f" -t 4 -ac 2 -b:a 96k "out/$id.mp3"
+          done <<'LIST'
+          se-bell pleasing-bell-sound-effect
+          se-jingle win-jingle
+          se-complete completion-sound
+          LIST
+          ls -l out | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        run: |
+          git config user.name github-actions && git config user.email actions@github.com
+          git checkout --orphan audio-samples-se && git rm -rfq . || true
+          mkdir -p se && cp out/*.mp3 se/
+          git add se && git commit -qm "se candidates" && git push -f origin audio-samples-se
+          for f in se/*.mp3; do echo "- [${f##*/}](https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/audio-samples-se/$f)"; done | tee -a "$GITHUB_STEP_SUMMARY"
