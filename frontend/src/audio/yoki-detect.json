@@ -1,0 +1,17 @@
+{
+  "scene": "yoki-detect",
+  "durationMs": 60000,
+  "steps": [
+    { "at": 0, "kind": "ambient", "id": "wind" },
+    { "at": 0, "kind": "voice", "id": "narration-intro" },
+    { "at": 5000, "kind": "bgm", "id": "uneasy" },
+    { "at": 15000, "kind": "se", "id": "radar-ping" },
+    { "at": 20000, "kind": "se", "id": "radar-ping" },
+    { "at": 25000, "kind": "se", "id": "radar-ping" },
+    { "at": 30000, "kind": "se", "id": "reveal" },
+    { "at": 31000, "kind": "voice", "id": "character-discovery" },
+    { "at": 45000, "kind": "stop", "id": "uneasy" },
+    { "at": 45000, "kind": "bgm", "id": "adventure" },
+    { "at": 46000, "kind": "voice", "id": "narration-outro" }
+  ]
+}
