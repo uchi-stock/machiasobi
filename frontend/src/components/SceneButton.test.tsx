@@ -1,15 +1,23 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { audioManager } from "../audio/tonePlayer";
 import { SceneButton } from "./SceneButton";
 
 vi.mock("../audio/tonePlayer", () => ({ audioManager: { play: vi.fn(), stop: vi.fn() } }));
 
 describe("SceneButton", () => {
-  it("押すと再生中の表示になり、もう一度押すと止まる", () => {
-    render(<SceneButton />);
+  it("画面が出たら、声以外が自動で鳴り、声はボタンで鳴る", () => {
+    vi.useFakeTimers();
+    const { unmount } = render(<SceneButton />);
+    vi.advanceTimersByTime(1);
+    const calls = () => vi.mocked(audioManager.play).mock.calls.map((c) => c[0]);
+    expect(calls()).toContain("ambient");
+    expect(calls()).not.toContain("voice");
     fireEvent.click(screen.getByRole("button"));
-    expect(screen.getByRole("button").textContent).toBe("音を止める");
-    fireEvent.click(screen.getByRole("button"));
-    expect(screen.getByRole("button").textContent).toContain("聞く");
+    vi.advanceTimersByTime(1);
+    expect(calls()).toContain("voice");
+    expect(screen.getByRole("button").textContent).toContain("読み上げ中");
+    unmount();
+    vi.useRealTimers();
   });
 });
