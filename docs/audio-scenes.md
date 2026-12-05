@@ -7,6 +7,7 @@
 - `frontend/src/audio/scene.ts`: シーン定義を検証し、時刻どおりに再生する（`validateScene`・`playScene`）
 - `frontend/src/audio/yoki-detect.json`: 試作の1シーン（妖気探知体験・60秒）
 - `frontend/src/audio/manager.ts`: 音源ファイル（BGM・環境音・ボイス）と合成音の効果音を鳴らす。ボイス中は、BGM・環境音の音量を下げる（ダッキング）。ミュート・全体の音量にも対応
+- `frontend/src/audio/split.ts`: シーンを、自動で鳴らす部分（効果音・BGM・環境音）と、ボタンで鳴らす部分（声の読み上げ）に分ける。画面（`SceneButton`）は、前者を画面が出たときに自動で、後者を「読み上げを聞く」ボタンで鳴らす
 - `frontend/src/audio/manifest.json`: 素材一覧（ID・種類・ファイルのURL・音量・ループ）。`file`が無い効果音は、合成音で鳴らす
 - `frontend/src/audio/tonePlayer.ts`: 合成音の効果音と、画面から使う`audioManager`
 - 既存の`frontend/src/sfx.ts`が、iPhone向けの解錠・消音スイッチ対策を持つ。新しい音も、これを通す
