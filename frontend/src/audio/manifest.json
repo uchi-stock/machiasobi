@@ -1,4 +1,23 @@
 {
-  "radar-ping": { "kind": "se" },
-  "reveal": { "kind": "se" }
+  "radar-ping": {
+    "kind": "se"
+  },
+  "reveal": {
+    "kind": "se"
+  },
+  "narration-intro": {
+    "kind": "voice",
+    "file": "audio/voices/narration-intro.mp3",
+    "volume": 1
+  },
+  "character-discovery": {
+    "kind": "voice",
+    "file": "audio/voices/character-discovery.mp3",
+    "volume": 1
+  },
+  "narration-outro": {
+    "kind": "voice",
+    "file": "audio/voices/narration-outro.mp3",
+    "volume": 1
+  }
 }
