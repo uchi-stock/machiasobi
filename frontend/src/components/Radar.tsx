@@ -1,7 +1,24 @@
 import { useEffect, useRef } from "react";
 
+// 序盤の見た目: 輪・目盛り・北の文字は出さず、気配の方向を指す光の筋と、強さ(長さ・濃さ)だけを見せる
+function drawSimple(c: CanvasRenderingContext2D, W: number, distance: number | null, bearing: number) {
+  if (distance == null) return;
+  const cx = W / 2;
+  const strength = Math.max(0, Math.min(1, 1 - distance / 600));
+  const len = cx * (0.25 + 0.7 * strength);
+  const x = cx + Math.sin(bearing) * len;
+  const y = cx - Math.cos(bearing) * len;
+  c.strokeStyle = `rgba(79,209,197,${0.25 + 0.75 * strength})`;
+  c.lineWidth = 6 + 14 * strength;
+  c.lineCap = "round";
+  c.beginPath();
+  c.moveTo(cx, cx);
+  c.lineTo(x, y);
+  c.stroke();
+}
+
 // 気配のレーダー。distance(m)とbearing(rad)が無いときは、輪だけを描く
-export function Radar({ distance, bearing }: { distance: number | null; bearing: number }) {
+export function Radar({ distance, bearing, simple = false }: { distance: number | null; bearing: number; simple?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current;
@@ -10,6 +27,10 @@ export function Radar({ distance, bearing }: { distance: number | null; bearing:
     const W = cv.width;
     const cx = W / 2;
     c.clearRect(0, 0, W, W);
+    if (simple) {
+      drawSimple(c, W, distance, bearing);
+      return;
+    }
     c.strokeStyle = "#2a3548";
     c.lineWidth = 2;
     for (const r of [0.3, 0.6, 0.95]) {
@@ -36,6 +57,6 @@ export function Radar({ distance, bearing }: { distance: number | null; bearing:
     c.beginPath();
     c.arc(x, y, 40 + 60 * strength, 0, 7);
     c.fill();
-  }, [distance, bearing]);
+  }, [distance, bearing, simple]);
   return <canvas id="radar" ref={ref} width={640} height={640} />;
 }
