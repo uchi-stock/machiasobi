@@ -20,6 +20,6 @@
 ## 実音源へ替えるとき
 
 - `manifest.json`へ、素材のID・種類・`file`を足す。シーン定義は、変えない
-- 素材ごとの入手元・ライセンス・入手日（または、生成方法）は、`docs/audio-credits.md`へ記録する（素材を足すときに作る）
+- 素材ごとの入手元・ライセンス・入手日（または、生成方法）は、[audio-credits.md](audio-credits.md)へ記録する
 - 使う場面では、`playScene(scene, audioManager)`を呼ぶ
 - iPhone（Safari・LINE内）での実機確認は、[`device-compat.md`](device-compat.md)の手順に足す
