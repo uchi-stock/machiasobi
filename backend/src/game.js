@@ -120,7 +120,7 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
           await repo.putProgress(userId, p);
           await stat(`reached#${sid(c, p)}`);
         }
-        return atView(spot, p);
+        return atView(spot, p, c.meta);
       }
       return { status: "far", distance: Math.round(d / 10) * 10, bearing: bearing({ lat, lng }, spot) };
     },

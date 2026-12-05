@@ -4,6 +4,7 @@ import { getSpeechRec } from "../hooks";
 import { vibrate } from "../sfx";
 import { ActionPanel, type Action } from "./ActionPanel";
 import { CoopPanel } from "./CoopPanel";
+import { StreetViewPast } from "./StreetViewPast";
 
 type Msg = { text: string; ng: boolean };
 
@@ -87,6 +88,7 @@ export function Riddle({ r, role, onSolved }: { r: Json; role: string; onSolved:
       <p id="intro" className="mute">{r.intro}</p>
       <p id="q">{r.question}</p>
       {imgSrc && <img id="qimg" src={imgSrc} alt={r.imageAlt || ""} style={{ width: "100%", borderRadius: 10, margin: "8px 0" }} />}
+      {r.streetView && <StreetViewPast lat={r.streetView.lat} lng={r.streetView.lng} apiKey={r.streetView.key} />}
       {action && <ActionBox action={action} spotName={r.spotName} onSolved={onSolved} />}
       <p id="role-hint" className="mute">{r.roleHint ? `（${role}だけに見える手がかり）${r.roleHint}` : ""}</p>
       {!(action && !r.textAnswer) && (
