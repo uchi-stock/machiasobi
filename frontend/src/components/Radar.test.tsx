@@ -43,3 +43,12 @@ describe("Radar(序盤の見た目)", () => {
     expect(ctx.lineTo).not.toHaveBeenCalled();
   });
 });
+
+describe("screenAngle", () => {
+  it("向きが無ければ北が上。向きがあれば、向いている方向が上になる", async () => {
+    const { screenAngle } = await import("./Radar");
+    expect(screenAngle(1, null)).toBe(1);
+    expect(screenAngle(Math.PI / 2, 90)).toBeCloseTo(0);
+    expect(screenAngle(0, 90)).toBeCloseTo(-Math.PI / 2);
+  });
+});
