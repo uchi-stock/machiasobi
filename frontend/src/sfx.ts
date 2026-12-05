@@ -102,6 +102,7 @@ function playToneEl(freq: number, dur: number, gain: number): void {
 }
 
 export function unlockAudio(): void {
+  primeCorrect();
   playSilentAudio();
   unlockToneEls();
   try {
@@ -160,9 +161,36 @@ export function shakeSfx(n: number): void {
 }
 // 正解したときの効果音(CC0の鈴の音。出典は docs/audio-credits.md)。解錠済みのaudio要素を使う。要素が無いときは、合成音で代える
 export const CORRECT_URL = "audio/se/correct.mp3";
+// 正解の音は、専用のaudio要素を、最初の操作の中で、読み込んで解錠しておく。鳴らすときに、音源を差し替えない(iPhoneで、答えの送信を待ったあとでも鳴らすため)
+let correctEl: HTMLAudioElement | null = null;
+let correctPrimed = false;
+function primeCorrect(): void {
+  try {
+    if (typeof Audio === "undefined" || correctPrimed) return;
+    correctEl ??= new Audio(CORRECT_URL);
+    correctEl.preload = "auto";
+    correctEl.volume = 0;
+    const el = correctEl;
+    void Promise.resolve(el.play())
+      .then(() => {
+        try { el.pause(); el.currentTime = 0; } catch { /* 解錠だけが目的 */ }
+        correctPrimed = true;
+      })
+      .catch(() => undefined);
+  } catch {
+    /* 音が鳴らないだけ */
+  }
+}
 export function correctSfx(): void {
   if (!soundOn) return;
   try {
+    if (correctEl && correctPrimed) {
+      correctEl.volume = 1;
+      correctEl.currentTime = 0;
+      void Promise.resolve(correctEl.play()).catch(() => doneSfx());
+      vibrate(200);
+      return;
+    }
     if (toneEls.length > 0) {
       const el = toneEls[toneNext++ % toneEls.length];
       el.src = CORRECT_URL;
