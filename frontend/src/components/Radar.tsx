@@ -1,19 +1,37 @@
 import { useEffect, useRef } from "react";
 
-// 序盤の見た目: 輪・目盛り・北の文字は出さず、気配の方向を指す光の筋と、強さ(長さ・濃さ)だけを見せる
-function drawSimple(c: CanvasRenderingContext2D, W: number, distance: number | null, bearing: number) {
+// 序盤の反応(0〜1と、向きの一致0〜1)。向きを合わせると大きくなり、近いほどさらに大きくなる
+export function reactionOf(distance: number, bearing: number, heading: number): { size: number; align: number } {
+  const strength = Math.max(0, Math.min(1, 1 - distance / 600));
+  const delta = bearing - (heading * Math.PI) / 180;
+  const align = Math.pow((1 + Math.cos(delta)) / 2, 3); // 正面で1。横向きで約0.13、真後ろで0
+  return { size: (0.2 + 0.8 * align) * (0.15 + 0.85 * strength), align };
+}
+
+// 序盤の見た目。端末の向きが取れるときは、図を回さず、中央の光の大きさだけで反応を見せる。取れないときは、方向の筋(北が上)
+function drawSimple(c: CanvasRenderingContext2D, W: number, distance: number | null, bearing: number, heading: number | null) {
   if (distance == null) return;
   const cx = W / 2;
+  if (heading !== null) {
+    const { size } = reactionOf(distance, bearing, heading);
+    const r = cx * (0.08 + 0.87 * size);
+    const g = c.createRadialGradient(cx, cx, 0, cx, cx, r);
+    g.addColorStop(0, `rgba(79,209,197,${0.35 + 0.65 * size})`);
+    g.addColorStop(1, "rgba(79,209,197,0)");
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(cx, cx, r, 0, 7);
+    c.fill();
+    return;
+  }
   const strength = Math.max(0, Math.min(1, 1 - distance / 600));
   const len = cx * (0.25 + 0.7 * strength);
-  const x = cx + Math.sin(bearing) * len;
-  const y = cx - Math.cos(bearing) * len;
   c.strokeStyle = `rgba(79,209,197,${0.25 + 0.75 * strength})`;
   c.lineWidth = 6 + 14 * strength;
   c.lineCap = "round";
   c.beginPath();
   c.moveTo(cx, cx);
-  c.lineTo(x, y);
+  c.lineTo(cx + Math.sin(bearing) * len, cx - Math.cos(bearing) * len);
   c.stroke();
 }
 
@@ -33,7 +51,7 @@ export function Radar({ distance, bearing, simple = false, heading = null }: { d
     const cx = W / 2;
     c.clearRect(0, 0, W, W);
     if (simple) {
-      drawSimple(c, W, distance, screenAngle(bearing, heading));
+      drawSimple(c, W, distance, bearing, heading);
       return;
     }
     c.strokeStyle = "#2a3548";

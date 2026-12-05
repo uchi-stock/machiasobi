@@ -52,3 +52,29 @@ describe("screenAngle", () => {
     expect(screenAngle(0, 90)).toBeCloseTo(-Math.PI / 2);
   });
 });
+
+describe("reactionOf(序盤の反応)", () => {
+  it("向きが合うほど大きく、近いほどさらに大きい", async () => {
+    const { reactionOf } = await import("./Radar");
+    const facing = reactionOf(300, 0, 0).size;
+    const side = reactionOf(300, 0, 90).size;
+    const back = reactionOf(300, 0, 180).size;
+    expect(facing).toBeGreaterThan(side);
+    expect(side).toBeGreaterThan(back);
+    expect(reactionOf(50, 0, 0).size).toBeGreaterThan(facing);
+    expect(reactionOf(50, 0, 180).size).toBeGreaterThan(reactionOf(500, 0, 180).size);
+  });
+  it("正面・近距離で、ほぼ最大。遠くて後ろ向きで、最小に近い", async () => {
+    const { reactionOf } = await import("./Radar");
+    expect(reactionOf(0, 1, (1 * 180) / Math.PI).size).toBeCloseTo(1, 1);
+    expect(reactionOf(1000, 0, 180).size).toBeLessThan(0.05);
+  });
+  it("向きが取れるときは、図を回さず、光の円だけを描く", () => {
+    const ctx = { ...stubCanvas(), moveTo: vi.fn(), lineTo: vi.fn(), lineCap: "" };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+    render(<Radar distance={100} bearing={1} heading={30} simple />);
+    expect(ctx.createRadialGradient).toHaveBeenCalled();
+    expect(ctx.lineTo).not.toHaveBeenCalled();
+    expect(ctx.fillText).not.toHaveBeenCalled();
+  });
+});
