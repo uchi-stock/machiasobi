@@ -55,6 +55,13 @@ const requireTweets = (tweets) => {
   if (!tweets) throw new HttpError(503, "つぶやきのテーブルが、まだ使えません");
   return tweets;
 };
+// 履歴の日付(日本時間, YYYY-MM-DD)。無指定は、きょう
+const historyDay = (event) => {
+  const d = event.queryStringParameters && event.queryStringParameters.day;
+  if (d === undefined || d === "") return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new HttpError(400, "dayは、YYYY-MM-DDです");
+  return d;
+};
 const statusOf = (event) => {
   const status = (event.queryStringParameters && event.queryStringParameters.status) || "review";
   if (!STATUSES.has(status)) throw new HttpError(400, "状態が不正です");
@@ -78,6 +85,10 @@ function buildRoutes(game, tweets, authorize, lineUser) {
     staff("POST", "/staff/redeem", async ({ body }) => ok(await game.redeem(body.code, body.confirm === true))),
     // 運営用: つぶやき・記憶の確認・承認・却下・削除
     staff("GET", "/staff/tweets", async ({ event }) => ok({ tweets: await requireTweets(tweets).listByStatus(statusOf(event)) })),
+    staff("GET", "/staff/history", async ({ event }) => {
+      const day = historyDay(event);
+      return ok({ day, items: await requireTweets(tweets).listHistory(day) });
+    }),
     staff("POST", "/staff/tweets/decision", ({ body }) => decide(requireTweets(tweets), body, (id, st) => tweets.setStatus(id, st))),
     staff("GET", "/staff/memories", async ({ event }) => ok({ memories: await requireTweets(tweets).listMemories(statusOf(event)) })),
     staff("POST", "/staff/memories/decision", ({ body }) => decide(requireTweets(tweets), body, (id, st) => tweets.setMemoryStatus(id, st))),

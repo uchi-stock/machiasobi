@@ -177,3 +177,15 @@ test("CORS: 許可した複数のオリジンのうち、リクエストのOrigi
   if (prev === undefined) delete process.env.ALLOWED_ORIGIN; else process.env.ALLOWED_ORIGIN = prev;
   delete require.cache[require.resolve("./handler")];
 });
+
+test("運営用の会話の履歴API: 認証・日付ごとの一覧・日付の検証", async () => {
+  const tweets = createMemoryTweetsRepo([]);
+  tweets.history.push({ day: "2026-12-05", at: 2, nick: "千", input: "ヒント", reply: "立ち止まって" }, { day: "2026-12-04", at: 1, nick: "だれか", input: "x", reply: "y" });
+  const h = createHandler(createGame(createMemoryRepo(course)), { staffKey: "secret-key", tweets });
+  const req = (key, query) => h({ requestContext: { http: { method: "GET" } }, rawPath: "/staff/history", headers: key ? { "x-staff-key": key } : {}, queryStringParameters: query });
+  assert.equal((await req(undefined)).statusCode, 401);
+  const r = JSON.parse((await req("secret-key", { day: "2026-12-05" })).body);
+  assert.deepEqual(r, { day: "2026-12-05", items: [{ at: 2, nick: "千", input: "ヒント", reply: "立ち止まって" }] });
+  assert.equal((await req("secret-key", { day: "x" })).statusCode, 400);
+  assert.equal((await req("secret-key")).statusCode, 200);
+});

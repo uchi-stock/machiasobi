@@ -59,6 +59,13 @@ function createDynamoTweetsRepo({ tableName, client } = {}) {
       );
       return { approved, review, rejected, summarized, memoriesApproved: memApproved, memoriesReview: memReview };
     },
+    // 会話の履歴(bot)。日付(日本時間, YYYY-MM-DD)ごと。新しい順
+    async listHistory(day, limit = 200) {
+      const r = await doc.send(
+        new QueryCommand({ TableName: tableName, KeyConditionExpression: "PK = :p", ExpressionAttributeValues: { ":p": `HIST#${day}` }, ScanIndexForward: false, Limit: limit }),
+      );
+      return (r.Items || []).map((i) => ({ at: i.at, nick: i.nick, input: i.input, reply: i.reply }));
+    },
     async listByStatus(status, limit = 50) {
       const r = await doc.send(
         new QueryCommand({
@@ -140,6 +147,8 @@ function createMemoryTweetsRepo(items = []) {
       if (!m) throw new Error("not found");
       m.status = status;
     },
+    history: [],
+    async listHistory(day) { return this.history.filter((h) => h.day === day).map(({ at, nick, input, reply }) => ({ at, nick, input, reply })); },
     async listByStatus(status) { return rows.filter((r) => r.status === status).map((r) => ({ ...r })); },
     async setStatus(id, status) {
       const r = rows.find((x) => x.id === id);
