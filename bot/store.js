@@ -79,6 +79,16 @@ function createDynamoStore({ tableName, salt, client, now = () => Date.now() }) 
     async delNick(uid) {
       await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK: `NICK#${hashUser(uid, salt)}`, SK: "N" } }));
     },
+    // 入力と返答の履歴。日付(日本時間)ごとにまとめる。保持期間は、無期限(TTLなし)
+    async putHistory(h) {
+      const day = new Date(h.at + 9 * 3600 * 1000).toISOString().slice(0, 10);
+      await doc.send(
+        new PutCommand({
+          TableName: tableName,
+          Item: { PK: `HIST#${day}`, SK: `${String(h.at).padStart(15, "0")}#${crypto.randomBytes(3).toString("hex")}`, ...h },
+        }),
+      );
+    },
     async putTweet(uid, t) {
       const id = `${t.createdAt}-${crypto.randomBytes(3).toString("hex")}`;
       await doc.send(
@@ -257,6 +267,8 @@ function createMemoryStore() {
       this.llmCalls += 1;
       return true;
     },
+    history: [],
+    async putHistory(h) { this.history.push({ ...h }); },
     async putTweet(uid, t) { tweets.push({ uid, id: tweets.length + 1, ...t }); },
     memories: [],
     async listByStatus(status) { return tweets.filter((t) => t.status === status).map((t) => ({ pk: `USER#${t.uid}`, sk: `TWEET#${t.id}`, text: t.text })); },
