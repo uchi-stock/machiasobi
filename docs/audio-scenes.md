@@ -19,4 +19,4 @@
 
 - `Player`を実装し、`playScene`へ渡す。シーン定義は、変えない
 - 素材のID・用途・生成プロンプト・モデル・生成日・商用条件は、素材一覧（`audio-manifest.json`、未作成）へ記録する
-- iPhone（Safari・LINE内）での実機確認は、`docs/device-compat.md`の手順に足す
+- iPhone（Safari・LINE内）での実機確認は、[`device-compat.md`](device-compat.md)の手順に足す
