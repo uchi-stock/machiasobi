@@ -146,9 +146,16 @@ export function vibrate(ms: number): void {
   if (typeof navigator.vibrate === "function") navigator.vibrate(ms);
 }
 
-// 振るたびに、1回ごとに少しずつ高い音が鳴る(回数が、耳でも分かる)。振動は、対応する端末だけ
+// 振るたびに、1回ごとに少しずつ高い音が鳴る(回数が、耳でも分かる)。振動は、対応する端末だけ。
+// iPhoneのスピーカーは低い音が小さく、短い低音は聞こえにくい(#214)ので、高めの音を、長めに、大きく鳴らす。音階は、5音ごとに1オクターブ上がる(2オクターブまで)
+const SHAKE_STEPS = [0, 2, 4, 7, 9];
+export function shakeFreq(n: number): number {
+  const i = Math.max(0, n - 1);
+  const semis = SHAKE_STEPS[i % SHAKE_STEPS.length] + 12 * Math.min(2, Math.floor(i / SHAKE_STEPS.length));
+  return 660 * Math.pow(2, semis / 12);
+}
 export function shakeSfx(n: number): void {
-  beep(440 * Math.pow(2, (n - 1) / 6), 0.13, "triangle", 0.25);
+  beep(shakeFreq(n), 0.2, "triangle", 0.4);
   vibrate(30);
 }
 // 正解したときの効果音(CC0の鈴の音。出典は docs/audio-credits.md)。解錠済みのaudio要素を使う。要素が無いときは、合成音で代える
