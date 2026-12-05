@@ -27,4 +27,12 @@
 | `uneasy`（BGM） | Horror Loop | TinyWorlds | [opengameart.org](https://opengameart.org/content/horror-loop) |
 | `adventure`（BGM） | Treasure Hunter | TAD | [opengameart.org](https://opengameart.org/content/treasure-hunter) |
 
+### Katabasis II（Scott Buckley）
+
+`katabasis`（BGM）は、Scott Buckley作「Katabasis II」。曲のページは[scottbuckley.com.au](https://www.scottbuckley.com.au/library/katabasis-ii/)である。ファイルは、ユーザーが曲のページから入手して提供した（2026-12-05）。全編（約6分51秒）を、mp3（96kbps）へ変換した。
+
+Scott Buckleyの曲は、通常CC BY 4.0で、クレジット表記が必要である。ただし、この曲のライセンス表示は、サンドボックスから確認できなかった。表記は、曲のページの指定に従うこと。確認できるまで、次の表記をアプリ内の権利表記へ載せる。
+
+> "Katabasis II" by Scott Buckley – www.scottbuckley.com.au
+
 置き場所は、`frontend/public/audio/bgm/`。
