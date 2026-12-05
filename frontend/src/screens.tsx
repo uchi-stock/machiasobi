@@ -1,4 +1,7 @@
+import { useEffect, useRef } from "react";
 import { api, lsSet, type Json } from "./api";
+import { audioManager } from "./audio/tonePlayer";
+import { cueFor } from "./audio/radarCue";
 import { Radar } from "./components/Radar";
 import { useHeading } from "./heading";
 import { Riddle } from "./components/Riddle";
@@ -137,6 +140,13 @@ export function PlayCard({ state, loc, title, radarMsg, onSolved }: { state: Jso
   const at = loc?.status === "at";
   const r = radarOf(loc);
   const heading = useHeading(true);
+  const prevD = useRef<number | null>(null);
+  const d = loc ? r.d : null;
+  useEffect(() => {
+    const cue = cueFor(prevD.current, d);
+    if (cue) audioManager.play("se", cue);
+    prevD.current = d;
+  }, [d]);
   return (
     <section id="s-play" className="card">
       <p className="mute">役: <span id="role">{state.role}</span> ／ 小瓶: <span id="bottle" className="bottle">{"●".repeat(state.index) + "○".repeat(Math.max(0, state.total - state.index))}</span></p>
