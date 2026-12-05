@@ -1,0 +1,22 @@
+# Google Maps系のSecretsの有無を確認する一時workflow。目的: #291 / 作成日: 2026-12-05。値は出さない
+name: tmp-maps-key
+on:
+  push:
+    branches: [claude/tmp-maps-key-291]
+    paths: [.github/workflows/tmp-maps-key.yml]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check
+        env:
+          A: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          B: ${{ secrets.GOOGLE_API_KEY }}
+          C: ${{ secrets.MAPS_API_KEY }}
+          G: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          for n in A B C G; do v="${!n}"; if [ -n "$v" ]; then echo "$n: 設定あり"; else echo "$n: なし"; fi; done | tee -a "$GITHUB_STEP_SUMMARY"
+          K="${A:-${B:-$C}}"
+          if [ -n "$K" ]; then
+            curl -s "https://maps.googleapis.com/maps/api/streetview/metadata?location=35.6717,139.5725&key=$K" | python3 -c "import sys,json;d=json.load(sys.stdin);print('metadata:',d.get('status'),d.get('date'),d.get('error_message','')[:80])"
+          fi
