@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API, lsGet, lsSet } from "./api";
 import { reportError } from "./report";
+import { allowLiffInit } from "./liffGuard";
 
 const GEO_OK = "machiasobi-geo-ok"; // 一度でも位置を取得できたら、覚えておく(Permissions APIが無い環境のため)
 export type Pos = { lat: number; lng: number; accuracy: number };
@@ -94,7 +95,10 @@ export function useLiff() {
   const [canShare, setCanShare] = useState(false);
   const liffRef = useRef<Liff | null>(null);
   useEffect(() => {
+    // 再読み込みが暴走しているときは、LIFFを使わない(ログインなしで遊べる)。二重の読み込みも避ける
+    if (!allowLiffInit() || document.getElementById("liff-sdk")) return;
     const sc = document.createElement("script");
+    sc.id = "liff-sdk";
     sc.src = "https://static.line-scdn.net/liff/edge/2/sdk.js";
     sc.onload = async () => {
       try {
