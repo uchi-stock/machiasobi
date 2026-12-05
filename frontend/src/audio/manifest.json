@@ -37,5 +37,11 @@
     "file": "audio/bgm/adventure.mp3",
     "volume": 0.6,
     "loop": true
+  },
+  "katabasis": {
+    "kind": "bgm",
+    "file": "audio/bgm/katabasis.mp3",
+    "volume": 0.5,
+    "loop": true
   }
 }
