@@ -6,7 +6,9 @@
 
 - `frontend/src/audio/scene.ts`: シーン定義を検証し、時刻どおりに再生する（`validateScene`・`playScene`）
 - `frontend/src/audio/yoki-detect.json`: 試作の1シーン（妖気探知体験・60秒）
-- `frontend/src/audio/tonePlayer.ts`: 素材が無い間の仮のplayer。効果音だけを、合成音で鳴らす
+- `frontend/src/audio/manager.ts`: 音源ファイル（BGM・環境音・ボイス）と合成音の効果音を鳴らす。ボイス中は、BGM・環境音の音量を下げる（ダッキング）。ミュート・全体の音量にも対応
+- `frontend/src/audio/manifest.json`: 素材一覧（ID・種類・ファイルのURL・音量・ループ）。`file`が無い効果音は、合成音で鳴らす
+- `frontend/src/audio/tonePlayer.ts`: 合成音の効果音と、画面から使う`audioManager`
 - 既存の`frontend/src/sfx.ts`が、iPhone向けの解錠・消音スイッチ対策を持つ。新しい音も、これを通す
 
 ## シーン定義
@@ -17,6 +19,7 @@
 
 ## 実音源へ替えるとき
 
-- `Player`を実装し、`playScene`へ渡す。シーン定義は、変えない
-- 素材のID・用途・生成プロンプト・モデル・生成日・商用条件は、素材一覧（`audio-manifest.json`、未作成）へ記録する
+- `manifest.json`へ、素材のID・種類・`file`を足す。シーン定義は、変えない
+- 素材ごとの入手元・ライセンス・入手日（または、生成方法）は、`docs/audio-credits.md`へ記録する（素材を足すときに作る）
+- 使う場面では、`playScene(scene, audioManager)`を呼ぶ
 - iPhone（Safari・LINE内）での実機確認は、[`device-compat.md`](device-compat.md)の手順に足す
