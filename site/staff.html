@@ -178,6 +178,15 @@
   <button id="errload" class="sub">最新にする</button>
 </details>
 
+<details class="card menu" id="histCard">
+  <summary>会話の履歴（bot）</summary>
+  <p class="mute">LINE botへの入力と返答。名前は、あだ名。メールと4桁以上の数字は、伏せてある。新しい順。</p>
+  <label class="f" for="hist-day">日付</label><input class="f" id="hist-day" type="date">
+  <div id="hist"></div>
+  <p id="histmsg" class="mute"></p>
+  <button id="histload" class="sub">読み込む</button>
+</details>
+
 <details class="card menu">
   <summary>つぶやきの確認</summary>
   <p class="mute">迷う内容は、ここで、承認か却下を決める。迷ったら、却下する。</p>
@@ -578,6 +587,20 @@ async function loadErrors() {
   } catch (e) { msg.textContent = e.message; }
 }
 $("errload").onclick = loadErrors;
+// 会話の履歴(日付ごと)
+async function loadHistory() {
+  const box = $("hist"), msg = $("histmsg"); msg.textContent = "読み込み中…";
+  try {
+    const day = $("hist-day").value;
+    const { items } = await staffApi("/staff/history" + (day ? "?day=" + encodeURIComponent(day) : ""), "GET");
+    box.textContent = "";
+    const fmt = (v) => new Date(v).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    box.appendChild(table("履歴（" + items.length + "件）", ["時刻", "名前", "入力", "返答"], items.map((h) => [fmt(h.at), h.nick, h.input, h.reply])));
+    msg.textContent = items.length ? "" : "この日の履歴は、ありません";
+  } catch (e) { msg.textContent = e.message; }
+}
+$("histload").onclick = loadHistory;
+$("histCard").addEventListener("toggle", (e) => { if (e.target.open && !$("hist").hasChildNodes()) loadHistory(); });
 $("errCard").addEventListener("toggle", (e) => { if (e.target.open && !$("errs").hasChildNodes()) loadErrors(); });
 // メニューを初めて開いたときに、自動で読み込む(ボタンは、最下部の「最新にする」)
 function autoLoad(anyId, fn) {
