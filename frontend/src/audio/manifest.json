@@ -19,5 +19,23 @@
     "kind": "voice",
     "file": "audio/voices/narration-outro.mp3",
     "volume": 1
+  },
+  "wind": {
+    "kind": "ambient",
+    "file": "audio/bgm/wind.mp3",
+    "volume": 0.5,
+    "loop": true
+  },
+  "uneasy": {
+    "kind": "bgm",
+    "file": "audio/bgm/uneasy.mp3",
+    "volume": 0.6,
+    "loop": true
+  },
+  "adventure": {
+    "kind": "bgm",
+    "file": "audio/bgm/adventure.mp3",
+    "volume": 0.6,
+    "loop": true
   }
 }
