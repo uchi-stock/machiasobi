@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { api, lsSet, type Json } from "./api";
 import { audioManager } from "./audio/tonePlayer";
 import { cueFor } from "./audio/radarCue";
+import { SceneButton } from "./components/SceneButton";
 import { Radar } from "./components/Radar";
 import { useHeading } from "./heading";
 import { Riddle } from "./components/Riddle";
@@ -153,6 +154,7 @@ export function PlayCard({ state, loc, title, radarMsg, onSolved }: { state: Jso
       <h2 id="spot-title">{at ? title : `気配をたどる（${Math.min(state.index + 1, state.total)}/${state.total}）`}</h2>
       <Radar distance={r.d} bearing={r.b} heading={heading} simple={state.index < (Number(state.radarSimpleUntil) || 0)} />
       <p id="radar-msg" className="msg">{radarMsg}</p>
+      <SceneButton />
       {at && <Riddle key={loc.spotName} r={loc} role={state.role} onSolved={onSolved} />}
     </section>
   );
