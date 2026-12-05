@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import scene from "../audio/yoki-detect.json";
-import { playScene, validateScene } from "../audio/scene";
+import sceneJson from "../audio/yoki-detect.json";
+import { playScene, validateScene, type Scene } from "../audio/scene";
+
+const scene = sceneJson as unknown as Scene;
 import { audioManager } from "../audio/tonePlayer";
 
 // 妖気探知の試作シーン(約60秒)を、タップで再生・停止する(#276)。画面を離れたら止める
@@ -23,7 +25,7 @@ export function SceneButton() {
   const toggle = () => {
     if (on) return stop();
     if (validateScene(scene).length > 0) return;
-    stopRef.current = playScene(scene as never, audioManager);
+    stopRef.current = playScene(scene, audioManager);
     setOn(true);
     timerRef.current = setTimeout(() => setOn(false), scene.durationMs);
   };
