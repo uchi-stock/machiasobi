@@ -137,6 +137,10 @@ function buildRoutes(game, tweets, authorize, lineUser) {
     },
     { method: "POST", path: "/session", run: async () => ok({ token: crypto.randomBytes(32).toString("base64url") }) },
     // 協力(複数人で、同時に振る)
+    player("POST", "/coop/auto/pulse", (u) => game.autoPulse(u).then(ok)),
+    player("POST", "/coop/auto/solo", (u) => game.autoSolo(u).then(ok)),
+    player("GET", "/coop/auto/state", (u) => game.autoState(u).then(ok)),
+    player("POST", "/coop/auto/finish", (u) => game.autoFinish(u).then(ok)),
     player("POST", "/coop/open", (u) => game.coopOpen(u).then(ok)),
     player("POST", "/coop/join", (u, b) => game.coopJoin(u, b.code).then(ok)),
     player("POST", "/coop/pulse", (u) => game.coopPulse(u).then(ok)),

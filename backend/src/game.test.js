@@ -615,3 +615,47 @@ test("radarSimpleUntilは、0〜20の整数だけを保存できる", () => {
   assert.throws(() => ok(1.5), /radarSimpleUntil/);
   assert.throws(() => ok(21), /radarSimpleUntil/);
 });
+
+// 自動の協力(#300): 部屋なし。同じスポットで、2秒以内に、人数分が振ると、全員が1回ずつ数える
+test("自動の協力: 同時に振った人だけが数える。ずれたら数えない。それぞれが先へ進む", async () => {
+  const clock = { t: 1_000_000 };
+  const g = createGame(createMemoryRepo(coopCourse), () => clock.t);
+  await arrive(g, "a"); await arrive(g, "b");
+  assert.equal((await g.autoPulse("a")).rounds, 0);
+  clock.t += 3000;
+  assert.equal((await g.autoPulse("b")).rounds, 0); // 3秒ずれ: 数えない
+  clock.t += 500;
+  assert.equal((await g.autoPulse("a")).rounds, 1); // bの0.5秒後: そろった
+  assert.equal((await g.autoState("b")).rounds, 1);
+  assert.equal((await g.autoFinish("a")).wait, true); // まだ、2回に足りない
+  clock.t += 500; await g.autoPulse("b"); clock.t += 500; assert.equal((await g.autoPulse("a")).done, true);
+  assert.equal((await g.autoFinish("a")).correct, true);
+  assert.equal((await g.autoFinish("b")).correct, true);
+});
+
+test("自動の協力: テストモードは、一人でも数える。協力でない出題では使えない", async () => {
+  const testCourse = { ...coopCourse, meta: { ...coopCourse.meta, testMode: true } };
+  const g = createGame(createMemoryRepo(testCourse), () => 1_000_000);
+  await arrive(g, "solo");
+  assert.equal((await g.autoPulse("solo")).rounds, 1);
+  assert.equal((await g.autoPulse("solo")).done, true);
+  assert.equal((await g.autoFinish("solo")).correct, true);
+  const plain = createGame(createMemoryRepo({ meta: coopCourse.meta, spots: [{ name: "s", lat: 35, lng: 139, question: "q", answers: ["a"] }] }), () => 1_000_000);
+  await arrive(plain, "p");
+  await assert.rejects(() => plain.autoPulse("p"), { status: 409 });
+});
+
+test("自動の協力: 仲間がいないときは、ヒントを使い切り1分たてば、一人でも数えられる", async () => {
+  const clock = { t: 1_000_000 };
+  const g = createGame(createMemoryRepo(coopCourse), () => clock.t);
+  await arrive(g, "a");
+  await g.autoState("a");
+  await assert.rejects(() => g.autoSolo("a"), { status: 409 }); // ヒントが、まだ
+  await g.hint("a");
+  await assert.rejects(() => g.autoSolo("a"), { status: 409 }); // 1分、まだ
+  clock.t += 61_000;
+  await g.autoSolo("a");
+  assert.equal((await g.autoPulse("a")).rounds, 1);
+  assert.equal((await g.autoPulse("a")).done, true);
+  assert.equal((await g.autoFinish("a")).correct, true);
+});

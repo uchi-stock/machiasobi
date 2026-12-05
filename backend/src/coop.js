@@ -38,7 +38,70 @@ function createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, 
   }
 
 
+  // ---- 自動の協力(部屋・合言葉なし)。同じスポットにいる人が、2秒以内に、必要な人数そろって振ると、その人たち全員が1回ずつ数える ----
+  // 掲示板(スポットごとに1つ)へ、振った時刻と、人ごとの回数だけを持つ。テストモードは、一人でも数える
+  async function autoContext(userId) {
+    const { c, p, spot } = await coopContext(userId);
+    const need = c.meta.testMode ? 1 : spot.action.players;
+    const code = "A" + String(p.index).padStart(3, "0");
+    if (!p.coopOpenedAt) { p.coopOpenedAt = now(); await repo.putProgress(userId, p); } // 仲間を待ち始めた時刻(仲間がいないときの救済に使う)
+    let room = await repo.getRoom(code);
+    if (!room || room.expiresAtMs < now()) {
+      await repo.createRoom({ code, auto: true, spotIndex: p.index, need, pulses: {}, userRounds: {}, rounds: 0, done: false, v: 0, openedAtMs: now(), expiresAtMs: now() + ROOM_TTL_MS }, now());
+      room = await repo.getRoom(code);
+    }
+    return { c, p, spot, need, code, room };
+  }
+  function autoView(room, spot, userId) {
+    const t = now();
+    const members = Object.values(room.pulses).filter((at) => t - at <= PULSE_WINDOW_MS).length;
+    const rounds = room.userRounds[userId] || 0;
+    const count = spot.action.count || 1;
+    return { code: "", members, need: room.need, rounds, count, done: rounds >= count };
+  }
+
   return {
+    async autoPulse(userId) {
+      const { spot, need, code } = await autoContext(userId);
+      return mutateRoom(code, (room) => {
+        const t = now();
+        room.need = need;
+        room.expiresAtMs = t + ROOM_TTL_MS;
+        for (const u of Object.keys(room.pulses)) if (t - room.pulses[u] > PULSE_WINDOW_MS) delete room.pulses[u];
+        room.pulses[userId] = t;
+        if (room.solos && room.solos[userId]) { // 仲間がいないとき(救済): 一人で数える
+          room.userRounds[userId] = (room.userRounds[userId] || 0) + 1;
+          delete room.pulses[userId];
+          return;
+        }
+        const fresh = Object.keys(room.pulses);
+        if (fresh.length >= need) {
+          for (const u of fresh) room.userRounds[u] = (room.userRounds[u] || 0) + 1;
+          room.pulses = {};
+        }
+      }, async (room) => autoView(room, spot, userId));
+    },
+    // 仲間がいないとき: ヒントを使い切り、待ち始めて1分たてば、自分だけ、一人でも数えられる
+    async autoSolo(userId) {
+      const { p, spot, code } = await autoContext(userId);
+      if (p.hintLevel < (spot.hints || []).length) throw new HttpError(409, "まず、ヒントを使い切ってください");
+      if (now() - p.coopOpenedAt < SOLO_WAIT_MS) throw new HttpError(409, "もう少し、仲間を待ってみましょう");
+      return mutateRoom(code, (room) => { room.solos = { ...room.solos, [userId]: true }; }, async (room) => { await stat(`rescue#${String(p.index + 1).padStart(3, "0")}`); return autoView(room, spot, userId); });
+    },
+    async autoState(userId) {
+      const { spot, room } = await autoContext(userId);
+      return autoView(room, spot, userId);
+    },
+    // 自分の回数が、そろったら、自分の進捗を進める
+    async autoFinish(userId) {
+      const { c, p, spot, code, room } = await autoContext(userId);
+      if (!autoView(room, spot, userId).done) return { correct: false, wait: true };
+      await mutateRoom(code, (r) => { delete r.userRounds[userId]; }, async () => null);
+      await stat(`solved#${String(p.index + 1).padStart(3, "0")}`);
+      p.index += 1; p.unlocked = false; p.hintLevel = 0; p.actionStartedAt = null; p.coopCode = null; p.coopOpenedAt = null;
+      await repo.putProgress(userId, p);
+      return { correct: true, ...view(p, c) };
+    },
     // ---- 協力（複数人で、同時に振る）----
     // 合言葉（4けた）でペアになる。全員が、そのスポットに着いている必要がある。
     // 全員が、2秒以内に振ると、1回成功。action.count回そろえると、全員が先へ進める。
