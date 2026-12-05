@@ -35,7 +35,7 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
     return {
       group: p.group || null,
       event: eventOf(c),
-      rain: Boolean(c.meta.rain && c.all),
+      rain: Boolean(c.meta.rain && c.all), radarSimpleUntil: c.meta.radarSimpleUntil || 0, // 解いた数がこれ未満のあいだ、レーダーは方向と強さだけ(0は、最初から現行)
       role: p.role,
       roles: c.meta.roles,
       texts: textsOf(c.meta, p.group),

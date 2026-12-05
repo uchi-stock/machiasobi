@@ -113,6 +113,7 @@ function validate(content) {
   validateTexts(m.texts);
   validateShops(m.shops);
   validateSchedule(m.schedule);
+  check(m.radarSimpleUntil === undefined || inRange(m.radarSimpleUntil, 0, 20), "meta.radarSimpleUntilは0〜20の整数です");
   validateMetaVariants(m.variants);
   content.spots.forEach(validateSpot);
   check(m.rain === undefined || typeof m.rain === "boolean", "meta.rainは、真偽値です");

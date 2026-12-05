@@ -598,3 +598,20 @@ test("雨天でなければ、全スポットを案内する。編集用の内�
   const rainy = createGame(createMemoryRepo(rainCourse(true)));
   assert.equal((await rainy.getContent()).spots.length, 2);
 });
+
+// レーダーの見た目(meta.radarSimpleUntil): 序盤は、方向と強さだけ
+test("radarSimpleUntilは、状態に出る。未設定は0(最初から現行の見た目)", async () => {
+  const plain = createGame(createMemoryRepo(course));
+  assert.equal((await plain.setRole("u", "A役")).radarSimpleUntil, 0);
+  const g = createGame(createMemoryRepo({ ...course, meta: { ...course.meta, radarSimpleUntil: 2 } }));
+  assert.equal((await g.setRole("u", "A役")).radarSimpleUntil, 2);
+});
+
+test("radarSimpleUntilは、0〜20の整数だけを保存できる", () => {
+  const { validate } = require("./content");
+  const ok = (v) => validate({ meta: { ...course.meta, radarSimpleUntil: v }, spots: course.spots });
+  assert.doesNotThrow(() => ok(3));
+  assert.throws(() => ok(-1), /radarSimpleUntil/);
+  assert.throws(() => ok(1.5), /radarSimpleUntil/);
+  assert.throws(() => ok(21), /radarSimpleUntil/);
+});

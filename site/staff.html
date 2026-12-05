@@ -117,6 +117,15 @@
     <label class="f" for="m-radius">標準の半径（メートル）</label><input class="f" id="m-radius" inputmode="numeric">
     <label class="f" for="m-opens">開催の開始（日本時間。空なら、制限なし）</label><input class="f" id="m-opens" type="datetime-local">
     <label class="f" for="m-closes">開催の終了（日本時間。終了の30日後に、参加者の記録を自動で消す）</label><input class="f" id="m-closes" type="datetime-local">
+    <label class="f" for="m-radar">レーダーの見た目(序盤は、方向と強さだけ。進むと、輪と目盛りの出る見た目になる)</label>
+    <select class="f" id="m-radar">
+      <option value="0">最初から、輪と目盛りの見た目</option>
+      <option value="1">最初の1つを解くまで、方向と強さだけ</option>
+      <option value="2">2つ解くまで、方向と強さだけ</option>
+      <option value="3">3つ解くまで、方向と強さだけ</option>
+      <option value="4">4つ解くまで、方向と強さだけ</option>
+      <option value="5">5つ解くまで、方向と強さだけ</option>
+    </select>
     <label class="f"><input type="checkbox" id="m-rain" style="width:auto;margin-right:8px">雨天コース(屋内のスポットだけを案内する。始まる前に切り替える。遊んでいる途中で変えると、進み方がずれる)</label>
     <label class="f"><input type="checkbox" id="m-test" style="width:auto;margin-right:8px">テストモード（「テスト用」ボタンで、現地に行かず進める。公開の前に、切る）</label>
     <details class="f" id="shopsFold">
@@ -441,7 +450,7 @@ $("mload").onclick = async () => {
       const v = (m.variants && m.variants[g]) || {};
       $("m-final-" + g).value = (v.finalAnswers || []).join("\n"); $("m-fq-" + g).value = (v.texts && v.texts.finalQuestion) || "";
     }
-    $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode); $("m-rain").checked = Boolean(m.rain);
+    $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode); $("m-rain").checked = Boolean(m.rain); $("m-radar").value = String(m.radarSimpleUntil || 0);
     $("m-opens").value = ((m.schedule && m.schedule.opensAt) || "").slice(0, 16); $("m-closes").value = ((m.schedule && m.schedule.closesAt) || "").slice(0, 16);
     renderShops(m.shops || []);
     $("mform").hidden = false; $("mmsg").textContent = "";
@@ -462,7 +471,7 @@ function metaVariants() {
 $("m-save").onclick = async () => {
   try {
     const shops = readShops();
-    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, rain: $("m-rain").checked, shops, variants: metaVariants(),
+    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, rain: $("m-rain").checked, radarSimpleUntil: parseInt($("m-radar").value, 10) || 0, shops, variants: metaVariants(),
       texts: { intro: $("t-intro").value.trim(), finalTitle: $("t-ftitle").value.trim(), finalQuestion: $("t-fq").value.trim(), doneTitle: $("t-dtitle").value.trim(), doneMessage: $("t-dmsg").value.trim() } };
     const r = parseInt($("m-radius").value, 10); if (r > 0) meta.radius = r;
     // 日本時間として保存する(例: 2026-12-20T09:00:00+09:00)

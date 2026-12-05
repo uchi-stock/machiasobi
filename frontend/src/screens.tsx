@@ -139,7 +139,7 @@ export function PlayCard({ state, loc, title, radarMsg, onSolved }: { state: Jso
     <section id="s-play" className="card">
       <p className="mute">役: <span id="role">{state.role}</span> ／ 小瓶: <span id="bottle" className="bottle">{"●".repeat(state.index) + "○".repeat(Math.max(0, state.total - state.index))}</span></p>
       <h2 id="spot-title">{at ? title : `気配をたどる（${Math.min(state.index + 1, state.total)}/${state.total}）`}</h2>
-      <Radar distance={r.d} bearing={r.b} />
+      <Radar distance={r.d} bearing={r.b} simple={state.index < (Number(state.radarSimpleUntil) || 0)} />
       <p id="radar-msg" className="msg">{radarMsg}</p>
       {at && <Riddle key={loc.spotName} r={loc} role={state.role} onSolved={onSolved} />}
     </section>
