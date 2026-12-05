@@ -108,3 +108,23 @@ describe("correctSfx", () => {
     expect(() => m.correctSfx()).not.toThrow();
   });
 });
+
+describe("correctSfx(専用の要素)", () => {
+  it("操作の中で解錠した専用の要素を、音源を替えずに鳴らす", async () => {
+    const play = vi.fn(() => Promise.resolve());
+    const made: { src: string; volume: number; pause: () => void }[] = [];
+    class Aud { src = ""; loop = false; volume = 1; currentTime = 0; preload = ""; play = play; pause = vi.fn(); constructor(src = "") { this.src = src; made.push(this); } }
+    vi.stubGlobal("Audio", Aud);
+    vi.resetModules();
+    const fresh = await import("./sfx");
+    fresh.unlockAudio();
+    await Promise.resolve(); await Promise.resolve();
+    const el = made.find((a) => a.src === fresh.CORRECT_URL);
+    expect(el).toBeDefined();
+    play.mockClear();
+    fresh.correctSfx();
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(el?.volume).toBe(1);
+    expect(el?.src).toBe(fresh.CORRECT_URL);
+  });
+});
