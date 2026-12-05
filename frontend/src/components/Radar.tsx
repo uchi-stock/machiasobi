@@ -18,7 +18,12 @@ function drawSimple(c: CanvasRenderingContext2D, W: number, distance: number | n
 }
 
 // 気配のレーダー。distance(m)とbearing(rad)が無いときは、輪だけを描く
-export function Radar({ distance, bearing, simple = false }: { distance: number | null; bearing: number; simple?: boolean }) {
+// 画面上の角度(rad)。端末の向き(度)が取れるときは、向いている方向を上にする
+export function screenAngle(bearing: number, heading: number | null): number {
+  return heading === null ? bearing : bearing - (heading * Math.PI) / 180;
+}
+
+export function Radar({ distance, bearing, simple = false, heading = null }: { distance: number | null; bearing: number; simple?: boolean; heading?: number | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current;
@@ -28,7 +33,7 @@ export function Radar({ distance, bearing, simple = false }: { distance: number 
     const cx = W / 2;
     c.clearRect(0, 0, W, W);
     if (simple) {
-      drawSimple(c, W, distance, bearing);
+      drawSimple(c, W, distance, screenAngle(bearing, heading));
       return;
     }
     c.strokeStyle = "#2a3548";
@@ -44,12 +49,14 @@ export function Radar({ distance, bearing, simple = false }: { distance: number 
     c.fill();
     c.fillStyle = "#8b96a8";
     c.font = "28px sans-serif";
-    c.fillText("北", cx - 14, 34);
+    const na = screenAngle(0, heading); // 北の文字は、端末の向きに合わせて回る
+    c.fillText("北", cx + Math.sin(na) * (cx - 30) - 14, cx - Math.cos(na) * (cx - 30) + 10);
     if (distance == null) return;
     const strength = Math.max(0, Math.min(1, 1 - distance / 600));
     const rr = cx * 0.95 * (1 - strength * 0.85);
-    const x = cx + Math.sin(bearing) * rr;
-    const y = cx - Math.cos(bearing) * rr;
+    const a = screenAngle(bearing, heading);
+    const x = cx + Math.sin(a) * rr;
+    const y = cx - Math.cos(a) * rr;
     const g = c.createRadialGradient(x, y, 0, x, y, 40 + 60 * strength);
     g.addColorStop(0, `rgba(79,209,197,${0.3 + 0.7 * strength})`);
     g.addColorStop(1, "rgba(79,209,197,0)");
@@ -57,6 +64,6 @@ export function Radar({ distance, bearing, simple = false }: { distance: number 
     c.beginPath();
     c.arc(x, y, 40 + 60 * strength, 0, 7);
     c.fill();
-  }, [distance, bearing, simple]);
+  }, [distance, bearing, simple, heading]);
   return <canvas id="radar" ref={ref} width={640} height={640} />;
 }
