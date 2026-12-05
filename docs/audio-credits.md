@@ -12,6 +12,10 @@
 ## 効果音
 
 - `radar-ping`・`reveal`: コードで合成する（素材ファイルなし）。`frontend/src/audio/tonePlayer.ts`
+- 正解したときの音（`correct`）: OpenGameArtのCC0。商用利用でき、表記は不要。入手日は2026-12-05
+  - 作品名と作者: Pleasing Bell Sound Effect（Spring Spring）。[元のページ](https://opengameart.org/content/pleasing-bell-sound-effect)
+  - 元の音源から先頭4秒を切り出し、mp3（96kbps）にした
+  - 置き場所: `frontend/public/audio/se/correct.mp3`。鳴らす処理は、`frontend/src/sfx.ts`の`correctSfx`
 
 ## BGM・環境音
 

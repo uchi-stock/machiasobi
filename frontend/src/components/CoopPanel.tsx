@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Json } from "../api";
 import { askMotion, dynamicAcceleration } from "../motion";
-import { doneSfx, roundSfx, shakeSfx, unlockAudio } from "../sfx";
+import { correctSfx, roundSfx, shakeSfx, unlockAudio } from "../sfx";
 
 type Room = { code: string; members: number; need: number; rounds: number; count: number; done?: boolean };
 
@@ -51,7 +51,7 @@ export function CoopPanel({ count, onSolved }: { count: number; onSolved: (s: Js
     for (let i = 0; i < 10; i++) {
       const r = await api("/coop/finish", "POST");
       if (r.correct) {
-        doneSfx();
+        correctSfx();
         onSolved(r);
         return;
       }

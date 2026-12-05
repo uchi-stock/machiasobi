@@ -95,3 +95,16 @@ describe("shakeFreq", () => {
     expect(Math.round(shakeFreq(100))).toBe(Math.round(660 * 4 * Math.pow(2, 9 / 12)));
   });
 });
+
+describe("correctSfx", () => {
+  it("音を切っているときは、鳴らさない", async () => {
+    const m = await import("./sfx");
+    m.setSoundOn(false);
+    expect(() => m.correctSfx()).not.toThrow();
+    m.setSoundOn(true);
+  });
+  it("audio要素が無くても、例外を出さない", async () => {
+    const m = await import("./sfx");
+    expect(() => m.correctSfx()).not.toThrow();
+  });
+});

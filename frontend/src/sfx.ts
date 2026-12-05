@@ -158,6 +158,25 @@ export function shakeSfx(n: number): void {
   beep(shakeFreq(n), 0.2, "triangle", 0.4);
   vibrate(30);
 }
+// 正解したときの効果音(CC0の鈴の音。出典は docs/audio-credits.md)。解錠済みのaudio要素を使う。要素が無いときは、合成音で代える
+export const CORRECT_URL = "audio/se/correct.mp3";
+export function correctSfx(): void {
+  if (!soundOn) return;
+  try {
+    if (toneEls.length > 0) {
+      const el = toneEls[toneNext++ % toneEls.length];
+      el.src = CORRECT_URL;
+      el.volume = 1;
+      el.currentTime = 0;
+      void el.play()?.catch(() => doneSfx());
+      vibrate(200);
+      return;
+    }
+  } catch {
+    /* 合成音で代える */
+  }
+  doneSfx();
+}
 export function doneSfx(): void {
   [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.2, "sine", 0.22), i * 110));
   vibrate(200);

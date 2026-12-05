@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Json } from "../api";
 import { askMotion, dynamicAcceleration } from "../motion";
-import { doneSfx, shakeSfx, unlockAudio } from "../sfx";
+import { correctSfx, shakeSfx, unlockAudio } from "../sfx";
 
 // 進み具合の表示(●が済み、○がこれから)。数える前は、メッセージだけを出す
 function progressText(shown: number | null, total: number, note: string): string {
@@ -54,7 +54,7 @@ export function ActionPanel({ action, onSolved }: { action: Action; onSolved: (s
         // サーバーの経過時間の判定に、少し足りないときは、待って再試行する
         const r = await api("/action", "POST", { phase: "done" });
         if (r.correct) {
-          doneSfx();
+          correctSfx();
           onSolved(r);
           return;
         }
