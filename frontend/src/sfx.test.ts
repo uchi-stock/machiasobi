@@ -85,3 +85,13 @@ describe("sfx", () => {
     expect(play).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("shakeFreq", () => {
+  it("1回目は660Hz、5音ごとに1オクターブ上がり、2オクターブで止まる", async () => {
+    const { shakeFreq } = await import("./sfx");
+    expect(Math.round(shakeFreq(1))).toBe(660);
+    expect(Math.round(shakeFreq(6))).toBe(1320);
+    expect(Math.round(shakeFreq(11))).toBe(2640);
+    expect(Math.round(shakeFreq(100))).toBe(Math.round(660 * 4 * Math.pow(2, 9 / 12)));
+  });
+});
