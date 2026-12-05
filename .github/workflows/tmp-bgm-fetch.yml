@@ -19,7 +19,7 @@ jobs:
             curl -sSL -A "Mozilla/5.0" "https://opengameart.org/content/$slug" -o "w/$slug.html"
             lic=$(grep -oE 'CC0|CC-BY[^<"]{0,8}|OGA-BY[^<"]{0,6}|GPL[^<"]{0,5}' "w/$slug.html" | sort -u | tr '\n' ' ')
             author=$(grep -oE 'href="/users/[^"]+"[^>]*>[^<]+' "w/$slug.html" | head -1 | sed 's/.*>//')
-            url=$(grep -oE 'https://opengameart.org/sites/default/files/[^"]+\.(mp3|ogg|wav|zip)' "w/$slug.html" | sort -u | head -1)
+            url=$(grep -oE 'https://opengameart.org/sites/default/files/[^"]+\.(mp3|ogg|wav|zip)' "w/$slug.html" | grep -v '/styles/' | sort -u | head -1)
             echo "$id | $slug | license: $lic | author: $author | file: $url" | tee -a "$GITHUB_STEP_SUMMARY"
             [ -z "$url" ] && continue
             f="w/$id.${url##*.}"; curl -sSL "$url" -o "$f"
