@@ -113,9 +113,11 @@ test("二人で最後まで: 同時でないと進まず、同時に振ると進
   await B.waitForTimeout(1500);
   await expect(A.locator("#s-end")).toBeHidden();
 
-  for (let i = 0; i < 3; i++) {
-    await A.click("#coop-go");
-    await B.click("#coop-go");
+  // 回数がそろうと、協力の画面は閉じる。画面が残っている間だけ、二人で振る
+  for (let i = 0; i < 6; i++) {
+    for (const page of [A, B]) {
+      if (await page.locator("#coop-go").isVisible()) await page.click("#coop-go");
+    }
     await A.waitForTimeout(1300);
   }
   // 失敗したときは、二人の画面の状態をログへ出し、そのまま失敗にする(原因の特定用)
