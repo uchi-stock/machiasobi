@@ -3,6 +3,7 @@ const crypto = require("crypto");
 
 const { cardFor, triviaCard } = require("./flex");
 const { emit } = require("./metric");
+const { createHistory } = require("./history");
 const { createNicknamer, createResetFlow, introText, nickWithLlm } = require("./nickname");
 
 // LINEミニアプリのURL。LINEの中で開く(外部ブラウザへ飛ばない)
@@ -220,6 +221,20 @@ async function respond(ev) {
   return { text: answer(ev, name), flex: cardFor(ev, name ? `${name}さん` : "あなた", APP_URL), intro: ev.intro };
 }
 
+// 入力と返答を、履歴に残す。失敗しても、返信は止めない
+let history;
+async function recordHistory(ev, replyText) {
+  const uid = ev.source && ev.source.userId;
+  if (ev.type !== "message" || !ev.message || ev.message.type !== "text" || !uid) return;
+  try {
+    if (!history) history = createHistory({ store: getStore() });
+    await history.record(uid, ev.message.text, replyText);
+  } catch (e) {
+    console.error("history failed", e && e.message);
+    emit("HistoryFailed");
+  }
+}
+
 exports.handler = async (e) => {
   const body = e.isBase64Encoded ? Buffer.from(e.body || "", "base64").toString() : e.body || "";
   const sig = (e.headers || {})["x-line-signature"];
@@ -228,6 +243,7 @@ exports.handler = async (e) => {
   await Promise.allSettled(
     events.map(async (ev) => {
       const { text, flex, image, intro } = await respond(ev);
+      await recordHistory(ev, text);
       return text && ev.replyToken ? reply(ev.replyToken, text, flex || null, image || null, intro || null) : null;
     }),
   );
