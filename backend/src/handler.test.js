@@ -192,9 +192,9 @@ test("運営用の会話の履歴API: 認証・日付ごとの一覧・日付の
 
 test("想定外の例外は、500を返し、管理者へ通知する（場所は、メソッドとパスだけ）", async () => {
   const calls = [];
-  const broken = { session: async () => { throw new Error("boom: secret"); } };
+  const broken = new Proxy({}, { get: () => async () => { throw new Error("boom: secret"); } });
   const h = createHandler(broken, { alert: async (kind, where) => calls.push([kind, where]) });
-  const res = await h({ requestContext: { http: { method: "POST" } }, rawPath: "/session", headers: {}, queryStringParameters: { a: "1" } });
+  const res = await h({ requestContext: { http: { method: "POST" } }, rawPath: "/role", headers: { authorization: `Bearer ${"x".repeat(40)}` }, body: JSON.stringify({ role: "A役" }), queryStringParameters: { a: "1" } });
   assert.equal(res.statusCode, 500);
-  assert.deepEqual(calls, [["API", "POST /session"]]);
+  assert.deepEqual(calls, [["API", "POST /role"]]);
 });
