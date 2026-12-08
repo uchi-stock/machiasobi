@@ -42,6 +42,14 @@ function createDynamoTweetsRepo({ tableName, client } = {}) {
       const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `NICK#${hash}`, SK: "N" } }));
       return r.Item && r.Item.expiresAt > Math.floor(Date.now() / 1000) ? r.Item.nick : null;
     },
+    // あだ名が無いときだけ、保存する（90日）。あったら、何もしない
+    async putNickIfAbsent(hash, nick) {
+      try {
+        await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `NICK#${hash}`, SK: "N", nick, expiresAt: Math.floor(Date.now() / 1000) + 90 * 86400 }, ConditionExpression: "attribute_not_exists(PK) OR expiresAt < :now", ExpressionAttributeValues: { ":now": Math.floor(Date.now() / 1000) } }));
+      } catch (e) {
+        if (!(e && e.name === "ConditionalCheckFailedException")) throw e;
+      }
+    },
     // 通知の連携コード(botが発行。10分有効)を、1回だけ使う。使えたら、LINEのユーザーIDを返す。使えなければ、null
     async consumeLink(code) {
       try {
