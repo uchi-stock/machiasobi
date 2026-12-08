@@ -97,7 +97,7 @@ function createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, 
       const { c, p, spot, code, room } = await autoContext(userId);
       if (!autoView(room, spot, userId).done) return { correct: false, wait: true };
       await mutateRoom(code, (r) => { delete r.userRounds[userId]; }, async () => null);
-      await stat(`solved#${String(p.index + 1).padStart(3, "0")}`);
+      await stat(`solved#${String(p.index + 1).padStart(3, "0")}`, userId);
       p.index += 1; p.unlocked = false; p.hintLevel = 0; p.actionStartedAt = null; p.coopCode = null; p.coopOpenedAt = null;
       await repo.putProgress(userId, p);
       return { correct: true, ...view(p, c) };
@@ -167,7 +167,7 @@ function createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, 
       const { c, p } = await coopContext(userId, true);
       const room = await repo.getRoom(p.coopCode);
       if (!room || !room.done || !room.members.includes(userId)) return { correct: false, wait: true };
-      await stat(`solved#${String(p.index + 1).padStart(3, "0")}`);
+      await stat(`solved#${String(p.index + 1).padStart(3, "0")}`, userId);
       p.index += 1; p.unlocked = false; p.hintLevel = 0; p.actionStartedAt = null; p.coopCode = null; p.coopOpenedAt = null;
       await repo.putProgress(userId, p);
       return { correct: true, ...view(p, c) };

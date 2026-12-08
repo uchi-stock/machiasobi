@@ -156,8 +156,8 @@ function buildRoutes(game, tweets, authorize, lineUser) {
       path: "/link/auto",
       player: true,
       run: async ({ event, userId }) => {
-        const lineUserId = lineUser ? await lineUser(event) : null;
-        return ok(lineUserId ? await game.linkAuto(userId, lineUserId) : { linked: false, reason: "no-line" });
+        const who = lineUser ? await lineUser(event) : null;
+        return ok(who ? await game.linkAuto(userId, who.userId, who.displayName) : { linked: false, reason: "no-line" });
       },
     },
     player("POST", "/unlink", (u) => game.unlink(u).then(ok)),
@@ -231,6 +231,7 @@ exports.handler = async (event) => {
     const line = tweetsRepo
       ? {
           consume: (c) => tweetsRepo.consumeLink(c),
+          ensureNick: (uid, nick) => tweetsRepo.putNickIfAbsent(require("./line-staff").hashUser(uid, process.env.LINE_CHANNEL_SECRET), nick),
           nick: (uid) => tweetsRepo.getNick(require("./line-staff").hashUser(uid, process.env.LINE_CHANNEL_SECRET)),
           push: async (to, text) => {
             if (!token) return;
@@ -245,7 +246,7 @@ exports.handler = async (event) => {
       staffKey: process.env.STAFF_KEY || "",
       tweets: tweetsRepo,
       alert,
-      lineUser: require("./line-staff").createLineUserResolver({ loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID }),
+      lineUser: require("./line-staff").createLineIdentityResolver({ loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID }),
       lineStaff: tweetsRepo
         ? require("./line-staff").createLineStaffVerifier({
             loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID,
