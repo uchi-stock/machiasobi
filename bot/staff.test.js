@@ -100,3 +100,17 @@ test("コードの役が優先される。スタッフ用のコードで、オ�
   assert.match(await flow.handle("owner", `スタッフ ${code2}`), /すでにオーナー/);
   assert.equal(await store.getStaffRole("owner"), "owner");
 });
+
+test("エラー通知は、オーナーだけが登録・解除できる", async () => {
+  const { createMemoryStore } = require("./store");
+  const store = createMemoryStore();
+  const flow = createStaffFlow({ store, randomCode: () => "10000000" });
+  await store.addStaff("own", "owner");
+  await store.addStaff("stf", "staff");
+  assert.equal(await flow.handle("stf", "エラー通知"), null);
+  assert.equal(await store.getAdminTarget(), null);
+  assert.match(await flow.handle("own", "エラー通知"), /知らせる/);
+  assert.equal(await store.getAdminTarget(), "own");
+  assert.match(await flow.handle("own", "エラー通知解除"), /やめた/);
+  assert.equal(await store.getAdminTarget(), null);
+});

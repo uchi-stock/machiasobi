@@ -4,6 +4,7 @@
 //   オーナー: 登録の受付が開いている間に「スタッフ登録」と送った最初の1人
 //   招待:   オーナーが「スタッフ招待」→ 10分有効の数字のコード → 追加したい人が「スタッフ 数字」
 //   オーナーの追加: オーナーが「オーナー招待」→ コード → 追加したい人が「オーナー 数字」
+//   エラー通知: オーナーが「エラー通知」→ システムエラーを、そのLINEへ知らせる（「エラー通知解除」でやめる）
 //   解除:   自分が「スタッフ解除」（オーナーは、解除できない）
 const MAX_ATTEMPTS = 5; // コードの総当たりを防ぐ（10分あたり）
 
@@ -42,6 +43,17 @@ function createStaffFlow({ store, randomCode }) {
 
       const m = text.match(/^(?:スタッフ|オーナー)\s*(\d{8})$/);
       if (m) return this.redeemInvite(uid, m[1]);
+
+      // 管理者のエラー通知。オーナーだけ。送った人のLINEへ、システムエラーを知らせる
+      if (text === "エラー通知" || text === "エラー通知解除") {
+        if ((await store.getStaffRole(uid)) !== "owner") return null;
+        if (text === "エラー通知") {
+          await store.setAdminTarget(uid);
+          return "システムエラーを、このLINEへ知らせるようにしたよ。やめるときは、「エラー通知解除」と送ってね。";
+        }
+        await store.clearAdminTarget();
+        return "システムエラーの通知を、やめたよ。";
+      }
 
       if (text === "スタッフ解除" && (await store.getStaffRole(uid)) === "staff") {
         await store.removeStaff(uid);
