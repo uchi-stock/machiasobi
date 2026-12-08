@@ -176,7 +176,13 @@ function buildRoutes(game, tweets, authorize, lineUser) {
   ];
 }
 
-function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, lineUser = null } = {}) {
+// エラー通知に載せる、リクエストの場所（メソッドとパスだけ。クエリや本文は載せない）
+const describeRequest = (event) => {
+  const http = (event.requestContext && event.requestContext.http) || {};
+  return `${http.method || "?"} ${String(event.rawPath || "").slice(0, 60)}`;
+};
+
+function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, lineUser = null, alert = null } = {}) {
   // 運営の認証: 予備の合言葉(STAFF_KEYが設定されたとき)か、LINEログインのスタッフ名簿
   const authorize = async (event) => staffAuthorized(event, staffKey) || (lineStaff ? lineStaff(event) : false);
   const routes = buildRoutes(game, tweets, authorize, lineUser);
@@ -210,6 +216,7 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, l
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { message: e.message });
       console.error("unexpected error", e && e.message);
+      if (alert) await alert("API", describeRequest(event));
       return json(500, { message: "サーバーでエラーが起きました" });
     }
   };
@@ -232,9 +239,12 @@ exports.handler = async (event) => {
           },
         }
       : null;
+    const push = line && line.push;
+    const alert = tweetsRepo ? require("./admin-alert").createAdminNotifier({ repo: tweetsRepo, push }) : null;
     cached = createHandler(createGame(createDynamoRepo({ tableName: process.env.TABLE_NAME, courseId: process.env.COURSE_ID || "main" }), undefined, line), {
       staffKey: process.env.STAFF_KEY || "",
       tweets: tweetsRepo,
+      alert,
       lineUser: require("./line-staff").createLineUserResolver({ loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID }),
       lineStaff: tweetsRepo
         ? require("./line-staff").createLineStaffVerifier({

@@ -13,13 +13,29 @@ const decodeId = (id) => {
 
 function createDynamoTweetsRepo({ tableName, client } = {}) {
   const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
-  const { DynamoDBDocumentClient, QueryCommand, UpdateCommand, DeleteCommand, GetCommand } = require("@aws-sdk/lib-dynamodb");
+  const { DynamoDBDocumentClient, QueryCommand, UpdateCommand, DeleteCommand, GetCommand, PutCommand } = require("@aws-sdk/lib-dynamodb");
   const doc = client || DynamoDBDocumentClient.from(new DynamoDBClient({}));
   return {
     // スタッフ名簿（botが登録する）。ハッシュ化したIDの役割を返す
     async getStaff(hash) {
       const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `STAFF#${hash}`, SK: "ROLE" } }));
       return r.Item ? r.Item.role : null;
+    },
+    // 管理者のエラー通知の送り先（オーナーがbotで登録。LINEのユーザーID）。無ければ、null
+    async getAdminTarget() {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: "ADMINALERT#main", SK: "A" } }));
+      return (r.Item && r.Item.lineUserId) || null;
+    },
+    // 同じエラーの通知を、gapSecに1回までにする。送ってよければ、true（原子的に判定する）
+    async claimAlert(key, nowSec, gapSec) {
+      const hash = require("crypto").createHash("sha256").update(key).digest("hex").slice(0, 24);
+      try {
+        await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `ALERT#${hash}`, SK: "A", expiresAt: nowSec + gapSec }, ConditionExpression: "attribute_not_exists(PK) OR expiresAt < :now", ExpressionAttributeValues: { ":now": nowSec } }));
+        return true;
+      } catch (e) {
+        if (e && e.name === "ConditionalCheckFailedException") return false;
+        throw e;
+      }
     },
     // botが付けたあだ名(表示名から作った呼び名)。無ければ、null
     async getNick(hash) {
@@ -139,6 +155,14 @@ function createMemoryTweetsRepo(items = []) {
     },
     staff,
     async getStaff(hash) { return staff.get(hash) || null; },
+    adminTarget: null,
+    claimed: new Map(),
+    async getAdminTarget() { return this.adminTarget; },
+    async claimAlert(key, nowSec, gapSec) {
+      if ((this.claimed.get(key) || 0) >= nowSec) return false;
+      this.claimed.set(key, nowSec + gapSec);
+      return true;
+    },
     rows,
     memories,
     async listMemories(status) { return memories.filter((m) => m.status === status).map((m) => ({ ...m })); },
