@@ -14,11 +14,11 @@ permissions:
 jobs:
   ci:
     name: "CI"
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.194.0
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.195.0
     # 組織のBOT_TOKENを引き継ぐ。自動マージ後のpushでworkflow(Pages配信等)を起動させるため
     secrets: inherit
     with:
-      self_ref: v2.194.0
+      self_ref: v2.195.0
       # 最小構成: frontend/backendのパッケージは無い（静的HTMLのみ）。
       # 自動マージはCI成功後に実行される（既定で有効）
       enable_auto_merge: true
