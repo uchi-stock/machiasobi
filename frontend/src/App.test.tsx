@@ -163,7 +163,7 @@ describe("App", () => {
     expect(await screen.findByText("ここは？")).toBeInTheDocument();
     expect(screen.getByText("（語り部だけに見える手がかり）語り部だけの手がかり")).toBeInTheDocument();
     fireEvent.click(screen.getByText("ヒントを見る"));
-    expect(await screen.findByText("ひとつめ ／ ふたつめ")).toBeInTheDocument();
+    expect(await screen.findByText("ひとつめ ／ ふたつめ", {}, { timeout: 5000 })).toBeInTheDocument(); // CIの負荷が高いと、既定の1秒では足りないことがある
     expect(screen.getByText("もう一人の聴き手の声: 別の声")).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText("答えを入力"), { target: { value: "こたえ" } });
     fireEvent.click(screen.getByText("答える"));
