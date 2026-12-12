@@ -83,6 +83,7 @@
     <label class="f" for="f-file">または、写真のファイルを登録する（自動で縮小される）</label>
     <input class="f" id="f-file" type="file" accept="image/*">
     <img id="f-imgprev" alt="" hidden style="width:100%;max-width:240px;border-radius:10px;margin-top:8px">
+    <label class="f" for="f-sv">ストリートビューの視点（任意。「緯度,経度」。過去の撮影を見て答える問題にする。下の全体設定で、地図の鍵が要る）</label><input class="f" id="f-sv" placeholder="35.6717,139.5725">
     <label class="f" for="f-imagealt">画像の説明（目が不自由な方向け）</label><input class="f" id="f-imagealt">
     <label class="f" for="f-action">動作で進める（任意）</label>
     <select class="f" id="f-action"><option value="">なし（答えを入力する）</option><option value="shake">スマホを振る</option><option value="still">じっとする</option></select>
@@ -117,6 +118,7 @@
     <label class="f" for="m-radius">標準の半径（メートル）</label><input class="f" id="m-radius" inputmode="numeric">
     <label class="f" for="m-opens">開催の開始（日本時間。空なら、制限なし）</label><input class="f" id="m-opens" type="datetime-local">
     <label class="f" for="m-closes">開催の終了（日本時間。終了の30日後に、参加者の記録を自動で消す）</label><input class="f" id="m-closes" type="datetime-local">
+    <label class="f" for="m-mapskey">地図の鍵（ストリートビュー用。Google Mapsのブラウザ用の鍵。参照元を、配信URLに絞ったもの。空なら、使わない）</label><input class="f" id="m-mapskey" autocomplete="off">
     <label class="f" for="m-radar">レーダーの見た目(序盤は、方向と強さだけ。進むと、輪と目盛りの出る見た目になる)</label>
     <select class="f" id="m-radar">
       <option value="0">最初から、輪と目盛りの見た目</option>
@@ -338,6 +340,7 @@ function openForm(i) {
   $("f-indoor").checked = Boolean(sp.indoor); $("f-radius").value = sp.radius || ""; $("f-intro").value = sp.intro || ""; $("f-question").value = sp.question || "";
   $("f-answers").value = (sp.answers || []).join("\n"); $("f-hints").value = (sp.hints || []).join("\n");
   $("f-image").value = sp.image || ""; $("f-imagealt").value = sp.imageAlt || ""; showPreview();
+  $("f-sv").value = sp.streetView ? sp.streetView.lat + "," + sp.streetView.lng : "";
   const a = sp.action || {}; $("f-action").value = a.type || ""; $("f-actionn").value = a.count || a.seconds || ""; $("f-actionp").value = a.prompt || ""; $("f-players").value = a.players || "";
   syncAction();
   renderVariants(sp.variants || {});
@@ -386,6 +389,8 @@ function collectSpot() {
   const r = parseInt($("f-radius").value, 10); if (r > 0) sp.radius = r;
   if ($("f-indoor").checked) sp.indoor = true; else delete sp.indoor;
   if ($("f-image").value.trim()) { sp.image = $("f-image").value.trim(); if ($("f-imagealt").value.trim()) sp.imageAlt = $("f-imagealt").value.trim(); }
+  const sv = $("f-sv").value.split(/[,\s]+/).filter(Boolean).map(Number);
+  if (sv.length === 2 && sv.every(Number.isFinite)) sp.streetView = { lat: sv[0], lng: sv[1] };
   const t = $("f-action").value;
   if (t) { sp.action = { type: t }; const n = parseInt($("f-actionn").value, 10); sp.action[t === "shake" ? "count" : "seconds"] = n; if ($("f-actionp").value.trim()) sp.action.prompt = $("f-actionp").value.trim(); const pl = parseInt($("f-players").value, 10); if (t === "shake" && pl >= 2) sp.action.players = pl; }
   const rh = {}; document.querySelectorAll("#f-roles input").forEach((i) => { if (i.value.trim()) rh[i.dataset.role] = i.value.trim(); });
@@ -459,7 +464,7 @@ $("mload").onclick = async () => {
       const v = (m.variants && m.variants[g]) || {};
       $("m-final-" + g).value = (v.finalAnswers || []).join("\n"); $("m-fq-" + g).value = (v.texts && v.texts.finalQuestion) || "";
     }
-    $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode); $("m-rain").checked = Boolean(m.rain); $("m-radar").value = String(m.radarSimpleUntil || 0);
+    $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode); $("m-rain").checked = Boolean(m.rain); $("m-radar").value = String(m.radarSimpleUntil || 0); $("m-mapskey").value = m.mapsApiKey || "";
     $("m-opens").value = ((m.schedule && m.schedule.opensAt) || "").slice(0, 16); $("m-closes").value = ((m.schedule && m.schedule.closesAt) || "").slice(0, 16);
     renderShops(m.shops || []);
     $("mform").hidden = false; $("mmsg").textContent = "";
@@ -480,7 +485,7 @@ function metaVariants() {
 $("m-save").onclick = async () => {
   try {
     const shops = readShops();
-    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, rain: $("m-rain").checked, radarSimpleUntil: parseInt($("m-radar").value, 10) || 0, shops, variants: metaVariants(),
+    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, rain: $("m-rain").checked, radarSimpleUntil: parseInt($("m-radar").value, 10) || 0, mapsApiKey: $("m-mapskey").value.trim(), shops, variants: metaVariants(),
       texts: { intro: $("t-intro").value.trim(), finalTitle: $("t-ftitle").value.trim(), finalQuestion: $("t-fq").value.trim(), doneTitle: $("t-dtitle").value.trim(), doneMessage: $("t-dmsg").value.trim() } };
     const r = parseInt($("m-radius").value, 10); if (r > 0) meta.radius = r;
     // 日本時間として保存する(例: 2026-12-20T09:00:00+09:00)

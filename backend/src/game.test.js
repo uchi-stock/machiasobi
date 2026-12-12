@@ -616,6 +616,29 @@ test("radarSimpleUntilは、0〜20の整数だけを保存できる", () => {
   assert.throws(() => ok(21), /radarSimpleUntil/);
 });
 
+// ストリートビュー出題(#291)
+test("streetViewは、鍵がそろっているときだけ、出題に出る", async () => {
+  const sv = { lat: 35.1, lng: 139.2 };
+  const withSv = { ...course, spots: course.spots.map((x, i) => (i === 0 ? { ...x, streetView: sv } : x)) };
+  const key = "AIzaSyDUMMYDUMMYDUMMYDUMMY1234";
+  const at = async (c) => {
+    const g = createGame(createMemoryRepo(c));
+    await g.setRole("u", "A役");
+    return g.locate("u", { lat: withSv.spots[0].lat, lng: withSv.spots[0].lng, accuracy: 10 });
+  };
+  assert.equal((await at(withSv)).streetView, null);
+  const res = await at({ ...withSv, meta: { ...withSv.meta, mapsApiKey: key } });
+  assert.deepEqual(res.streetView, { ...sv, key });
+});
+
+test("streetViewとmapsApiKeyは、形式を検証する", () => {
+  const { validate } = require("./content");
+  const run = (spot, meta) => validate({ meta: { ...course.meta, ...meta }, spots: [{ ...course.spots[0], ...spot }, ...course.spots.slice(1)] });
+  assert.doesNotThrow(() => run({ streetView: { lat: 35, lng: 139 } }, { mapsApiKey: "AIzaSyDUMMYDUMMYDUMMYDUMMY1234" }));
+  assert.throws(() => run({ streetView: { lat: 99, lng: 139 } }, {}), /streetView/);
+  assert.throws(() => run({}, { mapsApiKey: "bad key" }), /mapsApiKey/);
+});
+
 // 自動の協力(#300): 部屋なし。同じスポットで、2秒以内に、人数分が振ると、全員が1回ずつ数える
 test("自動の協力: 同時に振った人だけが数える。ずれたら数えない。それぞれが先へ進む", async () => {
   const clock = { t: 1_000_000 };

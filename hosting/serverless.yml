@@ -68,11 +68,12 @@ resources:
               # 外部ファイルへ移したら外す(標準: security-headers-pattern.md)
               ContentSecurityPolicy: >-
                 default-src 'self';
-                script-src 'self' 'unsafe-inline' https://static.line-scdn.net;
+                script-src 'self' 'unsafe-inline' https://static.line-scdn.net https://maps.googleapis.com https://maps.gstatic.com;
                 style-src 'self' 'unsafe-inline';
                 img-src 'self' data: blob: https:;
                 media-src 'self' blob:;
-                connect-src 'self' https://*.execute-api.ap-northeast-1.amazonaws.com https://api.line.me https://access.line.me https://liffsdk.line-scdn.net https://static.line-scdn.net;
+                connect-src 'self' https://*.execute-api.ap-northeast-1.amazonaws.com https://api.line.me https://access.line.me https://liffsdk.line-scdn.net https://static.line-scdn.net https://maps.googleapis.com https://maps.gstatic.com https://streetviewpixels-pa.googleapis.com;
+                worker-src blob:;
                 frame-ancestors 'self' https://liff.line.me https://miniapp.line.me;
                 base-uri 'self';
                 object-src 'none'

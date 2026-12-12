@@ -85,6 +85,12 @@ function validateMetaVariants(variants) {
   }
 }
 
+// ストリートビューの視点(任意)。過去の画像を見て答える出題で使う
+function validateStreetView(sv, where) {
+  if (sv === undefined) return;
+  check(sv && Number.isFinite(sv.lat) && Math.abs(sv.lat) <= 90 && Number.isFinite(sv.lng) && Math.abs(sv.lng) <= 180, `${where}: streetViewは、緯度・経度が必要です`);
+}
+
 function validateSpotFlags(s, where) {
   check(s.indoor === undefined || typeof s.indoor === "boolean", `${where}: indoorは、真偽値です`);
 }
@@ -101,6 +107,7 @@ function validateSpot(s, i) {
   check(Number.isFinite(s.lat) && Math.abs(s.lat) <= 90 && Number.isFinite(s.lng) && Math.abs(s.lng) <= 180, `${where}: 緯度・経度が正しくありません`);
   check(s.imageAlt === undefined || String(s.imageAlt).length <= 100, `${where}: imageAltは100文字までです`);
   validateSpotFlags(s, where);
+  validateStreetView(s.streetView, where);
   if (s.action !== undefined) validateAction(s.action, where);
   validateSpotVariants(s.variants, where);
 }
@@ -114,6 +121,7 @@ function validate(content) {
   validateShops(m.shops);
   validateSchedule(m.schedule);
   check(m.radarSimpleUntil === undefined || inRange(m.radarSimpleUntil, 0, 20), "meta.radarSimpleUntilは0〜20の整数です");
+  check(m.mapsApiKey === undefined || m.mapsApiKey === "" || /^[\w-]{20,80}$/.test(m.mapsApiKey), "meta.mapsApiKeyの形式が正しくありません");
   validateMetaVariants(m.variants);
   content.spots.forEach(validateSpot);
   check(m.rain === undefined || typeof m.rain === "boolean", "meta.rainは、真偽値です");
