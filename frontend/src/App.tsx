@@ -3,6 +3,7 @@ import { API, api, lsGet, type Json } from "./api";
 import { AppVersionInfo } from "./components/AppVersionInfo";
 import { Guide } from "./components/Guide";
 import { useGeo, useLiff, useMemories, useShop, type Denied, type Pos } from "./hooks";
+import { askMotion } from "./motion";
 import { unlockAudio } from "./sfx";
 import { FeedToast } from "./feed";
 import { LineNotify } from "./LineNotify";
@@ -97,7 +98,8 @@ export function App() {
   useEffect(loadState, [loadState]);
   // 音は、最初に画面へ触れたときに、自動で解錠する(ボタン操作は不要)
   useEffect(() => {
-    const un = () => unlockAudio();
+    // 振る出題を、開始ボタンなしで始められるよう、iPhoneのセンサーの許可も、最初の操作の中で求める
+    const un = () => { unlockAudio(); void askMotion(); };
     window.addEventListener("pointerdown", un, { once: true });
     window.addEventListener("touchend", un, { once: true });
     return () => { window.removeEventListener("pointerdown", un); window.removeEventListener("touchend", un); };

@@ -145,6 +145,31 @@ async function reply(token, text, flexMessage = null, image = null, intro = null
   }
 }
 
+// 管理者のLINEへ、システムエラーを知らせる。失敗しても、返信は止めない
+let adminAlert;
+async function alertAdmin(kind, where) {
+  try {
+    if (!adminAlert) {
+      const { createAdminNotifier } = require("./admin-alert");
+      const store = getStaffFlowStore();
+      adminAlert = createAdminNotifier({
+        repo: store,
+        push: async (to, text) => {
+          const r = await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}` }, body: JSON.stringify({ to, messages: [{ type: "text", text }] }) });
+          if (!r.ok) console.error("alert push failed", r.status);
+        },
+      });
+    }
+    await adminAlert(kind, where);
+  } catch (e) {
+    console.error("alert failed", e && e.message);
+  }
+}
+function getStaffFlowStore() {
+  const { createDynamoStore } = require("./store");
+  return createDynamoStore({ tableName: process.env.TABLE_NAME, salt: process.env.LINE_CHANNEL_SECRET });
+}
+
 let staffFlow;
 function getStaffFlow() {
   if (!staffFlow) {
@@ -209,6 +234,7 @@ async function respond(ev) {
     } catch (e) {
       console.error("tweet flow failed", e && e.message);
       emit("FlowFailed");
+      await alertAdmin("bot", "つぶやき・スタッフの処理");
       return { text: "ごめんね、いまは受け取れなかった。少し待って、もう一度ね。" };
     }
   }
@@ -242,7 +268,15 @@ exports.handler = async (e) => {
   const events = JSON.parse(body).events || [];
   await Promise.allSettled(
     events.map(async (ev) => {
-      const { text, flex, image, intro } = await respond(ev);
+      let r;
+      try {
+        r = await respond(ev);
+      } catch (e) {
+        console.error("respond failed", e && e.message);
+        await alertAdmin("bot", "返信の作成");
+        throw e;
+      }
+      const { text, flex, image, intro } = r;
       await recordHistory(ev, text);
       return text && ev.replyToken ? reply(ev.replyToken, text, flex || null, image || null, intro || null) : null;
     }),

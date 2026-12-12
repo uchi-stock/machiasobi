@@ -112,3 +112,27 @@ test("連携した参加者のあだ名が、進行の記録とLINE通知に付�
   await f.record("started", "b");
   assert.equal(pushed[1][1], "だれかが、旅を始めたよ。");
 });
+
+test("解いた問題の番号が、通知に付く。協力クリアも通知する", async () => {
+  const { createMemoryRepo } = require("./memory-repo");
+  const repo = createMemoryRepo();
+  const pushed = [];
+  const line = { consume: async () => null, push: async (to, text) => pushed.push([to, text]), nick: async () => "千" };
+  const f = createFeed({ repo, now: () => 1_000_000, load: async () => ({}), line });
+  await repo.putLink("a", { lineUserId: "LA", pushedAt: 0 });
+  await repo.putLink("b", { lineUserId: "LB", pushedAt: 0 });
+  await f.record("solved", "a", 3);
+  assert.deepEqual(pushed, [["LB", "千さんが、3問目の謎を解いたよ。"]]);
+  assert.equal((await f.feed("c", 1)).events[0].spot, 3);
+});
+
+test("連携時に、表示名の1文字目から、あだ名を作る。使えない文字なら、旅人。表示名は渡さない", async () => {
+  const { createMemoryRepo } = require("./memory-repo");
+  const saved = [];
+  const line = { consume: async () => null, push: async () => {}, nick: async () => null, ensureNick: async (u, n) => saved.push([u, n]) };
+  const f = createFeed({ repo: createMemoryRepo(), now: () => 1, load: async () => ({}), line });
+  await f.linkAuto("p1", "L1", "千尋");
+  await f.linkAuto("p2", "L2", "😀smile");
+  await f.linkAuto("p3", "L3", "");
+  assert.deepEqual(saved, [["L1", "千"], ["L2", "旅人"]]);
+});

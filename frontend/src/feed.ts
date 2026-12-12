@@ -11,10 +11,10 @@ const VERB: Record<string, string> = {
   done: "最後までたどりついた",
 };
 // あだ名があれば「<あだ名>さんが、…」。無ければ「だれかが、…」
-export function feedText(kind: string, nick?: string): string {
+export function feedText(kind: string, nick?: string, spot?: number): string {
   if (!VERB[kind]) return "";
   const who = nick ? nick + "さん" : "だれか";
-  return who + "が、" + VERB[kind];
+  return who + "が、" + (kind === "solved" && spot ? `${spot}問目の` : "") + VERB[kind];
 }
 
 export function useFeed(enabled: boolean): string {
@@ -26,11 +26,11 @@ export function useFeed(enabled: boolean): string {
     const tick = async () => {
       if (document.visibilityState === "hidden") return;
       try {
-        const r = (await api("/feed", "POST", { since })) as { events?: { kind: string; nick?: string }[]; now?: number };
+        const r = (await api("/feed", "POST", { since })) as { events?: { kind: string; nick?: string; spot?: number }[]; now?: number };
         if (typeof r.now === "number") since = r.now;
         const last = (r.events ?? []).filter((e) => VERB[e.kind]).pop();
         if (last) {
-          setText(feedText(last.kind, last.nick));
+          setText(feedText(last.kind, last.nick, last.spot));
           clearTimeout(hideTimer);
           hideTimer = setTimeout(() => setText(""), SHOW_MS);
         }

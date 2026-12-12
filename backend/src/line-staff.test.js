@@ -55,3 +55,9 @@ test("LINEのユーザーIDを返す。トークン無し・別チャネル・�
   assert.equal(await r(line({ expires: 0 }))(ev("tok")), null);
   assert.equal(await r(async () => { throw new Error("net"); })(ev("tok")), null);
 });
+
+test("プロフィールの表示名も返す（あだ名の元にだけ使う）", async () => {
+  const { createLineIdentityResolver } = require("./line-staff");
+  const f = async (url) => (String(url).includes("verify") ? { ok: true, json: async () => ({ client_id: "111", expires_in: 100 }) } : { ok: true, json: async () => ({ userId: "U1", displayName: "千尋" }) });
+  assert.deepEqual(await createLineIdentityResolver({ fetch: f, loginChannelId: "111" })(ev("tok")), { userId: "U1", displayName: "千尋" });
+});

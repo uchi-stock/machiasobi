@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { API, api, type Json } from "../api";
 import { getSpeechRec } from "../hooks";
-import { vibrate } from "../sfx";
+import { correctSfx, unlockAudio } from "../sfx";
 import { ActionPanel, type Action } from "./ActionPanel";
 import { CoopPanel } from "./CoopPanel";
 import { StreetViewPast } from "./StreetViewPast";
@@ -65,11 +65,12 @@ export function Riddle({ r, role, onSolved }: { r: Json; role: string; onSolved:
   useEffect(() => { setHints(r.hints || []); }, [r.hints]);
 
   async function submit() {
+    unlockAudio(); // ユーザー操作の中で、await より前に、音を解錠する
     try {
       const res = await api("/answer", "POST", { answer: ans });
       if (!res.correct) return setMsg({ text: "違うようだ。もう一度。", ng: true });
       setAns("");
-      vibrate(200);
+      correctSfx();
       onSolved(res);
     } catch (e) { setMsg({ text: (e as Error).message, ng: false }); }
   }
