@@ -9,7 +9,7 @@ const hashUser = (userId, salt) => crypto.createHmac("sha256", salt).update(user
 // 画面(LIFF)が送るLINEのアクセストークンを検証し、LINEのユーザーIDを返す。失敗・不明は、nullを返す。
 //   1. トークンが、このアプリのLINE Loginチャネルのものか、期限内かを、LINEに問い合わせて確かめる
 //   2. トークンから、LINEのユーザーIDを取得する
-function createLineUserResolver({ fetch: f = fetch, loginChannelId }) {
+function createLineIdentityResolver({ fetch: f = fetch, loginChannelId }) {
   return async (event) => {
     const token = String((event.headers && event.headers["x-line-access-token"]) || "");
     if (!token || !loginChannelId) return null;
@@ -22,12 +22,21 @@ function createLineUserResolver({ fetch: f = fetch, loginChannelId }) {
       if (!allowed.includes(String(info.client_id)) || !Number.isFinite(info.expires_in) || info.expires_in <= 0) return null;
       const p = await f("https://api.line.me/v2/profile", { headers: { Authorization: `Bearer ${token}` } });
       if (!p.ok) return null;
-      const { userId } = await p.json();
-      return userId || null;
+      const { userId, displayName } = await p.json();
+      return userId ? { userId, displayName: displayName || "" } : null;
     } catch (e) {
       console.error("line verify failed", e && e.message); // 失敗は、確認できなかった扱い
       return null;
     }
+  };
+}
+
+// LINEのユーザーIDだけを返す版
+function createLineUserResolver(opts) {
+  const identity = createLineIdentityResolver(opts);
+  return async (event) => {
+    const who = await identity(event);
+    return who ? who.userId : null;
   };
 }
 
@@ -47,4 +56,4 @@ function createLineStaffVerifier({ fetch: f = fetch, loginChannelId, salt, getSt
   };
 }
 
-module.exports = { createLineStaffVerifier, createLineUserResolver, hashUser };
+module.exports = { createLineStaffVerifier, createLineUserResolver, createLineIdentityResolver, hashUser };

@@ -53,7 +53,8 @@
 | `POST /answer` | 回答を判定する。正規化して比較し、正解は複数登録できる |
 | `POST /action` | 動作で進むスポット（振る・じっとする）。`start`→`done`の経過時間を、サーバーで判定する |
 | `POST /survey` | 完走後の1タップ2問（また歩きたい／知らなかった街の話があった）。1人1回。はい・いいえの件数だけを数える |
-| `POST /coop/open`・`/coop/join`・`GET /coop/state`・`POST /coop/pulse`・`/coop/solo`・`/coop/finish` | 協力の出題（複数人で、同時に振る）。合言葉（4けた）でペアになり、全員が2秒以内に振ると1回成功。回数をそろえると、全員が先へ進める |
+| `POST /coop/auto/pulse`・`GET /coop/auto/state`・`POST /coop/auto/solo`・`POST /coop/auto/finish` | 協力の出題（複数人で、同時に振る）。合言葉も開始ボタンも要らない。同じスポットで、2秒以内に、必要な人数が振ると、振った全員が1回ずつ数える。テストモードは、一人でも数える。仲間がいないときは、ヒントを使い切り、待って1分たてば、一人で数えられる（`solo`） |
+| `POST /coop/open`・`/coop/join`・`GET /coop/state`・`POST /coop/pulse`・`/coop/solo`・`/coop/finish` | 合言葉（4けた）でペアになる旧方式。画面からは使わない。整理は #300 のTODO |
 | `POST /hint` | ヒントを1段階開く。使い切ると、ほかの役の手がかりも返す（ソロの救済） |
 | `POST /final` | 最後の合言葉。正解で、引換コードを発行する |
 | `POST /staff/image` | 運営用。出題の画像を登録する（縮小済みのJPEG等のbase64）。JPEG・PNG・WebPで300KBまで。`u/<id>`を返す |

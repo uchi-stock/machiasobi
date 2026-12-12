@@ -85,3 +85,46 @@ describe("sfx", () => {
     expect(play).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("shakeFreq", () => {
+  it("1回目は660Hz、5音ごとに1オクターブ上がり、2オクターブで止まる", async () => {
+    const { shakeFreq } = await import("./sfx");
+    expect(Math.round(shakeFreq(1))).toBe(660);
+    expect(Math.round(shakeFreq(6))).toBe(1320);
+    expect(Math.round(shakeFreq(11))).toBe(2640);
+    expect(Math.round(shakeFreq(100))).toBe(Math.round(660 * 4 * Math.pow(2, 9 / 12)));
+  });
+});
+
+describe("correctSfx", () => {
+  it("音を切っているときは、鳴らさない", async () => {
+    const m = await import("./sfx");
+    m.setSoundOn(false);
+    expect(() => m.correctSfx()).not.toThrow();
+    m.setSoundOn(true);
+  });
+  it("audio要素が無くても、例外を出さない", async () => {
+    const m = await import("./sfx");
+    expect(() => m.correctSfx()).not.toThrow();
+  });
+});
+
+describe("correctSfx(専用の要素)", () => {
+  it("操作の中で解錠した専用の要素を、音源を替えずに鳴らす", async () => {
+    const play = vi.fn(() => Promise.resolve());
+    const made: { src: string; volume: number; pause: () => void }[] = [];
+    class Aud { src = ""; loop = false; volume = 1; currentTime = 0; preload = ""; play = play; pause = vi.fn(); constructor(src = "") { this.src = src; made.push(this); } }
+    vi.stubGlobal("Audio", Aud);
+    vi.resetModules();
+    const fresh = await import("./sfx");
+    fresh.unlockAudio();
+    await Promise.resolve(); await Promise.resolve();
+    const el = made.find((a) => a.src === fresh.CORRECT_URL);
+    expect(el).toBeDefined();
+    play.mockClear();
+    fresh.correctSfx();
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(el?.volume).toBe(1);
+    expect(el?.src).toBe(fresh.CORRECT_URL);
+  });
+});

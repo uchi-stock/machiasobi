@@ -109,6 +109,27 @@ function createDynamoStore({ tableName, salt, client, now = () => Date.now() }) 
     async removeStaff(uid) {
       await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK: `STAFF#${hashUser(uid, salt)}`, SK: "ROLE" } }));
     },
+    // 管理者のエラー通知の送り先(オーナーが登録。LINEのユーザーID。実行時のDBにだけ保存する)と、同じエラーの通知間隔
+    async setAdminTarget(uid) {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: "ADMINALERT#main", SK: "A", lineUserId: uid } }));
+    },
+    async clearAdminTarget() {
+      await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK: "ADMINALERT#main", SK: "A" } }));
+    },
+    async getAdminTarget() {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: "ADMINALERT#main", SK: "A" } }));
+      return (r.Item && r.Item.lineUserId) || null;
+    },
+    async claimAlert(key, nowSec, gapSec) {
+      const hash = crypto.createHash("sha256").update(key).digest("hex").slice(0, 24);
+      try {
+        await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `ALERT#${hash}`, SK: "A", expiresAt: nowSec + gapSec }, ConditionExpression: "attribute_not_exists(PK) OR expiresAt < :now", ExpressionAttributeValues: { ":now": nowSec } }));
+        return true;
+      } catch (e) {
+        if (e && e.name === "ConditionalCheckFailedException") return false;
+        throw e;
+      }
+    },
     // 登録の受付（デプロイ用のworkflowが、15分だけ開く）
     async isSetupOpen() {
       const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: "SETUP#owner", SK: "WINDOW" } }));
@@ -260,6 +281,16 @@ function createMemoryStore() {
       const n = (this.attempts.get(uid) || 0) + 1;
       this.attempts.set(uid, n);
       return n;
+    },
+    adminTarget: null,
+    claimed: new Map(),
+    async setAdminTarget(uid) { this.adminTarget = uid; },
+    async clearAdminTarget() { this.adminTarget = null; },
+    async getAdminTarget() { return this.adminTarget; },
+    async claimAlert(key, nowSec, gapSec) {
+      if ((this.claimed.get(key) || 0) >= nowSec) return false;
+      this.claimed.set(key, nowSec + gapSec);
+      return true;
     },
     llmCalls: 0,
     async takeLlmBudget(day, cap) {

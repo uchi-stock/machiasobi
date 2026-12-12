@@ -67,10 +67,10 @@ describe("Riddle", () => {
     expect(screen.getByText("スマホを振ろう")).toBeInTheDocument();
   });
 
-  it("協力の出題は、合言葉の画面を出す", async () => {
+  it("協力の出題は、合言葉なしで、せーのの画面を出す", async () => {
     await mount({ action: { type: "shake", count: 3, players: 2, prompt: "せーの" }, textAnswer: false });
     expect(screen.getByText("せーの")).toBeInTheDocument();
-    expect(screen.getByText("合言葉をつくって、仲間を待つ")).toBeInTheDocument();
+    expect(screen.getByText(/せーの!/)).toBeInTheDocument();
   });
 
   it("音声認識に対応する端末では、声で答えられる。聞こえた文字を入れ、確認を促す", async () => {

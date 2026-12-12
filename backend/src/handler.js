@@ -137,6 +137,10 @@ function buildRoutes(game, tweets, authorize, lineUser) {
     },
     { method: "POST", path: "/session", run: async () => ok({ token: crypto.randomBytes(32).toString("base64url") }) },
     // 協力(複数人で、同時に振る)
+    player("POST", "/coop/auto/pulse", (u) => game.autoPulse(u).then(ok)),
+    player("POST", "/coop/auto/solo", (u) => game.autoSolo(u).then(ok)),
+    player("GET", "/coop/auto/state", (u) => game.autoState(u).then(ok)),
+    player("POST", "/coop/auto/finish", (u) => game.autoFinish(u).then(ok)),
     player("POST", "/coop/open", (u) => game.coopOpen(u).then(ok)),
     player("POST", "/coop/join", (u, b) => game.coopJoin(u, b.code).then(ok)),
     player("POST", "/coop/pulse", (u) => game.coopPulse(u).then(ok)),
@@ -152,8 +156,8 @@ function buildRoutes(game, tweets, authorize, lineUser) {
       path: "/link/auto",
       player: true,
       run: async ({ event, userId }) => {
-        const lineUserId = lineUser ? await lineUser(event) : null;
-        return ok(lineUserId ? await game.linkAuto(userId, lineUserId) : { linked: false, reason: "no-line" });
+        const who = lineUser ? await lineUser(event) : null;
+        return ok(who ? await game.linkAuto(userId, who.userId, who.displayName) : { linked: false, reason: "no-line" });
       },
     },
     player("POST", "/unlink", (u) => game.unlink(u).then(ok)),
@@ -172,7 +176,13 @@ function buildRoutes(game, tweets, authorize, lineUser) {
   ];
 }
 
-function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, lineUser = null } = {}) {
+// エラー通知に載せる、リクエストの場所（メソッドとパスだけ。クエリや本文は載せない）
+const describeRequest = (event) => {
+  const http = (event.requestContext && event.requestContext.http) || {};
+  return `${http.method || "?"} ${String(event.rawPath || "").slice(0, 60)}`;
+};
+
+function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, lineUser = null, alert = null } = {}) {
   // 運営の認証: 予備の合言葉(STAFF_KEYが設定されたとき)か、LINEログインのスタッフ名簿
   const authorize = async (event) => staffAuthorized(event, staffKey) || (lineStaff ? lineStaff(event) : false);
   const routes = buildRoutes(game, tweets, authorize, lineUser);
@@ -206,6 +216,7 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, l
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { message: e.message });
       console.error("unexpected error", e && e.message);
+      if (alert) await alert("API", describeRequest(event));
       return json(500, { message: "サーバーでエラーが起きました" });
     }
   };
@@ -220,6 +231,7 @@ exports.handler = async (event) => {
     const line = tweetsRepo
       ? {
           consume: (c) => tweetsRepo.consumeLink(c),
+          ensureNick: (uid, nick) => tweetsRepo.putNickIfAbsent(require("./line-staff").hashUser(uid, process.env.LINE_CHANNEL_SECRET), nick),
           nick: (uid) => tweetsRepo.getNick(require("./line-staff").hashUser(uid, process.env.LINE_CHANNEL_SECRET)),
           push: async (to, text) => {
             if (!token) return;
@@ -228,10 +240,13 @@ exports.handler = async (event) => {
           },
         }
       : null;
+    const push = line && line.push;
+    const alert = tweetsRepo ? require("./admin-alert").createAdminNotifier({ repo: tweetsRepo, push }) : null;
     cached = createHandler(createGame(createDynamoRepo({ tableName: process.env.TABLE_NAME, courseId: process.env.COURSE_ID || "main" }), undefined, line), {
       staffKey: process.env.STAFF_KEY || "",
       tweets: tweetsRepo,
-      lineUser: require("./line-staff").createLineUserResolver({ loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID }),
+      alert,
+      lineUser: require("./line-staff").createLineIdentityResolver({ loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID }),
       lineStaff: tweetsRepo
         ? require("./line-staff").createLineStaffVerifier({
             loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID,

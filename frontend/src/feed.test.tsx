@@ -29,3 +29,11 @@ describe("useFeed", () => {
     expect(screen.queryByText("だれかが、謎を解いた")).toBeNull();
   });
 });
+
+describe("feedText", () => {
+  it("解いた問題の番号が、文面に付く", async () => {
+    const { feedText } = await import("./feed");
+    expect(feedText("solved", "千", 3)).toBe("千さんが、3問目の謎を解いた");
+    expect(feedText("started", "千", 3)).toBe("千さんが、旅を始めた");
+  });
+});
