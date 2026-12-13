@@ -66,3 +66,43 @@ jobs:
       dynamodb_protection_files: |
         backend/serverless.yml
         bot/template.yaml
+
+  # 自動マージは、GITHUB_TOKENで行われる。GITHUB_TOKENの操作は、pushイベントを起こさないため、
+  # 配信のworkflow(on: push)が、マージで起動しない(#229)。マージされたことを確かめ、
+  # 手動起動(workflow_dispatch。GITHUB_TOKENでも、起こせる)で、リリースと配信を呼ぶ
+  post-merge-dispatch:
+    name: "マージ後のリリースと配信を起動する"
+    needs: ci
+    if: github.event_name == 'pull_request' && needs.ci.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: マージされたPRの変更に合わせて、起動する
+        run: |
+          merged=$(gh api "repos/$REPO/pulls/$PR" --jq .merged)
+          if [ "$merged" != "true" ]; then echo "PR #$PR は、まだマージされていないため、起動しません" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+          want() { echo "$files" | grep -qE "$1"; }
+          run_wf() { gh workflow run "$1" --repo "$REPO" --ref main && echo "起動: $1" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          # 画面・API・botのどれかが変わったら、まずリリース(バージョン)を作り、終わるのを待ってから配信する
+          if want '^(site/|frontend/|hosting/|backend/|bot/)'; then
+            since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            run_wf cd.yml
+            for i in $(seq 1 40); do
+              sleep 15
+              st=$(gh run list --repo "$REPO" --workflow cd.yml --event workflow_dispatch --limit 5 --json createdAt,status,conclusion --jq "[.[]|select(.createdAt >= \"$since\")][0] | \"\(.status) \(.conclusion)\"")
+              echo "cd.yml: $st"
+              case "$st" in "completed "*) break ;; esac
+            done
+          fi
+          if want '^(site/|frontend/|hosting/|\.github/workflows/hosting-deploy\.yml)'; then run_wf hosting-deploy.yml; fi
+          if want '^(backend/|\.github/workflows/api-deploy\.yml)'; then run_wf api-deploy.yml; fi
+          if want '^(bot/|\.github/workflows/bot-deploy\.yml)'; then run_wf bot-deploy.yml; fi
