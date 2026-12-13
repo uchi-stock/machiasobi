@@ -1,28 +1,47 @@
-// SNSの共有アイコン。タップすると、定型文が入った投稿(共有)画面が開く(#SNS共有リンク)
-// Instagramは、文面つきで投稿画面を開く公式の方法が無いため、含めない
-import type { ReactNode } from "react";
+// SNSの共有アイコン(X・Instagram)。各サービスのアイコンを使う(#370)
+// X: タップすると、定型文が入った投稿画面が開く
+// Instagram: 文面つきで投稿画面を開く公式の方法が無い。文面をコピーしてから、Instagramを開く
+import { useState } from "react";
 
-export type ShareTarget = { id: "x" | "line" | "threads"; label: string; href: (text: string) => string; icon: ReactNode };
+const X_PATH = "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z";
 
-const svg = (d: string) => (
-  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d={d} /></svg>
-);
+function XIcon() {
+  return <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d={X_PATH} /></svg>;
+}
 
-export const TARGETS: ShareTarget[] = [
-  { id: "x", label: "Xで投稿する", href: (t) => "https://x.com/intent/post?text=" + encodeURIComponent(t), icon: svg("M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z") },
-  { id: "line", label: "LINEで送る", href: (t) => "https://line.me/R/share?text=" + encodeURIComponent(t), icon: svg("M12 2C6.48 2 2 5.58 2 10c0 3.95 3.55 7.27 8.35 7.9.33.07.77.22.88.5.1.25.07.65.03.9l-.14.85c-.04.25-.2.98.86.53 1.06-.45 5.72-3.37 7.8-5.77C21.2 12.9 22 11.5 22 10c0-4.42-4.48-8-10-8z") },
-  { id: "threads", label: "Threadsで投稿する", href: (t) => "https://www.threads.net/intent/post?text=" + encodeURIComponent(t), icon: <span aria-hidden="true" style={{ fontWeight: 700, fontSize: 20 }}>@</span> },
-];
+// Instagramのアイコン(角丸の枠・レンズ・ファインダーの点)
+function InstagramIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4.2" />
+      <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export const xShareUrl = (text: string) => "https://x.com/intent/post?text=" + encodeURIComponent(text);
+export const INSTAGRAM_URL = "https://www.instagram.com/";
+
+const circle = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", border: "1px solid currentColor", color: "inherit", background: "transparent", padding: 0, cursor: "pointer" } as const;
 
 export function ShareLinks({ text, idPrefix = "share" }: { text: string; idPrefix?: string }) {
+  const [msg, setMsg] = useState("");
+  // 端末の機能は、あるときだけ使う(iPhoneのSafariなど、無いこともある)
+  const canCopy = typeof navigator !== "undefined" && typeof navigator.clipboard?.writeText === "function";
+  async function openInstagram() {
+    let copied = false;
+    if (canCopy) { try { await navigator.clipboard.writeText(text); copied = true; } catch { copied = false; } }
+    setMsg(copied ? "文面をコピーしました。Instagramの投稿で、貼り付けてください。" : "Instagramを開きます。投稿の文面は、上の欄から、コピーしてください。");
+    window.open(INSTAGRAM_URL, "_blank", "noopener,noreferrer");
+  }
   return (
-    <div className="share-links" role="group" aria-label="SNSで共有する" style={{ display: "flex", gap: 12, margin: "8px 0" }}>
-      {TARGETS.map((t) => (
-        <a key={t.id} id={`${idPrefix}-${t.id}`} href={t.href(text)} target="_blank" rel="noopener noreferrer" aria-label={t.label} title={t.label}
-          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", border: "1px solid currentColor", color: "inherit" }}>
-          {t.icon}
-        </a>
-      ))}
+    <div className="share-links" role="group" aria-label="SNSで共有する" style={{ margin: "8px 0" }}>
+      <div style={{ display: "flex", gap: 12 }}>
+        <a id={`${idPrefix}-x`} href={xShareUrl(text)} target="_blank" rel="noopener noreferrer" aria-label="Xで投稿する" title="Xで投稿する" style={circle}><XIcon /></a>
+        <button id={`${idPrefix}-instagram`} type="button" onClick={() => void openInstagram()} aria-label="Instagramで投稿する" title="Instagramで投稿する" style={circle}><InstagramIcon /></button>
+      </div>
+      {msg && <p role="status" className="mute" id={`${idPrefix}-msg`}>{msg}</p>}
     </div>
   );
 }
