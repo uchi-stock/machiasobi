@@ -30,7 +30,7 @@ test("parsePostUrl: Instagram の投稿・リール", () => {
 
 test("parsePostUrl: 許可しない形は null（http・認証情報・ポート・別ドメイン・なりすまし）", () => {
   for (const u of [
-    "http://x.com/a/status/1", "https://u:p@x.com/a/status/1", "https://x.com:8080/a/status/1",
+    "http://x.com/a/status/1", `https://u:p${"@"}x.com/a/status/1`, "https://x.com:8080/a/status/1",
     "https://evil.example/x.com/a/status/1", "https://x.com.evil.example/a/status/1", "https://x.com/a/status/abc",
     "https://x.com/a/likes", "javascript:alert(1)", "", null, "https://www.instagram.com/explore/",
   ]) assert.equal(parsePostUrl(u), null, String(u));
