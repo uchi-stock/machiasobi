@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/uchi-stock/machiasobi/compare/v1.5.0...v1.6.0) (2026-12-13)
+
+
+### Features
+
+* make BGM off by default with a user toggle ([#382](https://github.com/uchi-stock/machiasobi/issues/382)) ([93c7b24](https://github.com/uchi-stock/machiasobi/commit/93c7b24c45b94d3ad783cee34b9bff24587b0086))
+
 # [1.5.0](https://github.com/uchi-stock/machiasobi/compare/v1.4.0...v1.5.0) (2026-12-13)
 
 
