@@ -34,7 +34,7 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
     const spot = c.spots[p.index];
     return {
       group: p.group || null,
-      event: eventOf(c),
+      event: eventOf(c), eventMode: c.meta.eventMode === "pre" ? "pre" : "day", // eventMode… pre: プレ参加、day: 当日（運営画面で切り替える）
       rain: Boolean(c.meta.rain && c.all), radarSimpleUntil: c.meta.radarSimpleUntil || 0, // 解いた数がこれ未満のあいだ、レーダーは方向と強さだけ(0は、最初から現行)
       role: p.role,
       roles: c.meta.roles,

@@ -47,6 +47,19 @@ describe("App", () => {
     expect(await screen.findByText("まだ、始まっていません")).toBeInTheDocument();
   });
 
+  it("運営画面でプレ参加モードにすると、本編のかわりに、プレ参加の画面を出す", async () => {
+    await mountWith({ ...base, eventMode: "pre" }, { "GET /share/campaigns": { campaigns: [], totalPoints: 7 } });
+    expect(await screen.findByText("プレ参加")).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector("#points strong")?.textContent).toBe("7"));
+    expect(screen.queryByText("はじめる前に")).toBeNull();
+  });
+
+  it("当日モード（既定）では、プレ参加の画面を出さない", async () => {
+    await mountWith({ ...base, eventMode: "day" });
+    expect(await screen.findByText("はじめる前に")).toBeInTheDocument();
+    expect(document.getElementById("premode")).toBeNull();
+  });
+
   it("雨天コースのときは、その旨を出す", async () => {
     await mountWith({ ...base, rain: true });
     expect(await screen.findByText("今日は、雨の日のコースです。屋内を中心に回ります。")).toBeInTheDocument();

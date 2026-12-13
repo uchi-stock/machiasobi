@@ -26,7 +26,7 @@ const jstDay = (ms) => new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10)
 
 // 利用者に見せるキャンペーンの項目（運営の設定のうち、公開してよいもの）
 const publicCampaign = (c) => ({
-  id: c.id, name: c.name, targetSns: c.targetSns, requiredText: c.requiredText, requiredHashtags: c.requiredHashtags || [],
+  id: c.id, name: c.name, prompt: c.prompt || "", targetSns: c.targetSns, requiredText: c.requiredText, requiredHashtags: c.requiredHashtags || [],
   requiredUrl: c.requiredUrl, points: c.points, startsAt: c.startsAt, endsAt: c.endsAt, maxPerUser: c.maxPerUser || 1,
 });
 
@@ -39,6 +39,17 @@ function campaignClosed(c, nowMs) {
 }
 
 const rejected = (reason) => ({ status: "REJECTED", reason, message: MESSAGES[reason] || "条件を確認できませんでした。" });
+
+// キャンペーンの入力を、保存する形に整える（長さ・個数を制限する）
+function buildCampaign(input, id, points, target) {
+  const str = (v, n) => String(v || "").slice(0, n);
+  return {
+    id, name: str(input.name || id, 80), prompt: str(input.prompt, 300), targetSns: target, requiredText: str(input.requiredText, 200),
+    requiredHashtags: (Array.isArray(input.requiredHashtags) ? input.requiredHashtags : []).map((t) => str(t, 60)).slice(0, 10),
+    requiredUrl: str(input.requiredUrl, 300), points, startsAt: Number(input.startsAt) || 0, endsAt: Number(input.endsAt) || 0,
+    maxPerUser: Math.min(100, Math.max(1, Number(input.maxPerUser) || 1)), isActive: input.isActive !== false,
+  };
+}
 
 function createShare({ store, verify, now = Date.now, newId = () => crypto.randomBytes(6).toString("hex") }) {
   async function submit(userId, { campaignId, postUrl }) {
@@ -78,12 +89,7 @@ function createShare({ store, verify, now = Date.now, newId = () => crypto.rando
     if (!Number.isInteger(points) || points < 1 || points > 10000) throw new HttpError(400, "ポイントは、1〜10000の整数です");
     const target = String(input.targetSns || "ANY").toUpperCase();
     if (!["ANY", "X", "INSTAGRAM"].includes(target)) throw new HttpError(400, "対象のSNSが不正です");
-    const campaign = {
-      id, name: String(input.name || id).slice(0, 80), targetSns: target, requiredText: String(input.requiredText || "").slice(0, 200),
-      requiredHashtags: (Array.isArray(input.requiredHashtags) ? input.requiredHashtags : []).map((t) => String(t).slice(0, 60)).slice(0, 10),
-      requiredUrl: String(input.requiredUrl || "").slice(0, 300), points, startsAt: Number(input.startsAt) || 0, endsAt: Number(input.endsAt) || 0,
-      maxPerUser: Math.min(100, Math.max(1, Number(input.maxPerUser) || 1)), isActive: input.isActive !== false,
-    };
+    const campaign = buildCampaign(input, id, points, target);
     await store.putCampaign(campaign);
     return campaign;
   }
