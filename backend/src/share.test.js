@@ -94,6 +94,8 @@ test("saveCampaign: 入力を検証して保存し、利用者の一覧には、
   const list = await share.campaignsFor("u1");
   assert.deepEqual(list.campaigns.map((c) => c.id).sort(), ["n1", "pre1"]);
   assert.equal("isActive" in list.campaigns[0], false);
+  await share.saveCampaign({ id: "p1", points: 5, prompt: "仙川で見つけた、好きな場所を撮ろう", startsAt: NOW - 1, endsAt: NOW + 1000 });
+  assert.equal((await share.campaignsFor("u1")).campaigns.find((c) => c.id === "p1").prompt, "仙川で見つけた、好きな場所を撮ろう");
 });
 
 test("API: 参加者のトークンが要り、運営の経路は、運営の認証が要る", async () => {

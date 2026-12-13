@@ -125,6 +125,7 @@ function validate(content) {
   validateMetaVariants(m.variants);
   content.spots.forEach(validateSpot);
   check(m.rain === undefined || typeof m.rain === "boolean", "meta.rainは、真偽値です");
+  check(m.eventMode === undefined || ["pre", "day"].includes(m.eventMode), "meta.eventModeは、pre（プレ参加）かday（当日）です");
   check(!m.rain || content.spots.some((s) => s.indoor), "雨天コースにするには、屋内(indoor)のスポットが1つ以上、必要です");
 }
 

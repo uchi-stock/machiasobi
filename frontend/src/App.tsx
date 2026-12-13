@@ -3,6 +3,7 @@ import { API, api, lsGet, type Json } from "./api";
 import { AppVersionInfo } from "./components/AppVersionInfo";
 import { BotLink } from "./components/BotLink";
 import { Guide } from "./components/Guide";
+import { PreMode } from "./components/PreMode";
 import { useGeo, useLiff, useMemories, useShop, type Denied, type Pos } from "./hooks";
 import { askMotion } from "./motion";
 import { unlockAudio } from "./sfx";
@@ -77,6 +78,11 @@ function ScreenView({ screen, state, geo, play, final, canShare, share, onAck, s
   }
 }
 
+// 運営画面で切り替える、イベントのモード。pre: プレ参加、それ以外: 当日（本編）
+const isPre = (state: Json | null) => state?.eventMode === "pre";
+// 位置の送信を始めてよいか。本編を遊んでいる最中だけ（プレ参加では、位置を使わない）
+const isPlaying = (state: Json | null, acked: boolean) => !isPre(state) && Boolean(state && acked && state.role && !state.finished && !state.done);
+
 export function App() {
   const [state, setState] = useState<Json | null>(null);
   const [prep, setPrep] = useState(API ? "" : "ただいま準備中です。しばらくしてから開き直してください。");
@@ -88,7 +94,7 @@ export function App() {
   const shop = useShop();
   const { loc, setLoc, radarMsg, title, locate } = useLocate(state);
 
-  const playing = Boolean(state && acked && state.role && !state.finished && !state.done);
+  const playing = isPlaying(state, acked);
   const geo = useGeo(playing, (p) => { void locate(p); });
 
   const loadState = useCallback(() => {
@@ -114,6 +120,17 @@ export function App() {
       if (r.correct) setState(r);
       else setFinalMsg({ text: "まだ記憶が足りない…", ng: true });
     } catch (e) { setFinalMsg({ text: (e as Error).message, ng: false }); }
+  }
+
+  if (isPre(state)) {
+    return (
+      <>
+        <Header profile={me.profile} needLogin={me.needLogin} staff={me.staff} login={me.login} intro={textOf(state, "intro")} />
+        <PreMode />
+        <BotLink />
+        <AppVersionInfo />
+      </>
+    );
   }
 
   return (

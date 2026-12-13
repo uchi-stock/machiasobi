@@ -682,3 +682,15 @@ test("自動の協力: 仲間がいないときは、ヒントを使い切り1�
   assert.equal((await g.autoPulse("a")).done, true);
   assert.equal((await g.autoFinish("a")).correct, true);
 });
+
+test("イベントのモード: 既定は当日（day）。運営の設定でプレ参加（pre）にでき、不正な値は保存できない", async () => {
+  const repo = createMemoryRepo(course);
+  const g = createGame(repo);
+  assert.equal((await g.getState("u")).eventMode, "day");
+  await g.updateMeta({ eventMode: "pre" });
+  assert.equal((await g.getState("u")).eventMode, "pre");
+  await g.updateMeta({ eventMode: "day" });
+  assert.equal((await g.getState("u")).eventMode, "day");
+  await assert.rejects(() => g.updateMeta({ eventMode: "other" }), { status: 400 });
+  assert.equal((await g.getState("u")).eventMode, "day");
+});

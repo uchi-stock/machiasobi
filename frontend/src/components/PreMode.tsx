@@ -1,0 +1,84 @@
+// プレ参加モード(#358)。当日の前に、お題の投稿をSNSでシェアして、投稿のURLを出すと、ポイントがたまる。
+// 投稿は、直接は検知できない。出されたURLを、サーバーが公式の方法で確かめる
+import { useCallback, useEffect, useState } from "react";
+import { api, type Json } from "../api";
+
+export type Campaign = {
+  id: string; name: string; prompt: string; targetSns: string; requiredText: string; requiredHashtags: string[];
+  requiredUrl: string; points: number; maxPerUser: number;
+};
+
+// シェアする文面。文言・ハッシュタグ・URLを、並べる
+export function shareTextOf(c: Campaign): string {
+  return [c.requiredText, ...c.requiredHashtags, c.requiredUrl].filter(Boolean).join(" ");
+}
+
+// Xの投稿画面を開くURL(文面を入れた状態)。本文の中のURLも、そのまま入る
+export function xIntentUrl(c: Campaign): string {
+  return "https://x.com/intent/post?text=" + encodeURIComponent(shareTextOf(c));
+}
+
+function CampaignCard({ c, onDone }: { c: Campaign; onDone: (total: number) => void }) {
+  const [url, setUrl] = useState("");
+  const [msg, setMsg] = useState({ text: "", ng: false });
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const text = shareTextOf(c);
+  // 端末の機能は、あるときだけ使う(iPhoneのSafariなど、無いこともある)
+  const canCopy = typeof navigator !== "undefined" && typeof navigator.clipboard?.writeText === "function";
+
+  async function copy() {
+    try { await navigator.clipboard.writeText(text); setCopied(true); } catch { setCopied(false); }
+  }
+  async function submit() {
+    if (!url.trim() || busy) return;
+    setBusy(true);
+    try {
+      const r = await api("/share/submit", "POST", { campaignId: c.id, postUrl: url.trim() });
+      setMsg({ text: r.message || "", ng: r.status !== "SUCCESS" });
+      if (r.status === "SUCCESS") { setUrl(""); onDone(r.totalPoints); }
+    } catch (e) { setMsg({ text: (e as Error).message, ng: true }); }
+    setBusy(false);
+  }
+
+  return (
+    <section className="card" id={`share-${c.id}`}>
+      <h2>{c.name}</h2>
+      {c.prompt && <p id={`prompt-${c.id}`}>お題: {c.prompt}</p>}
+      <p className="mute">投稿して、そのURLを出すと、{c.points}ポイント（1人{c.maxPerUser}回まで）。いまは、Xの投稿が対象です（Instagramは準備中）。</p>
+      <label htmlFor={`text-${c.id}`} className="mute">投稿の文面（このまま使ってください）</label>
+      <textarea id={`text-${c.id}`} readOnly value={text} rows={3} style={{ width: "100%", boxSizing: "border-box" }} />
+      <a id={`x-${c.id}`} href={xIntentUrl(c)} target="_blank" rel="noopener noreferrer"><button type="button">Xで投稿する</button></a>
+      {canCopy && <button type="button" className="sub" onClick={() => void copy()}>{copied ? "コピーしました" : "文面をコピーする"}</button>}
+      <label htmlFor={`url-${c.id}`} className="mute" style={{ display: "block", marginTop: 12 }}>投稿したら、その投稿のURLを貼ってください</label>
+      <input id={`url-${c.id}`} type="text" inputMode="url" placeholder="https://x.com/…/status/…" value={url} onChange={(e) => setUrl(e.target.value)} />
+      <button type="button" disabled={busy || !url.trim()} onClick={() => void submit()}>{busy ? "確認しています…" : "URLを出す"}</button>
+      {msg.text && <p role="status" className={msg.ng ? "ng" : "ok"}>{msg.text}</p>}
+    </section>
+  );
+}
+
+export function PreMode() {
+  const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [err, setErr] = useState("");
+  const load = useCallback(() => {
+    api("/share/campaigns", "GET")
+      .then((r: Json) => { setCampaigns(r.campaigns || []); setTotal(r.totalPoints || 0); })
+      .catch((e: Error) => setErr(e.message));
+  }, []);
+  useEffect(load, [load]);
+
+  return (
+    <div id="premode">
+      <section className="card">
+        <h2>プレ参加</h2>
+        <p>当日の前に、お題の投稿をシェアすると、ポイントがたまります。</p>
+        <p id="points">いまのポイント: <strong>{total}</strong></p>
+      </section>
+      {err && <p className="ng" role="alert">{err}</p>}
+      {campaigns && campaigns.length === 0 && <p className="mute" id="no-campaign">いま受け付けているお題は、ありません。</p>}
+      {(campaigns || []).map((c) => <CampaignCard key={c.id} c={c} onDone={setTotal} />)}
+    </div>
+  );
+}
