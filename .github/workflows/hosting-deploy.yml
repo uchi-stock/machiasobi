@@ -87,6 +87,7 @@ jobs:
           # 反映直後は、無効化の完了を待つことがある
           for i in 1 2 3 4 5 6; do check /next/ && break; sleep 10; done
           check /
+          curl -s "$SITE_URL/" | grep -q 'id="landing"' && echo "/ はランディングページ" | tee -a "$GITHUB_STEP_SUMMARY" # トップは、ランディング(#365)
           check /staff.html
           check /config.js
           headers=$(curl -sS -D - -o /dev/null "$SITE_URL/next/" | tr -d '\r')
