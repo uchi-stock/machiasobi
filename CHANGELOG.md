@@ -1,3 +1,14 @@
+# [1.5.0](https://github.com/uchi-stock/machiasobi/compare/v1.4.0...v1.5.0) (2026-12-13)
+
+
+### Features
+
+* add campaign registration form to the staff screen ([#369](https://github.com/uchi-stock/machiasobi/issues/369)) ([b8f4a82](https://github.com/uchi-stock/machiasobi/commit/b8f4a8271fe2ade362cec0cfafa2d99e5999fbc3))
+* add SNS share icons that open a prefilled post screen ([#371](https://github.com/uchi-stock/machiasobi/issues/371)) ([5ced86c](https://github.com/uchi-stock/machiasobi/commit/5ced86c6ebcb1ce0f06405adc93215b675de1fb1))
+* limit SNS share icons to X and Instagram with brand icons ([#373](https://github.com/uchi-stock/machiasobi/issues/373)) ([5abe6c1](https://github.com/uchi-stock/machiasobi/commit/5abe6c1a36809aff0bca3b217560ea53e28be369))
+* open the Instagram app directly from the share icon ([#374](https://github.com/uchi-stock/machiasobi/issues/374)) ([913d3e3](https://github.com/uchi-stock/machiasobi/commit/913d3e3e90e17f7abf5beead1bda14a048051679))
+* トップをランディングページにする。公開API /landing を追加 ([#365](https://github.com/uchi-stock/machiasobi/issues/365)) ([#372](https://github.com/uchi-stock/machiasobi/issues/372)) ([db8160d](https://github.com/uchi-stock/machiasobi/commit/db8160d3ae42db8ef3dac242154e1d7f5fb15bdf))
+
 # [1.4.0](https://github.com/uchi-stock/machiasobi/compare/v1.3.0...v1.4.0) (2026-12-13)
 
 
