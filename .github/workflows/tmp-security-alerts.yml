@@ -1,0 +1,23 @@
+# 一時workflow(目的: セキュリティと品質のタブのアラートの確認。作成日 2026-12-13)。確認後に削除する
+name: tmp-security-alerts
+on:
+  push:
+    branches: [claude/tmp-security-alerts]
+    paths: [".github/workflows/tmp-security-alerts.yml"]
+permissions:
+  contents: read
+  security-events: read
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - name: アラートを一覧する
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "== code scanning"
+          gh api "repos/${{ github.repository }}/code-scanning/alerts?state=open&per_page=50" --jq '.[]|"#\(.number) \(.rule.id) sev=\(.rule.security_severity_level // .rule.severity) \(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line) | \(.rule.description) | \(.most_recent_instance.message.text)"' || true
+          echo "== dependabot"
+          gh api "repos/${{ github.repository }}/dependabot/alerts?state=open&per_page=50" --jq '.[]|"#\(.number) \(.security_advisory.ghsa_id) sev=\(.security_advisory.severity) \(.dependency.package.name) \(.dependency.manifest_path) fix=\(.security_vulnerability.first_patched_version.identifier // "none") | \(.security_advisory.summary)"' || true
+          echo "== secret scanning"
+          gh api "repos/${{ github.repository }}/secret-scanning/alerts?state=open&per_page=50" --jq '.[]|"#\(.number) \(.secret_type_display_name)"' || true
