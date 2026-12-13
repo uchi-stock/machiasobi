@@ -30,7 +30,7 @@ describe("PreMode", () => {
     expect(screen.getByText(/お題: 仙川で見つけた好きな場所を撮ろう/)).toBeInTheDocument();
     expect(screen.getByLabelText(/投稿の文面/)).toHaveValue("仙川で遊ぶ #仙川謎解き https://example.com/next");
     expect(document.querySelector("#points strong")?.textContent).toBe("30");
-    const a = document.getElementById("x-pre1") as HTMLAnchorElement;
+    const a = document.getElementById("s-pre1-x") as HTMLAnchorElement;
     expect(a.href).toContain("https://x.com/intent/post?text=");
     expect(a.rel).toContain("noopener");
   });
