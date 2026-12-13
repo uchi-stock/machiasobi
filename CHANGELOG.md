@@ -1,3 +1,44 @@
+# [1.4.0](https://github.com/uchi-stock/machiasobi/compare/v1.3.0...v1.4.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* allow the public npm contact address and widen a slow test wait ([#321](https://github.com/uchi-stock/machiasobi/issues/321)) ([#322](https://github.com/uchi-stock/machiasobi/issues/322)) ([e5a8cd9](https://github.com/uchi-stock/machiasobi/commit/e5a8cd9378ad7883797ae13e907d0e5cc29cf6fa))
+* **frontend:** make the shake sound higher, longer and louder for iPhone ([#214](https://github.com/uchi-stock/machiasobi/issues/214)) ([#299](https://github.com/uchi-stock/machiasobi/issues/299)) ([c09eac9](https://github.com/uchi-stock/machiasobi/commit/c09eac927871c49a720355d9f670e827d86b3b13))
+* **frontend:** play the correct-answer sound from a pre-unlocked element for every riddle ([#276](https://github.com/uchi-stock/machiasobi/issues/276)) ([#302](https://github.com/uchi-stock/machiasobi/issues/302)) ([1d2f00e](https://github.com/uchi-stock/machiasobi/commit/1d2f00e0697a24ec2522927c22a6997bd4371593))
+* **frontend:** stop LIFF reload loops with a load-rate guard ([#295](https://github.com/uchi-stock/machiasobi/issues/295)) ([#296](https://github.com/uchi-stock/machiasobi/issues/296)) ([817424e](https://github.com/uchi-stock/machiasobi/commit/817424e120240e51f0ab3a5c45716268a034e520))
+* restrict staff image URL to allowed schemes ([#346](https://github.com/uchi-stock/machiasobi/issues/346)) ([#347](https://github.com/uchi-stock/machiasobi/issues/347)) ([812488d](https://github.com/uchi-stock/machiasobi/commit/812488d9624b1d5f7ade0d8bb700b123942898bd))
+* show who and which riddle in progress notices, notify coop clears ([#311](https://github.com/uchi-stock/machiasobi/issues/311)) ([#312](https://github.com/uchi-stock/machiasobi/issues/312)) ([c6a9ef2](https://github.com/uchi-stock/machiasobi/commit/c6a9ef28ad44440a2872bcdf3914179118ca242d))
+
+
+### Features
+
+* add pre-participation screen and staff-switchable event mode ([#358](https://github.com/uchi-stock/machiasobi/issues/358)) ([#364](https://github.com/uchi-stock/machiasobi/issues/364)) ([ad958b3](https://github.com/uchi-stock/machiasobi/commit/ad958b33586fbb7a23f0bd4c396c1b43d05350d6))
+* add share campaigns, point ledger and submit API ([#358](https://github.com/uchi-stock/machiasobi/issues/358)) ([#362](https://github.com/uchi-stock/machiasobi/issues/362)) ([02cd866](https://github.com/uchi-stock/machiasobi/commit/02cd8661825b5f3924046edaed350c61caec9b1d))
+* **bot:** 「リセット」であだ名だけを消せるようにする ([#270](https://github.com/uchi-stock/machiasobi/issues/270)) ([67a01e6](https://github.com/uchi-stock/machiasobi/commit/67a01e6d83a0bf3ca1ef7f3c4c452d8ca5449625)), closes [#269](https://github.com/uchi-stock/machiasobi/issues/269) [#269](https://github.com/uchi-stock/machiasobi/issues/269)
+* **bot:** 入力と返答を、あだ名と日時つきで履歴に残す ([#285](https://github.com/uchi-stock/machiasobi/issues/285)) ([#286](https://github.com/uchi-stock/machiasobi/issues/286)) ([bc68df2](https://github.com/uchi-stock/machiasobi/commit/bc68df218f290863894819cd3671eec6535020c1))
+* **bot:** 初めてあだ名で呼ぶときに、導入の台詞を出す ([#266](https://github.com/uchi-stock/machiasobi/issues/266)) ([#271](https://github.com/uchi-stock/machiasobi/issues/271)) ([3b76d2f](https://github.com/uchi-stock/machiasobi/commit/3b76d2f85700177055c7c0297de04ddbee4c908b))
+* **frontend:** autoplay sound effects and play voice readings by button ([#276](https://github.com/uchi-stock/machiasobi/issues/276)) ([#297](https://github.com/uchi-stock/machiasobi/issues/297)) ([bfee63b](https://github.com/uchi-stock/machiasobi/commit/bfee63bdc84c2af7cfa8dbe32998a2f5b785dfdc))
+* **frontend:** BGM・環境音の素材(CC0)を追加 ([#276](https://github.com/uchi-stock/machiasobi/issues/276)) ([#294](https://github.com/uchi-stock/machiasobi/issues/294)) ([326c112](https://github.com/uchi-stock/machiasobi/commit/326c112b031df8a428de4db290ca91bc4a63f101))
+* **frontend:** play radar SE when the presence tier rises ([#276](https://github.com/uchi-stock/machiasobi/issues/276)) ([#288](https://github.com/uchi-stock/machiasobi/issues/288)) ([64ec964](https://github.com/uchi-stock/machiasobi/commit/64ec96438716d67f20454bf955e6dab50eae4c35))
+* **frontend:** レーダーに端末の向き(コンパス)を使う ([#279](https://github.com/uchi-stock/machiasobi/issues/279)) ([#282](https://github.com/uchi-stock/machiasobi/issues/282)) ([fa7f893](https://github.com/uchi-stock/machiasobi/commit/fa7f893e0410e07a6ea843f067a0033e6b6884e0))
+* **frontend:** 妖気探知の試作シーンを聞くボタン ([#276](https://github.com/uchi-stock/machiasobi/issues/276)) ([#293](https://github.com/uchi-stock/machiasobi/issues/293)) ([53c42bd](https://github.com/uchi-stock/machiasobi/commit/53c42bd8329ab4049d14fd647ee0e03c276471b4))
+* **frontend:** 序盤のレーダーを、向きと距離で大きくなる反応にする ([#283](https://github.com/uchi-stock/machiasobi/issues/283)) ([#284](https://github.com/uchi-stock/machiasobi/issues/284)) ([cc778f2](https://github.com/uchi-stock/machiasobi/commit/cc778f26d84e89bb64baceb1e0704eaf0966d83a))
+* **frontend:** 正解した時に、鈴の効果音(CC0)を鳴らす ([#276](https://github.com/uchi-stock/machiasobi/issues/276)) ([#298](https://github.com/uchi-stock/machiasobi/issues/298)) ([7df5a91](https://github.com/uchi-stock/machiasobi/commit/7df5a91e73c0b45ffa6a398515d37901f7a4c8b3))
+* **frontend:** 試作のボイス素材と出典の記録 ([#276](https://github.com/uchi-stock/machiasobi/issues/276)) ([#289](https://github.com/uchi-stock/machiasobi/issues/289)) ([ae73e41](https://github.com/uchi-stock/machiasobi/commit/ae73e411ddc6a47500dd1c04e0cd50390764ca52))
+* **frontend:** 音源ファイルの再生とダッキングを行うAudioManagerを足す ([#276](https://github.com/uchi-stock/machiasobi/issues/276)) ([#278](https://github.com/uchi-stock/machiasobi/issues/278)) ([710d62f](https://github.com/uchi-stock/machiasobi/commit/710d62f6e535b9a0bbd665a4c9b7f978e3243639))
+* **frontend:** 音響演出のシーン定義と再生の土台を作る ([#277](https://github.com/uchi-stock/machiasobi/issues/277)) ([6adfb37](https://github.com/uchi-stock/machiasobi/commit/6adfb3794b8e3d38790ac880c32a46f919e88f21)), closes [#276](https://github.com/uchi-stock/machiasobi/issues/276) [#276](https://github.com/uchi-stock/machiasobi/issues/276)
+* Katabasis II（Scott Buckley）をBGMに追加 ([#276](https://github.com/uchi-stock/machiasobi/issues/276)) ([#305](https://github.com/uchi-stock/machiasobi/issues/305)) ([97c56cc](https://github.com/uchi-stock/machiasobi/commit/97c56ccf2bbfef5091607f930b71802514d13cf8))
+* LINE名から作ったあだ名で、botの呼びかけと進行の知らせを行う ([#266](https://github.com/uchi-stock/machiasobi/issues/266)) ([#267](https://github.com/uchi-stock/machiasobi/issues/267)) ([8765a91](https://github.com/uchi-stock/machiasobi/commit/8765a91a912d54f80c2bb9f873d5b388d8b57b42))
+* show average solved count (roaming KPI) on staff stats ([#349](https://github.com/uchi-stock/machiasobi/issues/349)) ([#357](https://github.com/uchi-stock/machiasobi/issues/357)) ([bafc867](https://github.com/uchi-stock/machiasobi/commit/bafc867368708ef5e34c5ff6081e849b2e27d19c))
+* SNSシェアの投稿URL検証（X）の共通基盤を追加する ([#358](https://github.com/uchi-stock/machiasobi/issues/358)) ([#361](https://github.com/uchi-stock/machiasobi/issues/361)) ([ea9d7df](https://github.com/uchi-stock/machiasobi/commit/ea9d7dfaf6d2422922c7bf4e5e1bc50a4d48eb47))
+* street view past-imagery quiz, set from the staff screen ([#291](https://github.com/uchi-stock/machiasobi/issues/291)) ([#323](https://github.com/uchi-stock/machiasobi/issues/323)) ([f61f367](https://github.com/uchi-stock/machiasobi/commit/f61f367de6222d95bfb4e8d790334a7da0f3a004))
+* アプリ画面にLINE botの友だち追加リンクを出す ([#355](https://github.com/uchi-stock/machiasobi/issues/355)) ([#356](https://github.com/uchi-stock/machiasobi/issues/356)) ([af43fcf](https://github.com/uchi-stock/machiasobi/commit/af43fcfc970ef1b36dba4bbe5ee7d29e6551dc53))
+* システムエラーを管理者のLINEへ通知する ([#308](https://github.com/uchi-stock/machiasobi/issues/308)) ([#309](https://github.com/uchi-stock/machiasobi/issues/309)) ([a8becf9](https://github.com/uchi-stock/machiasobi/commit/a8becf9a6f3374ffdf612f1ce4a3bda6b25e7e1a))
+* レーダーの序盤を方向と強さだけにし、切り替えを設定画面で選べるようにする ([#279](https://github.com/uchi-stock/machiasobi/issues/279)) ([#280](https://github.com/uchi-stock/machiasobi/issues/280)) ([aebb591](https://github.com/uchi-stock/machiasobi/commit/aebb5913103cb1d29ac2cd0fd6e87ac289c8c551))
+* 振る出題の開始ボタンをなくし、同時に振った人を自動で数える ([#300](https://github.com/uchi-stock/machiasobi/issues/300)) ([#301](https://github.com/uchi-stock/machiasobi/issues/301)) ([30dd1a3](https://github.com/uchi-stock/machiasobi/commit/30dd1a3332dd0ca29c4d85d65dd298076685bb0a))
+* 運営画面で、bot会話の履歴を日付ごとに読めるようにする ([#285](https://github.com/uchi-stock/machiasobi/issues/285)) ([#287](https://github.com/uchi-stock/machiasobi/issues/287)) ([bc94150](https://github.com/uchi-stock/machiasobi/commit/bc94150490a732dcb6db12ca183ebe008a242cf4))
+
 # [1.3.0](https://github.com/uchi-stock/machiasobi/compare/v1.2.0...v1.3.0) (2026-12-04)
 
 
