@@ -1,3 +1,10 @@
+# [1.7.0](https://github.com/uchi-stock/machiasobi/compare/v1.6.0...v1.7.0) (2026-12-13)
+
+
+### Features
+
+* grant the day-of radar (distance) for a verified share, tied to LINE link ([#384](https://github.com/uchi-stock/machiasobi/issues/384)) ([c8b5787](https://github.com/uchi-stock/machiasobi/commit/c8b5787a5843a21a96110e11b2c6bc35dc9e4db1))
+
 # [1.6.0](https://github.com/uchi-stock/machiasobi/compare/v1.5.0...v1.6.0) (2026-12-13)
 
 
