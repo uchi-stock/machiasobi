@@ -182,10 +182,10 @@ const describeRequest = (event) => {
   return `${http.method || "?"} ${String(event.rawPath || "").slice(0, 60)}`;
 };
 
-function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, lineUser = null, alert = null } = {}) {
+function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, lineUser = null, alert = null, share = null } = {}) {
   // 運営の認証: 予備の合言葉(STAFF_KEYが設定されたとき)か、LINEログインのスタッフ名簿
   const authorize = async (event) => staffAuthorized(event, staffKey) || (lineStaff ? lineStaff(event) : false);
-  const routes = buildRoutes(game, tweets, authorize, lineUser);
+  const routes = [...buildRoutes(game, tweets, authorize, lineUser), ...(share ? require("./share").shareRoutes(share, json) : [])];
   const find = (method, path) => {
     for (const r of routes) {
       if (r.method !== method) continue;
@@ -246,6 +246,9 @@ exports.handler = async (event) => {
       staffKey: process.env.STAFF_KEY || "",
       tweets: tweetsRepo,
       alert,
+      share: process.env.TABLE_NAME
+        ? require("./share").createShare({ store: require("./share-store").createDynamoShareStore({ tableName: process.env.TABLE_NAME }), verify: require("./share-verify").verifyShare })
+        : null,
       lineUser: require("./line-staff").createLineIdentityResolver({ loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID }),
       lineStaff: tweetsRepo
         ? require("./line-staff").createLineStaffVerifier({
