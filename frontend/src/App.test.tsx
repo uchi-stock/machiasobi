@@ -19,7 +19,9 @@ async function mountWith(state: Record<string, unknown>, extra: Record<string, u
       ...extra,
     };
     const key = (init?.method ?? "GET") + " " + path;
-    return { ok: key in table, json: async () => table[key] ?? { message: "なし" } } as Response;
+    const v = table[key];
+    // 値が関数なら、呼ばれるたびに計算する(サーバーの状態が変わる場面を、再現できる)
+    return { ok: key in table, json: async () => (typeof v === "function" ? (v as () => unknown)() : v) ?? { message: "なし" } } as Response;
   }));
   const { App } = await import("./App");
   render(<App />);
@@ -155,9 +157,11 @@ describe("App", () => {
       },
     });
     const playing = { ...base, role: "語り部" };
+    let hinted = false;
     await mountWith(playing, {
-      "POST /locate": { status: "at", spotName: "湧き水", intro: "導入", question: "ここは？", hints: ["ひとつめ"], roleHint: "語り部だけの手がかり" },
-      "POST /hint": { hints: ["ひとつめ", "ふたつめ"], more: false, others: [{ text: "別の声" }] },
+      // 位置の再送信(定期)が、ヒントを開いたあとに届いても、サーバーと同じく、開いたヒントを返す
+      "POST /locate": () => ({ status: "at", spotName: "湧き水", intro: "導入", question: "ここは？", hints: hinted ? ["ひとつめ", "ふたつめ"] : ["ひとつめ"], roleHint: "語り部だけの手がかり" }),
+      "POST /hint": () => { hinted = true; return { hints: ["ひとつめ", "ふたつめ"], more: false, others: [{ text: "別の声" }] }; },
       "POST /answer": { correct: true, ...playing, index: 1 },
     });
     expect(await screen.findByText("ここは？")).toBeInTheDocument();
