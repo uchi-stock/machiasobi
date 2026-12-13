@@ -13,16 +13,16 @@ jobs:
           set -o pipefail
           echo "== X oEmbed: 存在する公開投稿" | tee -a "$GITHUB_STEP_SUMMARY"
           s=$(date +%s%N)
-          curl -sS -m 10 -w '\nHTTP %{http_code}\n' "https://publish.twitter.com/oembed?omit_script=1&url=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F20" | jq -R . | head -c 1500 | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -sSL -m 10 -w '\nHTTP %{http_code}\n' "https://publish.x.com/oembed?omit_script=1&url=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F20" | jq -R . | head -c 1500 | tee -a "$GITHUB_STEP_SUMMARY"
           echo; echo "ms: $(( ($(date +%s%N)-s)/1000000 ))" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "== X oEmbed: 存在しない投稿" | tee -a "$GITHUB_STEP_SUMMARY"
-          curl -sS -m 10 -o /dev/null -w 'HTTP %{http_code}\n' "https://publish.twitter.com/oembed?url=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1" | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -sSL -m 10 -o /dev/null -w 'HTTP %{http_code}\n' "https://publish.twitter.com/oembed?url=https%3A%2F%2Ftwitter.com%2Fjack%2Fstatus%2F1" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "== X oEmbed: x.com のURL" | tee -a "$GITHUB_STEP_SUMMARY"
-          curl -sS -m 10 -o /dev/null -w 'HTTP %{http_code}\n' "https://publish.twitter.com/oembed?url=https%3A%2F%2Fx.com%2Fjack%2Fstatus%2F20" | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -sSL -m 10 -o /dev/null -w 'HTTP %{http_code}\n' "https://publish.twitter.com/oembed?url=https%3A%2F%2Fx.com%2Fjack%2Fstatus%2F20" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Instagram oEmbed(認証なし。公式エンドポイントの応答だけを見る)
         run: |
           echo "== Instagram oEmbed(トークン無し)" | tee -a "$GITHUB_STEP_SUMMARY"
-          curl -sS -m 10 -w '\nHTTP %{http_code}\n' "https://graph.facebook.com/v21.0/instagram_oembed?url=https%3A%2F%2Fwww.instagram.com%2Fp%2FCxample0000%2F" | head -c 800 | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -sSL -m 10 -w '\nHTTP %{http_code}\n' "https://graph.facebook.com/v21.0/instagram_oembed?url=https%3A%2F%2Fwww.instagram.com%2Fp%2FCxample0000%2F" | head -c 800 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 資格情報の有無(値は出さない)
         env:
           X_BEARER: ${{ secrets.X_BEARER_TOKEN }}
