@@ -694,3 +694,21 @@ test("イベントのモード: 既定は当日（day）。運営の設定でプ
   await assert.rejects(() => g.updateMeta({ eventMode: "other" }), { status: 400 });
   assert.equal((await g.getState("u")).eventMode, "day");
 });
+
+test("ランディング用の公開API: モード・開催状態・運営の文面を返し、秘密は含めない(#365)", async () => {
+  const { landingView } = require("./landing");
+  const base = { meta: { eventMode: "pre", landing: { when: "8月初旬", where: "仙川", extra: "x" } } };
+  const v = landingView(base, { status: "before" });
+  assert.deepEqual(v, { eventMode: "pre", status: "before", when: "8月初旬", where: "仙川", prize: "", note: "" });
+  assert.equal(landingView({ meta: {} }, { status: "open" }).eventMode, "day");
+});
+
+test("meta.landingは、使える項目と文字数を検証する(#365)", () => {
+  const { validateLanding } = require("./landing");
+  const errs = [];
+  const check = (ok, msg) => { if (!ok) errs.push(msg); };
+  validateLanding({ when: "a", bad: "x", note: "あ".repeat(201) }, check);
+  assert.equal(errs.length, 2);
+  validateLanding(undefined, check);
+  assert.equal(errs.length, 2);
+});

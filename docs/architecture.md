@@ -14,7 +14,7 @@
 | 要素 | 役割 | 配信・実行 |
 |---|---|---|
 | `frontend/` | 画面。表示と入力だけを担う（React + Vite） | S3 + CloudFront（`/next/`） |
-| `site/` | 運営画面（`staff.html`）と、ルートのリダイレクト・画像 | S3 + CloudFront |
+| `site/` | ランディングページ（`index.html`。`/`）、運営画面（`staff.html`）、画像。`/` にクエリや # が付くとき（店先のQR・LINEの戻り）は、従来どおり `/next/` などへ移す | S3 + CloudFront |
 | `backend/` | 位置判定・回答判定・進捗の保存 | API Gateway + Lambda |
 | DynamoDB | コンテンツと進捗 | 単一テーブル |
 | `bot/` | LINE botのWebhook。つぶやきの受付・フィルター | Lambda（Function URL）+ DynamoDB（つぶやき用テーブル） |

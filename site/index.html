@@ -7,11 +7,45 @@
 <link rel="icon" type="image/svg+xml" href="img/app/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="img/app/icon-192.png">
 <link rel="apple-touch-icon" href="img/app/apple-touch-icon.png">
-<style>body{background:#10151f;color:#e8ecf3;font:16px/1.6 -apple-system,"Hiragino Sans",sans-serif;padding:16px}a{color:#4fd1c5}</style>
+<meta name="description" content="仙川を歩いて遊ぶ、スマホの謎解き。登録不要、LINEで遊べます。">
+<style>
+:root{--bg:#10151f;--card:#1a2231;--fg:#e8ecf3;--mute:#9aa7bd;--ac:#4fd1c5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 -apple-system,"Hiragino Sans",sans-serif}
+a{color:var(--ac)}main{max-width:560px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:28px;line-height:1.3;margin:8px 0 4px}h2{font-size:18px;margin:0 0 8px}
+.lead{color:var(--mute);margin:0 0 20px}.card{background:var(--card);border-radius:12px;padding:16px;margin:14px 0}
+.btn{display:block;text-align:center;background:var(--ac);color:#10151f;font-weight:700;text-decoration:none;border-radius:12px;padding:14px 16px;margin:12px 0;min-height:48px}
+.btn.sub{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+ol,ul{margin:0;padding-left:1.3em}dl{margin:0}dt{color:var(--mute);font-size:14px}dd{margin:0 0 8px}
+.note{color:var(--mute);font-size:14px}[hidden]{display:none!important}
+</style>
 </head>
 <body>
-<p>移動しています…</p>
+<main id="landing" hidden>
+  <h1>仙川 千の釜の謎</h1>
+  <p class="lead">街を歩いて、薄れていく記憶をたどる、スマホの謎解き。いつもの街で、ちょっと新しい発見を。</p>
+  <p id="lp-status" class="note" role="status"></p>
+  <a id="lp-cta" class="btn" href="next/">遊ぶ</a>
+  <section class="card" aria-labelledby="h-about"><h2 id="h-about">どんなイベント？</h2>
+    <p>歩きながら、スマホに出る謎を解いていきます。むずかしい知識は要りません。仙川のことを知らなくても、友だちや家族と楽しめます。</p></section>
+  <section class="card" aria-labelledby="h-info"><h2 id="h-info">開催の情報</h2>
+    <dl>
+      <dt>いつ</dt><dd id="lp-when">準備中です</dd>
+      <dt>どこで</dt><dd id="lp-where">準備中です</dd>
+      <dt>だれが</dt><dd>子どもから大人まで。おとな・こどもで、遊び方が分かれます</dd>
+      <dt>かかる時間・問題数</dt><dd>1〜2時間・4〜5問が目安です</dd>
+      <dt>参加すると</dt><dd id="lp-prize">お楽しみを準備しています</dd>
+    </dl></section>
+  <section class="card" aria-labelledby="h-how"><h2 id="h-how">遊び方（登録不要）</h2>
+    <ol><li>下の「遊ぶ」から開く（LINEが使えます）</li><li>街を歩いて、謎を解く</li><li>クリアすると、引換コードが出ます</li></ol></section>
+  <section class="card" id="lp-pre" hidden aria-labelledby="h-pre"><h2 id="h-pre">プレ参加</h2>
+    <p>当日の前に、お題の投稿をシェアしてポイントをためると、当日に役立ちます。</p></section>
+  <section class="card" aria-labelledby="h-note"><h2 id="h-note">お願い</h2>
+    <ul><li>歩きながらスマホを見ないでください</li><li>位置情報を使います（遊ぶ間だけ。個人を特定する情報は集めません）</li><li id="lp-note" hidden></li></ul></section>
+  <a class="btn sub" href="https://line.me/R/ti/p/%40264xiuhe" rel="noopener noreferrer">LINE botを友だちに追加する</a>
+</main>
 <noscript><p><a href="next/">こちらを開いてください</a></p></noscript>
+<script src="config.js"></script>
 <script>
 // ルートは、LINEの戻り先でもある。行き先を見分けて、正しく渡す
 //  1. liff.state(ミニアプリの深いリンク。例: /staff.html)は、その行き先へ移る
@@ -33,8 +67,30 @@
     setTimeout(toNext, 8000); // SDKが戻してくれないときの保険
   } else if (state && TARGETS[state.split(/[?#]/)[0]]) {
     location.replace(TARGETS[state.split(/[?#]/)[0]]); // 固定の行き先だけ。値そのものは使わない
+  } else if (!location.search && !location.hash) {
+    showLanding(); // 素のトップだけ、ランディングを出す。クエリ・#つき(店先のQRなど)は、従来どおり移る
   } else {
     toNext();
+  }
+
+  // ランディング: 運営が決めた文面と、モード・開催の状態を、公開APIから読む。読めなくても、固定の文面で動く
+  function showLanding() {
+    var $ = function (id) { return document.getElementById(id); };
+    $("landing").hidden = false;
+    document.title = "仙川 千の釜の謎";
+    var cfg = (window.APP_CONFIG && window.APP_CONFIG.apiUrl) || "";
+    if (!cfg || typeof fetch !== "function") return;
+    fetch(cfg + "/landing").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d) return;
+      // textContentだけを使う(文面は、HTMLとして解釈しない)
+      if (d.when) $("lp-when").textContent = d.when;
+      if (d.where) $("lp-where").textContent = d.where;
+      if (d.prize) $("lp-prize").textContent = d.prize;
+      if (d.note) { $("lp-note").textContent = d.note; $("lp-note").hidden = false; }
+      var st = { before: "まだ始まっていません。準備中です。", closed: "イベントは、終了しました。ありがとうございました。" }[d.status];
+      if (st) $("lp-status").textContent = st;
+      if (d.eventMode === "pre") { $("lp-pre").hidden = false; $("lp-cta").textContent = "プレ参加する"; }
+    }).catch(function () {});
   }
 })();
 </script>

@@ -1,8 +1,8 @@
 const { test, expect } = require("@playwright/test");
 const { captureScreenshot } = require("../screenshot");
 
-// 入口は、ルートのURL。React版(/next/)へ、リダイレクトされる
-const APP = "/";
+// 遊ぶ画面の入口は、/next/。ルート(/)は、ランディングページ(#365)
+const APP = "/next/";
 const TAG = "app";
 const LABEL = "画面";
 
@@ -46,7 +46,15 @@ async function playToCoop(p) {
   await p.waitForSelector("#coop:not([hidden])");
 }
 
-test("ルートのURLは、新しい画面へ移り、店先のQR(?shop=)のクエリを引き継ぐ", async ({ page }) => {
+test("ルート(/)は、ランディングページ。遊ぶ入口へ進める(#365)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#landing")).toBeVisible();
+  await expect(page.locator("h1")).toContainText("千の釜の謎");
+  await expect(page.locator("#lp-cta")).toHaveAttribute("href", "next/");
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("ルートのクエリつきのURLは、新しい画面へ移り、店先のQR(?shop=)のクエリを引き継ぐ", async ({ page }) => {
   await page.goto("/?shop=sample");
   await page.waitForURL(/\/next\/\?shop=sample/);
   await expect(page.locator("#s-shop")).toBeVisible({ timeout: 10000 });

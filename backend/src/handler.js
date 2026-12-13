@@ -124,6 +124,8 @@ function buildRoutes(game, tweets, authorize, lineUser) {
         return { statusCode: 200, isBase64Encoded: true, headers: { "Content-Type": img.contentType, "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff", ...CORS }, body: Buffer.from(img.data).toString("base64") };
       },
     },
+    // 公開用: ランディングページ(トップ)の内容。モードと、開催の状態、運営が書いた日時・場所など
+    { method: "GET", path: "/landing", run: async () => ok(await game.landing()) },
     // 公開用: 店先のQRから開く、店主の一言
     { method: "GET", match: /^\/shop\/([a-z0-9-]{1,30})$/, run: async ({ m }) => ok(await game.shop(m[1])) },
     // 公開用: 運営が承認した記憶だけを返す。原文のつぶやきは、返さない
