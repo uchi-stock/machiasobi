@@ -1,0 +1,27 @@
+# 一時workflow(目的: プレ参加モードの切り替えが本番に反映されているかの確認。作成日 2026-12-13。確認後に削除する。mainへはマージしない)
+name: tmp-verify-mode
+on:
+  push:
+    branches: [claude/tmp-verify-mode]
+    paths: [.github/workflows/tmp-verify-mode.yml]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 本番の確認(値は、公開の情報だけ)
+        env:
+          SITE: https://d5i46j27t5ydl.cloudfront.net
+        run: |
+          {
+            echo "== 運営画面に、イベントのモードの欄があるか"
+            curl -sS -m 15 "$SITE/staff.html" | grep -c 'id="m-mode"' | sed 's/^/m-mode の出現数: /'
+            echo "== config.js(APIのURLを取り出す)"
+            api=$(curl -sS -m 15 "$SITE/config.js" | sed -n 's/.*apiUrl: "\([^"]*\)".*/\1/p'); echo "api: ${api:+取得できた}"
+            tok=$(curl -sS -m 15 -X POST "$api/session" | jq -r .token)
+            echo "== /state の eventMode"
+            curl -sS -m 15 -H "Authorization: Bearer $tok" "$api/state" | jq '{eventMode, event}'
+            echo "== /share/campaigns"
+            curl -sS -m 15 -H "Authorization: Bearer $tok" "$api/share/campaigns" | jq '{campaigns: (.campaigns|length), totalPoints}'
+            echo "== 画面のバージョン表示(/next/ の assets に、版が入るか。配信のあと)"
+            curl -sS -m 15 "$SITE/next/" | grep -o 'assets/[^"]*\.js' | head -1
+          } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
