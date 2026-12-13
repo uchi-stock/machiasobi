@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API, api, lsGet, type Json } from "./api";
 import { AppVersionInfo } from "./components/AppVersionInfo";
+import { BotLink } from "./components/BotLink";
 import { Guide } from "./components/Guide";
 import { useGeo, useLiff, useMemories, useShop, type Denied, type Pos } from "./hooks";
 import { askMotion } from "./motion";
@@ -137,6 +138,7 @@ export function App() {
       )}
       {memories.length > 0 && <MemoriesCard memories={memories} />}
       {testSpot && <TestCard onTeleport={() => { geo.useFake(); void locate({ lat: testSpot.lat, lng: testSpot.lng, accuracy: 5 }, true); }} onReal={geo.useReal} />}
+      <BotLink />
       <AppVersionInfo />
       <LineNotify started={state !== null} acked={acked} />
       <FeedToast started={state !== null} acked={acked} />
