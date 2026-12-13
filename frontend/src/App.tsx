@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { API, api, lsGet, type Json } from "./api";
 import { AppVersionInfo } from "./components/AppVersionInfo";
 import { BotLink } from "./components/BotLink";
+import { ShareLinks } from "./components/ShareLinks";
+import { SHARE_URL } from "./share";
 import { Guide } from "./components/Guide";
 import { PreMode } from "./components/PreMode";
 import { useGeo, useLiff, useMemories, useShop, type Denied, type Pos } from "./hooks";
@@ -83,6 +85,16 @@ const isPre = (state: Json | null) => state?.eventMode === "pre";
 // 位置の送信を始めてよいか。本編を遊んでいる最中だけ（プレ参加では、位置を使わない）
 const isPlaying = (state: Json | null, acked: boolean) => !isPre(state) && Boolean(state && acked && state.role && !state.finished && !state.done);
 
+const INVITE_TEXT = "仙川「千の釜の謎」へ、いっしょに行かない？ " + SHARE_URL;
+function ShareInvite() {
+  return (
+    <section className="card" id="share-invite" style={{ textAlign: "center" }}>
+      <p className="mute">友だちを誘う</p>
+      <div style={{ display: "flex", justifyContent: "center" }}><ShareLinks text={INVITE_TEXT} idPrefix="invite" /></div>
+    </section>
+  );
+}
+
 export function App() {
   const [state, setState] = useState<Json | null>(null);
   const [prep, setPrep] = useState(API ? "" : "ただいま準備中です。しばらくしてから開き直してください。");
@@ -127,6 +139,7 @@ export function App() {
       <>
         <Header profile={me.profile} needLogin={me.needLogin} staff={me.staff} login={me.login} intro={textOf(state, "intro")} />
         <PreMode />
+        <ShareInvite />
         <BotLink />
         <AppVersionInfo />
       </>
@@ -155,7 +168,8 @@ export function App() {
       )}
       {memories.length > 0 && <MemoriesCard memories={memories} />}
       {testSpot && <TestCard onTeleport={() => { geo.useFake(); void locate({ lat: testSpot.lat, lng: testSpot.lng, accuracy: 5 }, true); }} onReal={geo.useReal} />}
-      <BotLink />
+      <ShareInvite />
+        <BotLink />
       <AppVersionInfo />
       <LineNotify started={state !== null} acked={acked} />
       <FeedToast started={state !== null} acked={acked} />

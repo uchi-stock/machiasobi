@@ -2,6 +2,7 @@
 // 投稿は、直接は検知できない。出されたURLを、サーバーが公式の方法で確かめる
 import { useCallback, useEffect, useState } from "react";
 import { api, type Json } from "../api";
+import { ShareLinks } from "./ShareLinks";
 
 export type Campaign = {
   id: string; name: string; prompt: string; targetSns: string; requiredText: string; requiredHashtags: string[];
@@ -48,7 +49,8 @@ function CampaignCard({ c, onDone }: { c: Campaign; onDone: (total: number) => v
       <p className="mute">投稿して、そのURLを出すと、{c.points}ポイント（1人{c.maxPerUser}回まで）。いまは、Xの投稿が対象です（Instagramは準備中）。</p>
       <label htmlFor={`text-${c.id}`} className="mute">投稿の文面（このまま使ってください）</label>
       <textarea id={`text-${c.id}`} readOnly value={text} rows={3} style={{ width: "100%", boxSizing: "border-box" }} />
-      <a id={`x-${c.id}`} href={xIntentUrl(c)} target="_blank" rel="noopener noreferrer"><button type="button">Xで投稿する</button></a>
+      <p className="mute">アイコンをタップすると、この文面が入った投稿画面が開きます。</p>
+      <ShareLinks text={text} idPrefix={`s-${c.id}`} />
       {canCopy && <button type="button" className="sub" onClick={() => void copy()}>{copied ? "コピーしました" : "文面をコピーする"}</button>}
       <label htmlFor={`url-${c.id}`} className="mute" style={{ display: "block", marginTop: 12 }}>投稿したら、その投稿のURLを貼ってください</label>
       <input id={`url-${c.id}`} type="text" inputMode="url" placeholder="https://x.com/…/status/…" value={url} onChange={(e) => setUrl(e.target.value)} />
