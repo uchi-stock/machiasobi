@@ -15,7 +15,8 @@ export default defineConfig(
     // バージョン・ビルド時刻・コミットは、ビルド時に埋め込み、画面の下に出す(AppVersionInfo)
     overrides: {
       define: { ...getAppVersionDefine(new URL('./package.json', import.meta.url)), ...(process.env.APP_VERSION ? { __APP_VERSION__: JSON.stringify(process.env.APP_VERSION) } : {}), __APP_COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? '').slice(0, 7)) },
-      test: { coverage: { include: ['src/**/*.{ts,tsx}'], exclude: ['src/**/*.test.{ts,tsx}', 'src/setupTests.ts', 'src/vite-env.d.ts'] } },
+      // CIでだけ、失敗したテストを最大2回までやり直す(ローカルは0回。不安定さに気づけるように)。やり直しで通ったテストは、結果に出る
+      test: { retry: process.env.CI ? 2 : 0, ...(process.env.CI ? { reporters: ['default', './flakyReporter.js'] } : {}), coverage: { include: ['src/**/*.{ts,tsx}'], exclude: ['src/**/*.test.{ts,tsx}', 'src/setupTests.ts', 'src/vite-env.d.ts'] } },
     },
   }),
 )
