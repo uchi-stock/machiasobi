@@ -290,8 +290,13 @@ async function loadTweets() {
 // ---- 問題の登録（フォーム）----
 const E = { meta: null, spots: [], index: null };
 // 「u/<id>」は、登録した画像（APIが配る）。img/配下は、この画面から見た相対パス。httpsは、そのまま
-function imgSrc(image) { return /^u\/[a-f0-9]{16}$/.test(image) ? API + "/img/" + image.slice(2) : image; }
-function showPreview() { const v = $("f-image").value.trim(), pv = $("f-imgprev"); if (v) { pv.src = imgSrc(v); pv.hidden = false; } else { pv.removeAttribute("src"); pv.hidden = true; } }
+// 許可する形式だけを返す（javascript:・data:などは空にする）。入力値をそのままsrcへ渡さない
+function imgSrc(image) {
+  if (/^u\/[a-f0-9]{16}$/.test(image)) return API + "/img/" + image.slice(2);
+  if (/^img\/[\w./-]+$/.test(image) && !image.includes("..")) return image;
+  try { const u = new URL(image); return u.protocol === "https:" ? u.href : ""; } catch { return ""; }
+}
+function showPreview() { const v = $("f-image").value.trim(), pv = $("f-imgprev"); const src = v ? imgSrc(v) : ""; if (src) { pv.src = src; pv.hidden = false; } else { pv.removeAttribute("src"); pv.hidden = true; } }
 // 写真を、長辺1024pxのJPEG（300KB以内）に縮小する。スマホの大きな写真を、そのまま送らない
 async function shrinkToJpeg(file) {
   const url = URL.createObjectURL(file);
