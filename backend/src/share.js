@@ -1,7 +1,7 @@
 "use strict";
 
-// SNSシェアで、ポイントを付与する（Issue #358）。投稿の直接検知はせず、提出された投稿URLを検証する。
-// 検証（share-verify）と、付与（share-store）は分離する。ポイント台帳を正とする。
+// SNSシェアで、当日のレーダー解放の権利を付与する（Issue #358, #379）。投稿の直接検知はせず、提出された投稿URLを検証する。
+// 検証（share-verify）と、付与（share-store）は分離する。
 const crypto = require("crypto");
 const { HttpError } = require("./game");
 
@@ -21,6 +21,8 @@ const MESSAGES = {
   CAMPAIGN_NOT_STARTED: "このキャンペーンは、まだ始まっていません。",
   CAMPAIGN_NOT_FOUND: "キャンペーンが見つかりません。",
 };
+const GRANTED_MESSAGE = "シェアを確認しました。当日、レーダーで、距離もわかるようになります！";
+const ALREADY_MESSAGE = "すでに、当日のレーダー（距離つき）が、使えるようになっています。";
 const PENDING_MESSAGE = "投稿を確認できませんでした。時間をおいて、もう一度試してください。";
 const jstDay = (ms) => new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
@@ -51,12 +53,14 @@ function buildCampaign(input, id, points, target) {
   };
 }
 
-function createShare({ store, verify, now = Date.now, newId = () => crypto.randomBytes(6).toString("hex") }) {
+function createShare({ store, verify, radar = null, now = Date.now, newId = () => crypto.randomBytes(6).toString("hex") }) {
+  const hasRadar = (userId) => (radar ? radar.entitled(userId) : store.hasRadar(userId));
   async function submit(userId, { campaignId, postUrl }) {
     const nowMs = now();
     const campaign = await store.getCampaign(String(campaignId || ""));
     const closed = campaignClosed(campaign, nowMs);
     if (closed) return rejected(closed);
+    if (await hasRadar(userId)) return { status: "SUCCESS", radar: true, message: ALREADY_MESSAGE };
     if (!(await store.takeAttempt(userId, jstDay(nowMs), DAILY_ATTEMPTS))) throw new HttpError(429, "きょうは、申請の上限に達しました。あした、また試してください");
     const result = await verify({ postUrl, campaign });
     const submission = { id: newId(), campaignId: campaign.id, sns: result.sns || null, postId: result.postId || null, postedAt: result.postedAt || null, content: result.content || "", method: result.method || null, reason: result.reason || null, submittedAt: new Date(nowMs).toISOString() };
@@ -73,20 +77,20 @@ function createShare({ store, verify, now = Date.now, newId = () => crypto.rando
       await store.logSubmission(userId, { ...submission, status: "REJECTED", reason: r.reason });
       return rejected(r.reason);
     }
-    return { status: "SUCCESS", pointsAwarded: campaign.points, totalPoints: r.balance, message: `シェアを確認しました。${campaign.points}ポイント獲得！` };
+    if (radar) await radar.onGranted(userId).catch(() => undefined); // LINE側への書き込みに失敗しても、付与は成功のまま(判定は、参加者idでもできる)
+    return { status: "SUCCESS", radar: true, message: GRANTED_MESSAGE };
   }
 
   async function campaignsFor(userId) {
     const nowMs = now();
     const open = (await store.listCampaigns()).filter((c) => !campaignClosed(c, nowMs));
-    return { campaigns: open.map(publicCampaign), totalPoints: await store.getPoints(userId) };
+    return { campaigns: open.map(publicCampaign), radar: await hasRadar(userId) };
   }
 
   async function saveCampaign(input) {
     const id = String(input.id || "").trim();
     if (!/^[\w-]{1,40}$/.test(id)) throw new HttpError(400, "キャンペーンIDは、英数字・-・_の40字までです");
-    const points = Number(input.points);
-    if (!Number.isInteger(points) || points < 1 || points > 10000) throw new HttpError(400, "ポイントは、1〜10000の整数です");
+    const points = Math.min(10000, Math.max(0, Math.trunc(Number(input.points)) || 0)); // 報酬は、レーダー解放。ポイントは、使わない(互換のため残す)
     const target = String(input.targetSns || "ANY").toUpperCase();
     if (!["ANY", "X", "INSTAGRAM"].includes(target)) throw new HttpError(400, "対象のSNSが不正です");
     const campaign = buildCampaign(input, id, points, target);

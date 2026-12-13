@@ -76,7 +76,7 @@ async function decide(tweets, body, setStatus) {
 }
 
 // ルートの表。staff: 運営の認証が要る、player: 参加者のトークンが要る、match: パスが正規表現のとき
-function buildRoutes(game, tweets, authorize, lineUser) {
+function buildRoutes(game, tweets, authorize, lineUser, radar = null) {
   const staff = (method, path, run) => ({ method, path, staff: true, run });
   const player = (method, path, run) => ({ method, path, player: true, run: ({ userId, body }) => run(userId, body) });
   const ok = (data) => json(200, data);
@@ -149,9 +149,14 @@ function buildRoutes(game, tweets, authorize, lineUser) {
     player("GET", "/coop/state", (u) => game.coopState(u).then(ok)),
     player("POST", "/coop/solo", (u) => game.coopSolo(u).then(ok)),
     player("POST", "/coop/finish", (u) => game.coopFinish(u).then(ok)),
-    player("GET", "/state", (u) => game.getState(u).then(ok)),
+    // radarFull: シェアで、当日のレーダー(距離つき)が解放されているか(#379)。解放されていれば、解いた数に関わらず、距離つきで出す
+    player("GET", "/state", async (u) => ok({ ...(await game.getState(u)), radarFull: radar ? await radar.entitled(u).catch(() => false) : false })),
     player("POST", "/feed", (u, b) => game.feed(u, b.since).then(ok)),
-    player("POST", "/link", (u, b) => game.link(u, b.code).then(ok)),
+    player("POST", "/link", async (u, b) => {
+      const r = await game.link(u, b.code);
+      if (radar && r && r.linked) await radar.onLinked(u).catch(() => undefined); // 連携の前にシェアしていた権利を、LINE側へ写す
+      return ok(r);
+    }),
     // LINEの中(ミニアプリ)では、検証済みのアクセストークンで、コード無しに連携する。LINEの外では、連携しない
     {
       method: "POST",
@@ -159,7 +164,9 @@ function buildRoutes(game, tweets, authorize, lineUser) {
       player: true,
       run: async ({ event, userId }) => {
         const who = lineUser ? await lineUser(event) : null;
-        return ok(who ? await game.linkAuto(userId, who.userId, who.displayName) : { linked: false, reason: "no-line" });
+        const r = who ? await game.linkAuto(userId, who.userId, who.displayName) : { linked: false, reason: "no-line" };
+        if (radar && r && r.linked) await radar.onLinked(userId).catch(() => undefined);
+        return ok(r);
       },
     },
     player("POST", "/unlink", (u) => game.unlink(u).then(ok)),
@@ -184,10 +191,10 @@ const describeRequest = (event) => {
   return `${http.method || "?"} ${String(event.rawPath || "").slice(0, 60)}`;
 };
 
-function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, lineUser = null, alert = null, share = null } = {}) {
+function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, lineUser = null, alert = null, share = null, radar = null } = {}) {
   // 運営の認証: 予備の合言葉(STAFF_KEYが設定されたとき)か、LINEログインのスタッフ名簿
   const authorize = async (event) => staffAuthorized(event, staffKey) || (lineStaff ? lineStaff(event) : false);
-  const routes = [...buildRoutes(game, tweets, authorize, lineUser), ...(share ? require("./share").shareRoutes(share, json) : [])];
+  const routes = [...buildRoutes(game, tweets, authorize, lineUser, radar), ...(share ? require("./share").shareRoutes(share, json) : [])];
   const find = (method, path) => {
     for (const r of routes) {
       if (r.method !== method) continue;
@@ -224,6 +231,14 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, l
   };
 }
 
+// プレ参加(SNSシェア)と、レーダーの権利の組み立て。TABLE_NAMEが無いときは、どちらも使わない
+function buildShare(gameRepo) {
+  if (!process.env.TABLE_NAME) return { share: null, radar: null };
+  const store = require("./share-store").createDynamoShareStore({ tableName: process.env.TABLE_NAME });
+  const radar = require("./radar").createRadar({ store, getLink: (u) => gameRepo.getLink(u) });
+  return { share: require("./share").createShare({ store, radar, verify: require("./share-verify").verifyShare }), radar };
+}
+
 let cached;
 exports.handler = async (event) => {
   if (!cached) {
@@ -244,13 +259,14 @@ exports.handler = async (event) => {
       : null;
     const push = line && line.push;
     const alert = tweetsRepo ? require("./admin-alert").createAdminNotifier({ repo: tweetsRepo, push }) : null;
-    cached = createHandler(createGame(createDynamoRepo({ tableName: process.env.TABLE_NAME, courseId: process.env.COURSE_ID || "main" }), undefined, line), {
+    const gameRepo = createDynamoRepo({ tableName: process.env.TABLE_NAME, courseId: process.env.COURSE_ID || "main" });
+    const { share, radar } = buildShare(gameRepo);
+    cached = createHandler(createGame(gameRepo, undefined, line), {
+      radar,
       staffKey: process.env.STAFF_KEY || "",
       tweets: tweetsRepo,
       alert,
-      share: process.env.TABLE_NAME
-        ? require("./share").createShare({ store: require("./share-store").createDynamoShareStore({ tableName: process.env.TABLE_NAME }), verify: require("./share-verify").verifyShare })
-        : null,
+      share,
       lineUser: require("./line-staff").createLineIdentityResolver({ loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID }),
       lineStaff: tweetsRepo
         ? require("./line-staff").createLineStaffVerifier({
