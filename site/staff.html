@@ -572,6 +572,9 @@ async function loadStats() {
       ["所要時間（中央値）", st.durationMedianMin == null ? "—" : "約" + Math.round(st.durationMedianMin) + "分（" + (st.durationCount || 0) + "人）"],
       ["引換", (st.redeemed || 0) + "人"], ["引換率", pct(st.redemptionRate)],
     ];
+    // 回遊数(KPI): 役を選んだ人が、解いた問題数の平均。完走者は全問として数える
+    const act = pl.players.filter((p) => p.role);
+    if (act.length) sum.push(["回遊数（解いた問題数の平均）", (act.reduce((a, p) => a + (p.done ? p.total : p.index), 0) / act.length).toFixed(1) + "問（" + act.length + "人）"]);
     if (sv) sum.push(["また歩きたい（はい/いいえ）", sv.again.yes + " / " + sv.again.no], ["知らなかった話（はい/いいえ）", sv.learned.yes + " / " + sv.learned.no]);
     if (st.tweets) sum.push(["つぶやき（承認/確認待ち/却下）", st.tweets.approved + " / " + st.tweets.review + " / " + st.tweets.rejected], ["記憶（公開/確認待ち）", st.tweets.memoriesApproved + " / " + st.tweets.memoriesReview]);
     box.appendChild(table("全体", ["指標", "値"], sum));
