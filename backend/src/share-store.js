@@ -25,8 +25,7 @@ const awardItems = (tableName, { userId, campaign, postKey, submission }) => {
         ExpressionAttributeValues: { ":one": 1, ":max": campaign.maxPerUser || 1 },
       },
     },
-    { Update: { TableName: tableName, Key: { PK: `POINTS#${userId}`, SK: "BAL" }, UpdateExpression: "ADD balance :p", ExpressionAttributeValues: { ":p": campaign.points } } },
-    { Put: { TableName: tableName, Item: { PK: `PTX#${userId}`, SK: key, submissionId: submission.id, campaignId: campaign.id, points: campaign.points, type: "EARN", createdAt: submission.submittedAt } } },
+    { Put: { TableName: tableName, Item: { PK: `RADAR#${userId}`, SK: "R", campaignId: campaign.id, at: submission.submittedAt } } }, // シェアの報酬: 当日のレーダー解放(#379)
     { Put: { TableName: tableName, Item: { PK: `SHARESUB#${userId}`, SK: key, ...submission, status: "SUCCESS" } } },
   ];
 };
@@ -35,7 +34,7 @@ const REASONS = ["DUPLICATE_POST", "LIMIT_REACHED"]; // トランザクション
 
 function createDynamoShareStore({ tableName, client } = {}) {
   const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
-  const { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, UpdateCommand, TransactWriteCommand } = require("@aws-sdk/lib-dynamodb");
+  const { DynamoDBDocumentClient, GetCommand, PutCommand, UpdateCommand, TransactWriteCommand } = require("@aws-sdk/lib-dynamodb");
   const doc = client || DynamoDBDocumentClient.from(new DynamoDBClient({}));
   const strip = ({ PK, SK, ...rest }) => rest;
   return {
@@ -55,10 +54,6 @@ function createDynamoShareStore({ tableName, client } = {}) {
         key = r.LastEvaluatedKey;
       } while (key);
       return out;
-    },
-    async getPoints(userId) {
-      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `POINTS#${userId}`, SK: "BAL" } }));
-      return (r.Item && r.Item.balance) || 0;
     },
     // 1日の申請の上限。超えていれば、false（原子的）
     async takeAttempt(userId, day, cap) {
@@ -87,15 +82,22 @@ function createDynamoShareStore({ tableName, client } = {}) {
         }
         throw e;
       }
-      return { ok: true, balance: await this.getPoints(args.userId) };
+      return { ok: true };
+    },
+    async hasRadar(userId) {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `RADAR#${userId}`, SK: "R" } }));
+      return Boolean(r.Item);
+    },
+    async hasRadarLine(lineUserId) {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `RADARL#${lineUserId}`, SK: "R" } }));
+      return Boolean(r.Item);
+    },
+    async putRadarLine(lineUserId) {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `RADARL#${lineUserId}`, SK: "R", at: Date.now() } }));
     },
     async logSubmission(userId, submission) {
       const Item = { PK: `SHARESUB#${userId}`, SK: `${submission.submittedAt}#${submission.id}`, ...submission, content: clip(submission.content, 300) };
       await doc.send(new PutCommand({ TableName: tableName, Item }));
-    },
-    async listLedger(userId, limit = 50) {
-      const r = await doc.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "PK = :pk", ExpressionAttributeValues: { ":pk": `PTX#${userId}` }, ScanIndexForward: false, Limit: limit }));
-      return (r.Items || []).map(strip);
     },
   };
 }
@@ -105,8 +107,8 @@ function createMemoryShareStore() {
   const camps = new Map();
   const posts = new Set();
   const counts = new Map();
-  const balances = new Map();
-  const ledger = [];
+  const radar = new Set();
+  const radarLine = new Set();
   const attempts = new Map();
   const subs = [];
   return {
@@ -114,7 +116,9 @@ function createMemoryShareStore() {
     async getCampaign(id) { return camps.has(id) ? { ...camps.get(id) } : null; },
     async putCampaign(c) { camps.set(c.id, { ...c }); },
     async listCampaigns() { return [...camps.values()].map((c) => ({ ...c })); },
-    async getPoints(userId) { return balances.get(userId) || 0; },
+    async hasRadar(userId) { return radar.has(userId); },
+    async hasRadarLine(lineUserId) { return radarLine.has(lineUserId); },
+    async putRadarLine(lineUserId) { radarLine.add(lineUserId); },
     async takeAttempt(userId, day, cap) {
       const k = `${userId}|${day}`;
       if ((attempts.get(k) || 0) >= cap) return false;
@@ -127,13 +131,11 @@ function createMemoryShareStore() {
       if ((counts.get(ck) || 0) >= (campaign.maxPerUser || 1)) return { ok: false, reason: "LIMIT_REACHED" };
       posts.add(postKey);
       counts.set(ck, (counts.get(ck) || 0) + 1);
-      balances.set(userId, (balances.get(userId) || 0) + campaign.points);
-      ledger.push({ userId, submissionId: submission.id, points: campaign.points, type: "EARN" });
+      radar.add(userId);
       subs.push({ ...submission, status: "SUCCESS" });
-      return { ok: true, balance: balances.get(userId) };
+      return { ok: true };
     },
     async logSubmission(userId, submission) { subs.push({ userId, ...submission }); },
-    async listLedger(userId) { return ledger.filter((l) => l.userId === userId); },
   };
 }
 

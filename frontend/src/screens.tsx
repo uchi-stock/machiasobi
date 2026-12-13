@@ -137,6 +137,12 @@ function radarOf(loc: Json | null): { d: number | null; b: number } {
   return { d: loc?.status === "at" ? 0 : null, b: 0 };
 }
 
+// レーダーを、方向と強さだけの簡易表示にするか。シェアで解放済み(radarFull)なら、いつでも距離つき(#379)。
+// 未解放なら、解いた数が、運営の設定(radarSimpleUntil)に届くまで簡易。どちらか早い方で、距離つきになる
+export function isRadarSimple(state: Json): boolean {
+  return !state.radarFull && Number(state.index) < (Number(state.radarSimpleUntil) || 0);
+}
+
 export function PlayCard({ state, loc, title, radarMsg, onSolved }: { state: Json; loc: Json | null; title: string; radarMsg: string; onSolved: (s: Json) => void }) {
   const at = loc?.status === "at";
   const r = radarOf(loc);
@@ -152,7 +158,7 @@ export function PlayCard({ state, loc, title, radarMsg, onSolved }: { state: Jso
     <section id="s-play" className="card">
       <p className="mute">役: <span id="role">{state.role}</span> ／ 小瓶: <span id="bottle" className="bottle">{"●".repeat(state.index) + "○".repeat(Math.max(0, state.total - state.index))}</span></p>
       <h2 id="spot-title">{at ? title : `気配をたどる（${Math.min(state.index + 1, state.total)}/${state.total}）`}</h2>
-      <Radar distance={r.d} bearing={r.b} heading={heading} simple={state.index < (Number(state.radarSimpleUntil) || 0)} />
+      <Radar distance={r.d} bearing={r.b} heading={heading} simple={isRadarSimple(state)} />
       <p id="radar-msg" className="msg">{radarMsg}</p>
       <SceneButton />
       {at && <Riddle key={loc.spotName} r={loc} role={state.role} onSolved={onSolved} />}

@@ -153,7 +153,7 @@
 
 <details class="card menu" id="campCard">
   <summary>プレ参加のお題（キャンペーン）</summary>
-  <p class="mute">プレ参加モード（設定の「イベントのモード」）で、参加者に出すお題。参加者が、お題の投稿のURLを出すと、ポイントがたまる。いまは、Xの投稿だけを確かめられる（Instagramは準備中）。</p>
+  <p class="mute">プレ参加モード（設定の「イベントのモード」）で、参加者に出すお題。参加者が、お題の投稿のURLを出すと、当日のレーダーが、距離つきで使えるようになる（LINE連携に結びつく）。いまは、Xの投稿だけを確かめられる（Instagramは準備中）。当日の前は方向だけにするには、設定の「レーダーの見た目」で、序盤を「方向と強さだけ」にする。</p>
   <div id="camp-list"></div>
   <button id="camp-reload" class="sub" type="button">最新にする</button>
   <h2 style="font-size:16px;margin-top:16px" id="camp-title">お題を追加する</h2>
@@ -163,8 +163,6 @@
   <label class="f" for="cp-text">投稿に入れる文言（任意。本文に含まれているかを確かめる）</label><input class="f" id="cp-text" maxlength="200">
   <label class="f" for="cp-tags">ハッシュタグ（1行に1つ。#を付けて。投稿に、すべて含まれているかを確かめる）</label><textarea class="f" id="cp-tags" rows="2"></textarea>
   <label class="f" for="cp-url">投稿に入れるURL（任意。例: https://…。表示される文字で確かめる）</label><input class="f" id="cp-url" maxlength="300">
-  <label class="f" for="cp-points">付与するポイント（1〜10000）</label><input class="f" id="cp-points" inputmode="numeric" value="100">
-  <label class="f" for="cp-max">1人が、もらえる回数の上限</label><input class="f" id="cp-max" inputmode="numeric" value="1">
   <label class="f" for="cp-start">投稿を受け付ける期間: はじめ（日本時間。空なら、制限なし）</label><input class="f" id="cp-start" type="datetime-local">
   <label class="f" for="cp-end">おわり（日本時間。空なら、制限なし。投稿の日付も、この期間で確かめる）</label><input class="f" id="cp-end" type="datetime-local">
   <label class="f"><input type="checkbox" id="cp-active" checked style="width:auto;margin-right:8px">受け付ける（外すと、参加者の画面から消える）</label>
@@ -660,14 +658,14 @@ function fillCampaign(c) {
   const v = c || { points: 100, maxPerUser: 1, isActive: true };
   $("cp-id").value = v.id || ""; $("cp-id").readOnly = Boolean(c); $("cp-name").value = v.name || ""; $("cp-prompt").value = v.prompt || "";
   $("cp-text").value = v.requiredText || ""; $("cp-tags").value = (v.requiredHashtags || []).join("\n"); $("cp-url").value = v.requiredUrl || "";
-  $("cp-points").value = v.points || 100; $("cp-max").value = v.maxPerUser || 1; $("cp-start").value = fromMs(v.startsAt); $("cp-end").value = fromMs(v.endsAt);
+  $("cp-start").value = fromMs(v.startsAt); $("cp-end").value = fromMs(v.endsAt);
   $("cp-active").checked = v.isActive !== false; $("camp-title").textContent = c ? "お題を直す（" + c.id + "）" : "お題を追加する";
 }
 function campaignRow(c) {
   const row = document.createElement("div"); row.className = "card";
   const t = document.createElement("div");
   const per = (c.startsAt || c.endsAt ? fromMs(c.startsAt).replace("T", " ") + " 〜 " + fromMs(c.endsAt).replace("T", " ") : "期間の制限なし");
-  t.textContent = (c.isActive === false ? "【停止】" : "") + c.name + "（" + c.id + "）/ " + c.points + "pt・" + (c.maxPerUser || 1) + "回まで / " + per;
+  t.textContent = (c.isActive === false ? "【停止】" : "") + c.name + "（" + c.id + "）/ " + per;
   const b = document.createElement("button"); b.type = "button"; b.className = "sub"; b.textContent = "直す"; b.onclick = () => { fillCampaign(c); $("cp-msg").textContent = ""; $("camp-title").scrollIntoView({ behavior: "smooth" }); };
   row.append(t, b);
   return row;
@@ -689,7 +687,7 @@ $("cp-save").onclick = async () => {
   try {
     const body = {
       id: $("cp-id").value.trim(), name: $("cp-name").value.trim(), prompt: $("cp-prompt").value.trim(), targetSns: "ANY", requiredText: $("cp-text").value.trim(),
-      requiredHashtags: lines($("cp-tags").value), requiredUrl: $("cp-url").value.trim(), points: parseInt($("cp-points").value, 10), maxPerUser: parseInt($("cp-max").value, 10) || 1,
+      requiredHashtags: lines($("cp-tags").value), requiredUrl: $("cp-url").value.trim(),
       startsAt: toMs($("cp-start").value), endsAt: toMs($("cp-end").value), isActive: $("cp-active").checked,
     };
     if (body.endsAt && body.startsAt && body.endsAt <= body.startsAt) throw new Error("期間の「おわり」は、「はじめ」より後にしてください");

@@ -48,9 +48,9 @@ describe("App", () => {
   });
 
   it("運営画面でプレ参加モードにすると、本編のかわりに、プレ参加の画面を出す", async () => {
-    await mountWith({ ...base, eventMode: "pre" }, { "GET /share/campaigns": { campaigns: [], totalPoints: 7 } });
+    await mountWith({ ...base, eventMode: "pre" }, { "GET /share/campaigns": { campaigns: [], radar: true } });
     expect(await screen.findByText("プレ参加")).toBeInTheDocument();
-    await waitFor(() => expect(document.querySelector("#points strong")?.textContent).toBe("7"));
+    await waitFor(() => expect(document.querySelector("#radar-status strong")?.textContent).toContain("距離つき"));
     expect(screen.queryByText("はじめる前に")).toBeNull();
   });
 

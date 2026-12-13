@@ -6,7 +6,7 @@ import { ShareLinks } from "./ShareLinks";
 
 export type Campaign = {
   id: string; name: string; prompt: string; targetSns: string; requiredText: string; requiredHashtags: string[];
-  requiredUrl: string; points: number; maxPerUser: number;
+  requiredUrl: string; points?: number; maxPerUser: number;
 };
 
 // シェアする文面。文言・ハッシュタグ・URLを、並べる
@@ -19,7 +19,7 @@ export function xIntentUrl(c: Campaign): string {
   return "https://x.com/intent/post?text=" + encodeURIComponent(shareTextOf(c));
 }
 
-function CampaignCard({ c, onDone }: { c: Campaign; onDone: (total: number) => void }) {
+function CampaignCard({ c, onDone }: { c: Campaign; onDone: () => void }) {
   const [url, setUrl] = useState("");
   const [msg, setMsg] = useState({ text: "", ng: false });
   const [busy, setBusy] = useState(false);
@@ -37,7 +37,7 @@ function CampaignCard({ c, onDone }: { c: Campaign; onDone: (total: number) => v
     try {
       const r = await api("/share/submit", "POST", { campaignId: c.id, postUrl: url.trim() });
       setMsg({ text: r.message || "", ng: r.status !== "SUCCESS" });
-      if (r.status === "SUCCESS") { setUrl(""); onDone(r.totalPoints); }
+      if (r.status === "SUCCESS") { setUrl(""); onDone(); }
     } catch (e) { setMsg({ text: (e as Error).message, ng: true }); }
     setBusy(false);
   }
@@ -46,7 +46,7 @@ function CampaignCard({ c, onDone }: { c: Campaign; onDone: (total: number) => v
     <section className="card" id={`share-${c.id}`}>
       <h2>{c.name}</h2>
       {c.prompt && <p id={`prompt-${c.id}`}>お題: {c.prompt}</p>}
-      <p className="mute">投稿して、そのURLを出すと、{c.points}ポイント（1人{c.maxPerUser}回まで）。いまは、Xの投稿が対象です（Instagramは準備中）。</p>
+      <p className="mute">投稿して、そのURLを出すと、当日のレーダーで、方向だけでなく距離もわかるようになります。いまは、Xの投稿が対象です（Instagramは準備中）。</p>
       <label htmlFor={`text-${c.id}`} className="mute">投稿の文面（このまま使ってください）</label>
       <textarea id={`text-${c.id}`} readOnly value={text} rows={3} style={{ width: "100%", boxSizing: "border-box" }} />
       <p className="mute">アイコンをタップすると、この文面が入った投稿画面が開きます。</p>
@@ -62,11 +62,11 @@ function CampaignCard({ c, onDone }: { c: Campaign; onDone: (total: number) => v
 
 export function PreMode() {
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
-  const [total, setTotal] = useState(0);
+  const [radar, setRadar] = useState(false);
   const [err, setErr] = useState("");
   const load = useCallback(() => {
     api("/share/campaigns", "GET")
-      .then((r: Json) => { setCampaigns(r.campaigns || []); setTotal(r.totalPoints || 0); })
+      .then((r: Json) => { setCampaigns(r.campaigns || []); setRadar(Boolean(r.radar)); })
       .catch((e: Error) => setErr(e.message));
   }, []);
   useEffect(load, [load]);
@@ -75,12 +75,12 @@ export function PreMode() {
     <div id="premode">
       <section className="card">
         <h2>プレ参加</h2>
-        <p>当日の前に、お題の投稿をシェアすると、ポイントがたまります。</p>
-        <p id="points">いまのポイント: <strong>{total}</strong></p>
+        <p>当日の前に、お題の投稿をシェアすると、当日のレーダーが、距離つきで使えるようになります。</p>
+        <p id="radar-status">当日のレーダー: <strong>{radar ? "距離つき（解放ずみ）" : "方向だけ（シェアで解放）"}</strong></p>
       </section>
       {err && <p className="ng" role="alert">{err}</p>}
       {campaigns && campaigns.length === 0 && <p className="mute" id="no-campaign">いま受け付けているお題は、ありません。</p>}
-      {(campaigns || []).map((c) => <CampaignCard key={c.id} c={c} onDone={setTotal} />)}
+      {(campaigns || []).map((c) => <CampaignCard key={c.id} c={c} onDone={() => setRadar(true)} />)}
     </div>
   );
 }

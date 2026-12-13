@@ -23,53 +23,53 @@ describe("PreMode", () => {
     expect(xIntentUrl(C)).toBe("https://x.com/intent/post?text=" + encodeURIComponent("仙川で遊ぶ #仙川謎解き https://example.com/next"));
   });
 
-  it("お題・文面・ポイントを出し、Xのリンクは安全な属性つき", async () => {
-    stubApi({ "/share/campaigns": () => ({ campaigns: [C], totalPoints: 30 }) });
+  it("お題・文面・レーダーの状態を出し、Xのリンクは安全な属性つき", async () => {
+    stubApi({ "/share/campaigns": () => ({ campaigns: [C], radar: true }) });
     render(<PreMode />);
     expect(await screen.findByText("プレ参加のお題")).toBeInTheDocument();
     expect(screen.getByText(/お題: 仙川で見つけた好きな場所を撮ろう/)).toBeInTheDocument();
     expect(screen.getByLabelText(/投稿の文面/)).toHaveValue("仙川で遊ぶ #仙川謎解き https://example.com/next");
-    expect(document.querySelector("#points strong")?.textContent).toBe("30");
+    expect(document.querySelector("#radar-status strong")?.textContent).toContain("距離つき");
     const a = document.getElementById("s-pre1-x") as HTMLAnchorElement;
     expect(a.href).toContain("https://x.com/intent/post?text=");
     expect(a.rel).toContain("noopener");
   });
 
   it("お題が無いときは、その旨を出す", async () => {
-    stubApi({ "/share/campaigns": () => ({ campaigns: [], totalPoints: 0 }) });
+    stubApi({ "/share/campaigns": () => ({ campaigns: [], radar: false }) });
     render(<PreMode />);
     expect(await screen.findByText("いま受け付けているお題は、ありません。")).toBeInTheDocument();
   });
 
-  it("URLを出すと、結果のメッセージとポイントを更新する", async () => {
+  it("URLを出すと、結果のメッセージを出し、レーダーを距離つきにする", async () => {
     let sent: unknown;
     stubApi({
-      "/share/campaigns": () => ({ campaigns: [C], totalPoints: 0 }),
-      "/share/submit": (init) => { sent = JSON.parse(String(init?.body)); return { status: "SUCCESS", pointsAwarded: 100, totalPoints: 100, message: "シェアを確認しました。100ポイント獲得！" }; },
+      "/share/campaigns": () => ({ campaigns: [C], radar: false }),
+      "/share/submit": (init) => { sent = JSON.parse(String(init?.body)); return { status: "SUCCESS", radar: true, message: "シェアを確認しました。当日、レーダーで、距離もわかるようになります！" }; },
     });
     render(<PreMode />);
     const input = await screen.findByLabelText(/投稿のURLを貼って/);
     fireEvent.change(input, { target: { value: " https://x.com/a/status/1 " } });
     fireEvent.click(screen.getByRole("button", { name: "URLを出す" }));
-    expect(await screen.findByText("シェアを確認しました。100ポイント獲得！")).toBeInTheDocument();
+    expect(await screen.findByText("シェアを確認しました。当日、レーダーで、距離もわかるようになります！")).toBeInTheDocument();
     expect(sent).toEqual({ campaignId: "pre1", postUrl: "https://x.com/a/status/1" });
-    await waitFor(() => expect(document.querySelector("#points strong")?.textContent).toBe("100"));
+    await waitFor(() => expect(document.querySelector("#radar-status strong")?.textContent).toContain("距離つき"));
   });
 
-  it("確認できなかったとき（PENDING・REJECTED）は、ポイントを変えず、メッセージを出す", async () => {
+  it("確認できなかったとき（PENDING・REJECTED）は、レーダーを変えず、メッセージを出す", async () => {
     stubApi({
-      "/share/campaigns": () => ({ campaigns: [C], totalPoints: 5 }),
+      "/share/campaigns": () => ({ campaigns: [C], radar: false }),
       "/share/submit": () => ({ status: "PENDING", message: "投稿を確認できませんでした。時間をおいて、もう一度試してください。" }),
     });
     render(<PreMode />);
     fireEvent.change(await screen.findByLabelText(/投稿のURLを貼って/), { target: { value: "https://x.com/a/status/1" } });
     fireEvent.click(screen.getByRole("button", { name: "URLを出す" }));
     expect(await screen.findByText(/時間をおいて/)).toBeInTheDocument();
-    expect(document.querySelector("#points strong")?.textContent).toBe("5");
+    expect(document.querySelector("#radar-status strong")?.textContent).toContain("方向だけ");
   });
 
   it("URLが空のときは、送れない。コピーは、端末の機能があるときだけ", async () => {
-    stubApi({ "/share/campaigns": () => ({ campaigns: [C], totalPoints: 0 }) });
+    stubApi({ "/share/campaigns": () => ({ campaigns: [C], radar: false }) });
     const orig = Object.getOwnPropertyDescriptor(navigator, "clipboard");
     Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
     render(<PreMode />);
