@@ -7,6 +7,7 @@
 - 対象: おらほ祭り当日の、街巡り企画（ダミー）
 - 期間: 当日 11時〜19時（ダミー）
 - 作成: 運営画面の統計から、自動で出す想定
+- グラフ: スマホの画面でも見えるよう、画像（`images/`）で載せています。元のmermaid記法は、各図の下の「グラフのソース」を開くと見られます
 
 ## 1. 要約
 
@@ -23,6 +24,9 @@
 
 ## 2. 参加から引換までの流れ
 
+<details>
+<summary>グラフのソース（mermaid記法）</summary>
+
 ```mermaid
 flowchart TD
     A["ランディングを見た人<br/>1,240人"] --> B["役を選んで開始<br/>500人（40%）"]
@@ -30,19 +34,31 @@ flowchart TD
     C --> D["特典を引換<br/>248人（80%）"]
 ```
 
+</details>
+
+![参加から引換までの流れ](images/sample-report-1.png)
+
 - ランディングを見た人の4割が、実際に遊び始めました
 - 開始した人の6割が、最後までたどり着きました
 - 離脱は、スポット3と4の間で、いちばん増えています（次の図）
 
 ## 3. スポットごとの到達数
 
+<details>
+<summary>グラフのソース（mermaid記法）</summary>
+
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2563eb"}}}}%%
 xychart-beta
     title "スポット別の到達人数"
     x-axis ["1", "2", "3", "4", "5"]
     y-axis "人数" 0 --> 520
     bar [500, 470, 440, 345, 310]
 ```
+
+</details>
+
+![スポット別の到達人数](images/sample-report-2.png)
 
 - スポット3→4で、95人（22%）が減っています。ほかの区間は、30〜35人です
 - 次回は、スポット4の難しさや、距離を見直す候補になります
@@ -61,7 +77,11 @@ xychart-beta
 | 直接・その他 | 65 | 32 | 49% | 24 | 75% |
 | **合計** | **500** | **310** | **62%** | **248** | **80%** |
 
+<details>
+<summary>グラフのソース（mermaid記法）</summary>
+
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2563eb"}}}}%%
 xychart-beta
     title "経路別の開始人数"
     x-axis ["店QR", "チラシ", "LINE", "X", "IG", "他"]
@@ -69,13 +89,21 @@ xychart-beta
     bar [140, 120, 82, 55, 38, 65]
 ```
 
+</details>
+
+![経路別の開始人数](images/sample-report-3.png)
+
 - 開始がいちばん多いのは、店先のQRとチラシです
 - 完走率がいちばん高いのは、LINEの招待（76%）です。友だちに誘われた人は、最後まで遊ぶ傾向があります
 - チラシは数が多い一方、完走率は平均より低めです。ランディングの説明を増やす余地があります
 
 ## 5. 時間帯別の開始
 
+<details>
+<summary>グラフのソース（mermaid記法）</summary>
+
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2563eb"}}}}%%
 xychart-beta
     title "開始人数（時間帯別）"
     x-axis ["11", "12", "13", "14", "15", "16", "17", "18", "19"]
@@ -83,10 +111,17 @@ xychart-beta
     line [20, 45, 70, 85, 90, 80, 60, 35, 15]
 ```
 
+</details>
+
+![時間帯別の開始人数](images/sample-report-4.png)
+
 - 14〜16時が山です。祭りの夕方の前に、昼間から街に人を呼べています
 - 17時以降は、祭りの会場へ移る人が増えて、開始が減っています
 
 ## 6. 参加した人の層
+
+<details>
+<summary>グラフのソース（mermaid記法）</summary>
 
 ```mermaid
 pie showData
@@ -95,18 +130,30 @@ pie showData
     "こども" : 188
 ```
 
+</details>
+
+![参加した人の層](images/sample-report-5.png)
+
 - こどもの役が、4割近くを占めています
 - 年齢は聞いていません。「おとな」「こども」の選択だけを集計しています
 
 ## 7. 協力店への来店
 
+<details>
+<summary>グラフのソース（mermaid記法）</summary>
+
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2563eb"}}}}%%
 xychart-beta
     title "店ごとの来店人数"
     x-axis ["店A", "店B", "店C", "店D", "店E"]
     y-axis "人数" 0 --> 120
     bar [96, 88, 74, 61, 43]
 ```
+
+</details>
+
+![協力店への来店](images/sample-report-6.png)
 
 | 店 | 来店 | 特典の引換 | 店主の一言を見た人 |
 |---|---|---|---|
@@ -122,6 +169,9 @@ xychart-beta
 
 ## 8. 体験の感想（アンケート）
 
+<details>
+<summary>グラフのソース（mermaid記法）</summary>
+
 ```mermaid
 pie showData
     title また歩きたい（回答260人）
@@ -129,12 +179,23 @@ pie showData
     "いいえ" : 22
 ```
 
+</details>
+
+![アンケートの回答（1）](images/sample-report-7.png)
+
+<details>
+<summary>グラフのソース（mermaid記法）</summary>
+
 ```mermaid
 pie showData
     title 知らなかった街の話があった（回答260人）
     "はい" : 201
     "いいえ" : 59
 ```
+
+</details>
+
+![アンケートの回答（2）](images/sample-report-8.png)
 
 - 回答率は、完走した人の84%です（260÷310）
 - 8割弱が「知らなかった街の話があった」と答えています。歴史を押しつけず、遊んだ結果として、街への関心が生まれています
