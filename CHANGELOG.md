@@ -1,3 +1,10 @@
+# [1.15.0](https://github.com/uchi-stock/machiasobi/compare/v1.14.0...v1.15.0) (2026-12-14)
+
+
+### Features
+
+* keep the poster's X account name with each share submission ([#409](https://github.com/uchi-stock/machiasobi/issues/409)) ([c8ab836](https://github.com/uchi-stock/machiasobi/commit/c8ab836d99b2e54ffef9620f04fb5863a0a2eed1))
+
 # [1.14.0](https://github.com/uchi-stock/machiasobi/compare/v1.13.0...v1.14.0) (2026-12-14)
 
 
