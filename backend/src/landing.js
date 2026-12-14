@@ -21,4 +21,7 @@ function landingView(c, event) {
   return { eventMode: c.meta.eventMode === "pre" ? "pre" : "day", status: event.status, ...out };
 }
 
-module.exports = { validateLanding, landingView, FIELDS };
+// 計測(個人を特定しない件数)。view=表示、go=「遊ぶ」を押した。これ以外の値は、数えない
+const HIT_KINDS = new Set(["view", "go"]);
+
+module.exports = { validateLanding, landingView, FIELDS, HIT_KINDS };

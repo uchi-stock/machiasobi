@@ -712,3 +712,14 @@ test("meta.landingは、使える項目と文字数を検証する(#365)", () =>
   validateLanding(undefined, check);
   assert.equal(errs.length, 2);
 });
+
+test("ランディングの表示数・遊ぶ数を数える。決めた種類だけ数え、統計に出る(#365)", async () => {
+  const g = make();
+  assert.deepEqual((await g.stats()).landing, { views: 0, goes: 0 });
+  await g.landingHit("view");
+  await g.landingHit("view");
+  await g.landingHit("go");
+  await g.landingHit("hack"); // 想定外の種類は、数えない
+  await g.landingHit(undefined);
+  assert.deepEqual((await g.stats()).landing, { views: 2, goes: 1 });
+});
