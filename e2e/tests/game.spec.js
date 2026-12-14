@@ -54,6 +54,22 @@ test("ルート(/)は、ランディングページ。遊ぶ入口へ進める(#
   await expect(page).toHaveURL(/\/$/);
 });
 
+test("ルート: 経路(?src=)だけのURLは、ランディングを出し、「遊ぶ」へ経路を引き継ぐ(#413)", async ({ page }) => {
+  await page.goto("/?src=flyer-orahoo&utm_source=poster");
+  await expect(page.locator("#landing")).toBeVisible();
+  await expect(page).toHaveURL(/\/\?src=flyer-orahoo/);
+  await expect(page.locator("#lp-cta")).toHaveAttribute("href", "next/?src=flyer-orahoo");
+  expect(await page.evaluate(() => localStorage.getItem("machiasobi-src"))).toBe("flyer-orahoo");
+});
+
+test("ルート: 形が合わない経路は、使わない。経路のほかのクエリがあれば、従来どおり移る(#413)", async ({ page }) => {
+  await page.goto("/?src=%3Cscript%3E");
+  await expect(page.locator("#landing")).toBeVisible();
+  await expect(page.locator("#lp-cta")).toHaveAttribute("href", "next/");
+  await page.goto("/?src=flyer-orahoo&shop=sample");
+  await page.waitForURL(/\/next\/\?src=flyer-orahoo&shop=sample/);
+});
+
 test("ルートのクエリつきのURLは、新しい画面へ移り、店先のQR(?shop=)のクエリを引き継ぐ", async ({ page }) => {
   await page.goto("/?shop=sample");
   await page.waitForURL(/\/next\/\?shop=sample/);
