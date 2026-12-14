@@ -99,10 +99,16 @@ async function verifyX(post, campaign, { fetchImpl = fetch } = {}) {
   if (r.status !== 200 || !r.body) return { status: "PENDING", reason: r.status === 429 ? "RATE_LIMITED" : "FETCH_FAILED", method: "API" };
   const content = htmlToText(r.body.html);
   const postedAt = postedAtOf(r.body.html);
-  const base = { method: "API", postId: post.postId, content, postedAt, authorUrl: r.body.author_url || null };
+  const base = { method: "API", postId: post.postId, content, postedAt, account: accountOf(r.body.author_url) };
   const bad = contentMismatch(content, campaign) || periodMismatch(postedAt, campaign);
   if (bad === "DATE_UNKNOWN") return { ...base, status: "PENDING", reason: bad };
   return bad ? { ...base, status: "REJECTED", reason: bad } : { ...base, status: "SUCCESS" };
+}
+
+// 投稿者のアカウント名(Xのoembedのauthor_urlの末尾)。ハッシュ化せず、そのまま保存する(#358)。取れなければnull
+function accountOf(authorUrl) {
+  const m = /^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/(\w{1,15})\/?$/.exec(String(authorUrl || ""));
+  return m ? m[1] : null;
 }
 
 // 共通の入口。SNS別のアダプターを差し替えられる
@@ -116,4 +122,4 @@ async function verifyShare({ postUrl, campaign, fetchImpl }) {
   return { sns: post.sns, status: "PENDING", reason: "SNS_NOT_SUPPORTED_YET", postKey: `${post.sns}#${post.postId}` };
 }
 
-module.exports = { parsePostUrl, htmlToText, postedAtOf, contentMismatch, periodMismatch, verifyShare, verifyX };
+module.exports = { parsePostUrl, htmlToText, postedAtOf, contentMismatch, periodMismatch, accountOf, verifyShare, verifyX };
