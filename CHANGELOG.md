@@ -1,3 +1,10 @@
+# [1.11.0](https://github.com/uchi-stock/machiasobi/compare/v1.10.0...v1.11.0) (2026-12-14)
+
+
+### Features
+
+* add the official #おらほ祭り hashtag to share texts ([#395](https://github.com/uchi-stock/machiasobi/issues/395)) ([#396](https://github.com/uchi-stock/machiasobi/issues/396)) ([cc535d7](https://github.com/uchi-stock/machiasobi/commit/cc535d787753c5f26e85bb1cb4931db78cf3c343))
+
 # [1.10.0](https://github.com/uchi-stock/machiasobi/compare/v1.9.0...v1.10.0) (2026-12-14)
 
 
