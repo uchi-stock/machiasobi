@@ -1,3 +1,10 @@
+# [1.8.0](https://github.com/uchi-stock/machiasobi/compare/v1.7.0...v1.8.0) (2026-12-14)
+
+
+### Features
+
+* count landing page views and play clicks anonymously ([#365](https://github.com/uchi-stock/machiasobi/issues/365)) ([#386](https://github.com/uchi-stock/machiasobi/issues/386)) ([b2d3c1c](https://github.com/uchi-stock/machiasobi/commit/b2d3c1c02da9354f84b37ca168852c1aff20bab5))
+
 # [1.7.0](https://github.com/uchi-stock/machiasobi/compare/v1.6.0...v1.7.0) (2026-12-13)
 
 
