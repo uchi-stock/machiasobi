@@ -26,6 +26,14 @@ function createDynamoTweetsRepo({ tableName, client } = {}) {
       const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: "ADMINALERT#main", SK: "A" } }));
       return (r.Item && r.Item.lineUserId) || null;
     },
+    // エラー通知の経路の設定({ channel: line|email|both, email })。運営画面から保存する。無ければ、null
+    async getAlertSettings() {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: "ADMINALERT#settings", SK: "A" } }));
+      return r.Item ? { channel: r.Item.channel, email: r.Item.email || "" } : null;
+    },
+    async setAlertSettings(s) {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: "ADMINALERT#settings", SK: "A", channel: s.channel, email: s.email || "" } }));
+    },
     // 同じエラーの通知を、gapSecに1回までにする。送ってよければ、true（原子的に判定する）
     async claimAlert(key, nowSec, gapSec) {
       const hash = require("crypto").createHash("sha256").update(key).digest("hex").slice(0, 24);
@@ -166,6 +174,9 @@ function createMemoryTweetsRepo(items = []) {
     adminTarget: null,
     claimed: new Map(),
     async getAdminTarget() { return this.adminTarget; },
+    alertSettings: null,
+    async getAlertSettings() { return this.alertSettings; },
+    async setAlertSettings(s) { this.alertSettings = { channel: s.channel, email: s.email || "" }; },
     async claimAlert(key, nowSec, gapSec) {
       if ((this.claimed.get(key) || 0) >= nowSec) return false;
       this.claimed.set(key, nowSec + gapSec);

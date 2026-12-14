@@ -151,6 +151,16 @@
   <button id="mload" class="sub">設定を読み直す（保存前の入力は消える）</button>
 </details>
 
+<details class="card menu" id="alertCard">
+  <summary>エラー通知の経路（LINE／メール）</summary>
+  <p class="mute">システムエラーの通知先。メールは、保存すると確認メールが届くので、リンクを押す（押すまでは送れない）。アドレスは、リポジトリには置かず、データベースにだけ保存する。</p>
+  <label class="f" for="al-channel">経路</label>
+  <select class="f" id="al-channel"><option value="line">LINEだけ</option><option value="email">メールだけ</option><option value="both">LINEとメール</option></select>
+  <label class="f" for="al-email">メールアドレス</label><input class="f" id="al-email" type="email" maxlength="254" autocomplete="off">
+  <button id="al-save" type="button">保存する</button>
+  <p id="al-msg" class="mute" role="status"></p>
+</details>
+
 <details class="card menu" id="campCard">
   <summary>プレ参加のお題（キャンペーン）</summary>
   <p class="mute">プレ参加モード（設定の「イベントのモード」）で、参加者に出すお題。参加者が、お題の投稿のURLを出すと、当日のレーダーが、距離つきで使えるようになる（LINE連携に結びつく）。いまは、Xの投稿だけを確かめられる（Instagramは準備中）。当日の前は方向だけにするには、設定の「レーダーの見た目」で、序盤を「方向と強さだけ」にする。</p>
@@ -653,6 +663,25 @@ function autoLoad(anyId, fn) {
   let done = false;
   $(anyId).closest("details").addEventListener("toggle", (e) => { if (e.target.open && !done) { done = true; fn(); } });
 }
+// ---- エラー通知の経路 ----
+function showAlert(r) {
+  $("al-channel").value = r.channel; $("al-email").value = r.email || "";
+  const st = !r.mailAvailable ? "メールは、まだ使えません（SESの設定が必要）" : !r.email ? "メールは、未設定" : r.verified ? "メール: 確認ずみ（送れる）" : "メール: 未確認（届いた確認メールのリンクを押す）";
+  $("al-msg").textContent = st;
+}
+async function loadAlert() {
+  $("al-msg").textContent = "読み込み中…";
+  try { showAlert(await staffApi("/staff/alert", "GET")); } catch (e) { $("al-msg").textContent = e.message; }
+}
+$("al-save").onclick = async () => {
+  const msg = $("al-msg"); msg.textContent = "保存中…";
+  try {
+    const r = await staffApi("/staff/alert", "POST", { channel: $("al-channel").value, email: $("al-email").value });
+    showAlert(r);
+    if (r.confirmationSent) msg.textContent += "。確認メールを送りました";
+  } catch (e) { msg.textContent = e.message; }
+};
+autoLoad("al-save", loadAlert);
 // ---- プレ参加のお題（キャンペーン）----
 const JST = "+09:00";
 const toMs = (v) => (v ? Date.parse(v + ":00" + JST) : 0);

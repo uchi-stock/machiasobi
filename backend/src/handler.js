@@ -195,10 +195,20 @@ const describeRequest = (event) => {
   return `${http.method || "?"} ${String(event.rawPath || "").slice(0, 60)}`;
 };
 
-function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, lineUser = null, alert = null, share = null, radar = null } = {}) {
+// SES(メール)の呼び出し。SDKは、使うときに読み込む(Lambdaの実行環境に含まれる)
+let sesClient = null;
+async function sesCall(name, input) {
+  const sdk = require("@aws-sdk/client-sesv2");
+  if (!sesClient) sesClient = new sdk.SESv2Client({});
+  return sesClient.send(new sdk[`${name}Command`](input));
+}
+
+function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, lineUser = null, alert = null, share = null, radar = null, mailer = null } = {}) {
   // 運営の認証: 予備の合言葉(STAFF_KEYが設定されたとき)か、LINEログインのスタッフ名簿
   const authorize = async (event) => staffAuthorized(event, staffKey) || (lineStaff ? lineStaff(event) : false);
-  const routes = [...buildRoutes(game, tweets, authorize, lineUser, radar), ...(share ? require("./share").shareRoutes(share, json) : [])];
+  const staffRoute = (method, path, run) => ({ method, path, staff: true, run });
+  const alertSettings = require("./alert-settings").alertRoutes({ tweets, mailer, staff: staffRoute, ok: (d) => json(200, d), HttpError });
+  const routes = [...buildRoutes(game, tweets, authorize, lineUser, radar), ...alertSettings, ...(share ? require("./share").shareRoutes(share, json) : [])];
   const find = (method, path) => {
     for (const r of routes) {
       if (r.method !== method) continue;
@@ -262,7 +272,8 @@ exports.handler = async (event) => {
         }
       : null;
     const push = line && line.push;
-    const alert = tweetsRepo ? require("./admin-alert").createAdminNotifier({ repo: tweetsRepo, push }) : null;
+    const mailer = tweetsRepo ? require("./mail").createMailer({ call: sesCall }) : null;
+    const alert = tweetsRepo ? require("./admin-alert").createAdminNotifier({ repo: tweetsRepo, push, mailer }) : null;
     const gameRepo = createDynamoRepo({ tableName: process.env.TABLE_NAME, courseId: process.env.COURSE_ID || "main" });
     const { share, radar } = buildShare(gameRepo);
     cached = createHandler(createGame(gameRepo, undefined, line), {
@@ -270,6 +281,7 @@ exports.handler = async (event) => {
       staffKey: process.env.STAFF_KEY || "",
       tweets: tweetsRepo,
       alert,
+      mailer,
       share,
       lineUser: require("./line-staff").createLineIdentityResolver({ loginChannelId: process.env.LINE_LOGIN_CHANNEL_ID }),
       lineStaff: tweetsRepo
