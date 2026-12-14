@@ -1,3 +1,10 @@
+# [1.16.0](https://github.com/uchi-stock/machiasobi/compare/v1.15.0...v1.16.0) (2026-12-14)
+
+
+### Features
+
+* 流入経路(src)を、全リンクに付けて、受け取り、経路別に集計する ([#413](https://github.com/uchi-stock/machiasobi/issues/413)) ([#417](https://github.com/uchi-stock/machiasobi/issues/417)) ([1ce687f](https://github.com/uchi-stock/machiasobi/commit/1ce687f73c9271aee50709017409a2c718f8283f))
+
 # [1.15.0](https://github.com/uchi-stock/machiasobi/compare/v1.14.0...v1.15.0) (2026-12-14)
 
 
