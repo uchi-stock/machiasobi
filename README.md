@@ -138,7 +138,7 @@
 | [音響素材の出典](docs/audio-credits.md) | 音声・BGMの入手元、ライセンス、生成方法（#276） |
 | [個人情報の扱いの方針](docs/privacy.md) | 取得する情報・取得しないもの・保持期間、つぶやき（町の記憶）の扱い |
 | [仙川の歴史のまとめ](docs/sengawa-history.md) | 年表・人物・場所の要約と、雑学の種。写真は[画像リンク集](docs/sengawa-photos.md) |
-| [仙川のクイズのネタ](docs/sengawa-quiz-material.md) | 仙川の事実を、出題の型と確かさ付きの表にしたもの。出典は、NEST Memory 仙川（Issue #406） |
+| [仙川のクイズのネタ](docs/materials/sengawa-quiz-material.md) | 仙川の事実を、出題の型と確かさ付きの表にしたもの。出典は、NEST Memory 仙川（Issue #406） |
 
 ## 非公開の資料
 
