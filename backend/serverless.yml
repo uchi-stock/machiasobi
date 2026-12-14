@@ -16,6 +16,9 @@ provider:
     LINE_CHANNEL_SECRET: ${env:LINE_CHANNEL_SECRET, ''}
     # 進行のLINE個別通知(push)に使う。未設定のときは、通知しない
     LINE_CHANNEL_ACCESS_TOKEN: ${env:LINE_CHANNEL_ACCESS_TOKEN, ''}
+    # Instagramのスクリーンショットの判定(Gemini)。未設定のときは、判定せず、すべて手動確認に回す(#363)
+    GEMINI_API_KEY: ${env:GEMINI_API_KEY, ''}
+    SHARE_LLM_DAILY_CAP: ${env:SHARE_LLM_DAILY_CAP, '100'}
     # つぶやきのテーブルは、botのスタックが作る。未デプロイのときは、空になる
     TWEETS_TABLE: ${cf:machiasobi-line-bot.TweetsTableName, ''}
   iam:

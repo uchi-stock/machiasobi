@@ -20,10 +20,17 @@ const MESSAGES = {
   CAMPAIGN_ENDED: "このキャンペーンは、終了しました。",
   CAMPAIGN_NOT_STARTED: "このキャンペーンは、まだ始まっていません。",
   CAMPAIGN_NOT_FOUND: "キャンペーンが見つかりません。",
+  SCREENSHOT_INVALID: "画像を読めませんでした。スクリーンショットを、もう一度選んでください。",
+  SCREENSHOT_MISMATCH: "投稿の画面と、指定のハッシュタグ・文言が、確認できませんでした。投稿の画面全体が写るように撮り直してください。",
+  SCREENSHOT_REJECTED: "確認の結果、条件を満たしていませんでした。",
 };
 const GRANTED_MESSAGE = "シェアを確認しました。当日、レーダーで、距離もわかるようになります！";
 const ALREADY_MESSAGE = "すでに、当日のレーダー（距離つき）が、使えるようになっています。";
 const PENDING_MESSAGE = "投稿を確認できませんでした。時間をおいて、もう一度試してください。";
+const MANUAL_MESSAGE = "スクリーンショットを受け付けました。確認ができたら、当日のレーダーが使えるようになります。";
+const IMAGE_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_IMAGE_BYTES = 250 * 1024; // 保存先(DynamoDBの1項目400KB)に収まる大きさ。画面で、縮小してから送る
+const REVIEW_TTL_SEC = 3 * 86400; // 手動確認に回した画像は、確認が終わるか、3日で消す
 const jstDay = (ms) => new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
 // 利用者に見せるキャンペーンの項目（運営の設定のうち、公開してよいもの）
@@ -53,7 +60,18 @@ function buildCampaign(input, id, points, target) {
   };
 }
 
-function createShare({ store, verify, radar = null, onGranted = null, now = Date.now, newId = () => crypto.randomBytes(6).toString("hex") }) {
+// 画像の確認。形式・大きさ・ファイルの先頭の印(マジックナンバー)を見る。条件を満たさなければ、null
+const MAGIC = { "image/jpeg": [0xff, 0xd8, 0xff], "image/png": [0x89, 0x50, 0x4e, 0x47] };
+function decodeImage(image, mime) {
+  if (!IMAGE_MIMES.has(mime) || typeof image !== "string" || image.length > Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 8) return null;
+  const bytes = Buffer.from(image, "base64");
+  if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) return null;
+  const magic = MAGIC[mime];
+  const head = magic ? magic.every((b, i) => bytes[i] === b) : bytes.subarray(0, 4).toString() === "RIFF" && bytes.subarray(8, 12).toString() === "WEBP";
+  return head ? bytes : null;
+}
+
+function createShare({ store, verify, radar = null, onGranted = null, judge = null, llmCap = 100, now = Date.now, newId = () => crypto.randomBytes(6).toString("hex") }) {
   const hasRadar = (userId) => (radar ? radar.entitled(userId) : store.hasRadar(userId));
   // 付与のあとの処理。どちらも、失敗しても、付与は成功のまま
   // 解放した人数の計測(個人は特定しない)と、LINE側への書き込み(判定は、参加者idでもできる)
@@ -78,13 +96,62 @@ function createShare({ store, verify, radar = null, onGranted = null, now = Date
       await store.logSubmission(userId, { ...submission, status: "REJECTED" });
       return rejected(result.reason);
     }
-    const r = await store.award({ userId, campaign, postKey: result.postKey, submission });
+    return grant(userId, campaign, result.postKey, submission);
+  }
+
+  // 検証に通ったあとの付与(投稿URL・スクリーンショットの、どちらも同じ)。重複・上限は、ストアが原子的に確かめる
+  async function grant(userId, campaign, postKey, submission) {
+    const r = await store.award({ userId, campaign, postKey, submission });
     if (!r.ok) {
       await store.logSubmission(userId, { ...submission, status: "REJECTED", reason: r.reason });
       return rejected(r.reason);
     }
     await afterGrant(userId);
     return { status: "SUCCESS", radar: true, message: GRANTED_MESSAGE };
+  }
+
+  // Instagram: スクリーンショットの提出(#363)。LLMで判定し、確信できないものは、運営の手動確認に回す
+  async function submitScreenshot(userId, { campaignId, image, mime }) {
+    const nowMs = now();
+    const campaign = await store.getCampaign(String(campaignId || ""));
+    const closed = campaignClosed(campaign, nowMs);
+    if (closed) return rejected(closed);
+    if (await hasRadar(userId)) return { status: "SUCCESS", radar: true, message: ALREADY_MESSAGE };
+    const bytes = decodeImage(image, mime);
+    if (!bytes) return rejected("SCREENSHOT_INVALID");
+    if (!(await store.takeAttempt(userId, jstDay(nowMs), DAILY_ATTEMPTS))) throw new HttpError(429, "きょうは、申請の上限に達しました。あした、また試してください。");
+    const postKey = "IGSHOT#" + crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 32); // 同じ画像の使い回しを防ぐ
+    const submission = { id: newId(), campaignId: campaign.id, sns: "INSTAGRAM", postId: postKey, content: "", method: "SCREENSHOT", submittedAt: nowMs };
+    const verdict = judge && (await store.takeAttempt("LLM", jstDay(nowMs), llmCap)) ? (await judge({ bytes, mime, campaign })).verdict : "unsure";
+    if (verdict === "no") {
+      await store.logSubmission(userId, { ...submission, status: "REJECTED", reason: "SCREENSHOT_MISMATCH" });
+      return rejected("SCREENSHOT_MISMATCH");
+    }
+    if (verdict === "yes") return grant(userId, campaign, postKey, submission);
+    await store.putReview({ id: submission.id, userId, campaignId: campaign.id, mime, image, postKey, createdAt: nowMs, expiresAt: Math.floor(nowMs / 1000) + REVIEW_TTL_SEC });
+    await store.logSubmission(userId, { ...submission, status: "MANUAL_REVIEW" });
+    return { status: "MANUAL_REVIEW", message: MANUAL_MESSAGE };
+  }
+
+  // 運営の手動確認。画像は、一覧に含めない(1件ずつ取る)。判断のあと、画像は消す
+  const listReviews = () => store.listReviews();
+  async function reviewImage(id) {
+    const r = await store.getReview(String(id || ""));
+    if (!r) throw new HttpError(404, "見つかりません(確認ずみか、期限切れです)");
+    return { id: r.id, mime: r.mime, image: r.image };
+  }
+  async function decideReview(id, decision) {
+    const r = await store.getReview(String(id || ""));
+    if (!r) throw new HttpError(404, "見つかりません(確認ずみか、期限切れです)");
+    if (decision !== "approve" && decision !== "reject") throw new HttpError(400, "操作が不正です");
+    let result = { status: "REJECTED" };
+    if (decision === "approve") {
+      const campaign = await store.getCampaign(r.campaignId);
+      const submission = { id: r.id, campaignId: r.campaignId, sns: "INSTAGRAM", postId: r.postKey, content: "", method: "MANUAL", submittedAt: now() };
+      result = campaign ? await grant(r.userId, campaign, r.postKey, submission) : { status: "REJECTED" };
+    }
+    await store.deleteReview(r.id);
+    return { status: result.status };
   }
 
   async function campaignsFor(userId) {
@@ -104,7 +171,7 @@ function createShare({ store, verify, radar = null, onGranted = null, now = Date
     return campaign;
   }
 
-  return { submit, campaignsFor, saveCampaign, listAll: () => store.listCampaigns() };
+  return { submit, submitScreenshot, listReviews, reviewImage, decideReview, campaignsFor, saveCampaign, listAll: () => store.listCampaigns() };
 }
 
 // ルートの表（handler.jsへ足す）。player: 参加者のトークンが要る、staff: 運営の認証が要る
@@ -113,6 +180,10 @@ function shareRoutes(share, json) {
   return [
     { method: "GET", path: "/share/campaigns", player: true, run: async ({ userId }) => ok(await share.campaignsFor(userId)) },
     { method: "POST", path: "/share/submit", player: true, run: async ({ userId, body }) => ok(await share.submit(userId, body)) },
+    { method: "POST", path: "/share/screenshot", player: true, run: async ({ userId, body }) => ok(await share.submitScreenshot(userId, body || {})) },
+    { method: "GET", path: "/staff/share/reviews", staff: true, run: async () => ok({ reviews: await share.listReviews() }) },
+    { method: "POST", path: "/staff/share/review/image", staff: true, run: async ({ body }) => ok(await share.reviewImage(body && body.id)) },
+    { method: "POST", path: "/staff/share/review", staff: true, run: async ({ body }) => ok(await share.decideReview(body && body.id, body && body.decision)) },
     { method: "GET", path: "/staff/share/campaigns", staff: true, run: async () => ok({ campaigns: await share.listAll() }) },
     { method: "POST", path: "/staff/share/campaign", staff: true, run: async ({ body }) => ok({ campaign: await share.saveCampaign(body) }) },
   ];
