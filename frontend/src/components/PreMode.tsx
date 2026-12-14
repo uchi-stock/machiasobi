@@ -2,6 +2,7 @@
 // 投稿は、直接は検知できない。出されたURLを、サーバーが公式の方法で確かめる
 import { useCallback, useEffect, useState } from "react";
 import { api, type Json } from "../api";
+import { withOfficialHashtag } from "../share";
 import { ShareLinks } from "./ShareLinks";
 
 export type Campaign = {
@@ -11,7 +12,7 @@ export type Campaign = {
 
 // シェアする文面。文言・ハッシュタグ・URLを、並べる
 export function shareTextOf(c: Campaign): string {
-  return [c.requiredText, ...c.requiredHashtags, c.requiredUrl].filter(Boolean).join(" ");
+  return [c.requiredText, ...withOfficialHashtag(c.requiredHashtags), c.requiredUrl].filter(Boolean).join(" ");
 }
 
 // Xの投稿画面を開くURL(文面を入れた状態)。本文の中のURLも、そのまま入る

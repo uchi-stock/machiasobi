@@ -1,6 +1,10 @@
 // クリア後に、LINEの友だち・グループへ送る誘いのカード(Flex Message)。
 // 答え・引換コード・個人情報は、入れない
 export const SHARE_URL = "https://miniapp.line.me/2012900620-yzLWV6Jn";
+// 公式のハッシュタグ(おらほ祭り)。共有の文面には、いつも入れる
+export const OFFICIAL_HASHTAG = "#おらほ祭り";
+// ハッシュタグが、すでに入っていなければ、足す(重複させない)
+export const withOfficialHashtag = (tags: string[]): string[] => (tags.includes(OFFICIAL_HASHTAG) ? tags : [...tags, OFFICIAL_HASHTAG]);
 
 export function buildShareMessage(url: string = SHARE_URL) {
   if (!/^https:\/\//.test(url)) throw new Error("urlはhttpsのみ");
