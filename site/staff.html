@@ -690,7 +690,7 @@ const toMs = (v) => (v ? Date.parse(v + ":00" + JST) : 0);
 // ミリ秒を、日本時間の datetime-local の値(YYYY-MM-DDTHH:mm)にする
 const fromMs = (ms) => (ms ? new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 16) : "");
 function fillCampaign(c) {
-  const v = c || { points: 100, maxPerUser: 1, isActive: true };
+  const v = c || { points: 100, maxPerUser: 1, isActive: true, requiredHashtags: ["#おらほ祭り"] }; // 新しいお題には、公式のハッシュタグを、初期値で入れる
   $("cp-id").value = v.id || ""; $("cp-id").readOnly = Boolean(c); $("cp-name").value = v.name || ""; $("cp-prompt").value = v.prompt || "";
   $("cp-text").value = v.requiredText || ""; $("cp-tags").value = (v.requiredHashtags || []).join("\n"); $("cp-url").value = v.requiredUrl || "";
   $("cp-start").value = fromMs(v.startsAt); $("cp-end").value = fromMs(v.endsAt);

@@ -19,8 +19,10 @@ describe("PreMode", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("文面と、Xの投稿画面へのリンクを作る", () => {
-    expect(shareTextOf(C)).toBe("仙川で遊ぶ #仙川謎解き https://example.com/next");
-    expect(xIntentUrl(C)).toBe("https://x.com/intent/post?text=" + encodeURIComponent("仙川で遊ぶ #仙川謎解き https://example.com/next"));
+    expect(shareTextOf(C)).toBe("仙川で遊ぶ #仙川謎解き #おらほ祭り https://example.com/next");
+    // すでに入っているときは、重複させない
+    expect(shareTextOf({ ...C, requiredHashtags: ["#おらほ祭り", "#仙川謎解き"] })).toBe("仙川で遊ぶ #おらほ祭り #仙川謎解き https://example.com/next");
+    expect(xIntentUrl(C)).toBe("https://x.com/intent/post?text=" + encodeURIComponent("仙川で遊ぶ #仙川謎解き #おらほ祭り https://example.com/next"));
   });
 
   it("お題・文面・レーダーの状態を出し、Xのリンクは安全な属性つき", async () => {
@@ -28,7 +30,7 @@ describe("PreMode", () => {
     render(<PreMode />);
     expect(await screen.findByText("プレ参加のお題")).toBeInTheDocument();
     expect(screen.getByText(/お題: 仙川で見つけた好きな場所を撮ろう/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/投稿の文面/)).toHaveValue("仙川で遊ぶ #仙川謎解き https://example.com/next");
+    expect(screen.getByLabelText(/投稿の文面/)).toHaveValue("仙川で遊ぶ #仙川謎解き #おらほ祭り https://example.com/next");
     expect(document.querySelector("#radar-status strong")?.textContent).toContain("距離つき");
     const a = document.getElementById("s-pre1-x") as HTMLAnchorElement;
     expect(a.href).toContain("https://x.com/intent/post?text=");
