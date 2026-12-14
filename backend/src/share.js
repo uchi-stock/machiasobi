@@ -53,8 +53,14 @@ function buildCampaign(input, id, points, target) {
   };
 }
 
-function createShare({ store, verify, radar = null, now = Date.now, newId = () => crypto.randomBytes(6).toString("hex") }) {
+function createShare({ store, verify, radar = null, onGranted = null, now = Date.now, newId = () => crypto.randomBytes(6).toString("hex") }) {
   const hasRadar = (userId) => (radar ? radar.entitled(userId) : store.hasRadar(userId));
+  // 付与のあとの処理。どちらも、失敗しても、付与は成功のまま
+  // 解放した人数の計測(個人は特定しない)と、LINE側への書き込み(判定は、参加者idでもできる)
+  const afterGrant = async (userId) => {
+    if (onGranted) await Promise.resolve(onGranted()).catch(() => undefined);
+    if (radar) await radar.onGranted(userId).catch(() => undefined);
+  };
   async function submit(userId, { campaignId, postUrl }) {
     const nowMs = now();
     const campaign = await store.getCampaign(String(campaignId || ""));
@@ -77,7 +83,7 @@ function createShare({ store, verify, radar = null, now = Date.now, newId = () =
       await store.logSubmission(userId, { ...submission, status: "REJECTED", reason: r.reason });
       return rejected(r.reason);
     }
-    if (radar) await radar.onGranted(userId).catch(() => undefined); // LINE側への書き込みに失敗しても、付与は成功のまま(判定は、参加者idでもできる)
+    await afterGrant(userId);
     return { status: "SUCCESS", radar: true, message: GRANTED_MESSAGE };
   }
 

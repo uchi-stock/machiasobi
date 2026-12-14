@@ -250,7 +250,7 @@ function buildShare(gameRepo) {
   if (!process.env.TABLE_NAME) return { share: null, radar: null };
   const store = require("./share-store").createDynamoShareStore({ tableName: process.env.TABLE_NAME });
   const radar = require("./radar").createRadar({ store, getLink: (u) => gameRepo.getLink(u) });
-  return { share: require("./share").createShare({ store, radar, verify: require("./share-verify").verifyShare }), radar };
+  return { share: require("./share").createShare({ store, radar, verify: require("./share-verify").verifyShare, onGranted: () => gameRepo.incrStat("pre#granted") }), radar };
 }
 
 let cached;

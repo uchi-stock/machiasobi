@@ -180,3 +180,19 @@ test("レーダーの権利: 連携の読み取りに失敗しても、判定は
   const radar = createRadar({ store, getLink: async () => { throw new Error("db"); } });
   assert.equal(await radar.entitled("u1"), false);
 });
+
+test("付与に成功したときだけ、解放した人数を数える。数えるのに失敗しても、付与は成功する(#358)", async () => {
+  let granted = 0;
+  const store = createMemoryShareStore();
+  await store.putCampaign(CAMP);
+  const share = createShare({ store, verify: ok("X#9"), onGranted: async () => { granted += 1; }, now: () => NOW });
+  await share.submit("u1", { campaignId: "pre1", postUrl: "x" });
+  await share.submit("u1", { campaignId: "pre1", postUrl: "x" }); // すでに解放ずみ: 数えない
+  assert.equal(granted, 1);
+  const store2 = createMemoryShareStore();
+  await store2.putCampaign(CAMP);
+  const failing = createShare({ store: store2, verify: ok("X#10"), onGranted: async () => { throw new Error("stat down"); }, now: () => NOW });
+  const r = await failing.submit("u2", { campaignId: "pre1", postUrl: "x" });
+  assert.equal(r.status, "SUCCESS");
+  assert.equal(await store2.hasRadar("u2"), true);
+});
