@@ -106,3 +106,5 @@ jobs:
           if want '^(site/|frontend/|hosting/|\.github/workflows/hosting-deploy\.yml)'; then run_wf hosting-deploy.yml; fi
           if want '^(backend/|\.github/workflows/api-deploy\.yml)'; then run_wf api-deploy.yml; fi
           if want '^(bot/|\.github/workflows/bot-deploy\.yml)'; then run_wf bot-deploy.yml; fi
+          # コードが変わったら、mainのCodeQL解析も更新する(直したアラートが、Fixedになる)
+          if want '^(site/|frontend/|backend/|bot/|e2e/|\.github/workflows/(ci|codeql)\.yml)'; then run_wf codeql.yml; fi
