@@ -48,6 +48,7 @@ flowchart TD
 <summary>グラフのソース（mermaid記法）</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2563eb"}}}}%%
 xychart-beta
     title "スポット別の到達人数"
     x-axis ["1", "2", "3", "4", "5"]
@@ -80,6 +81,7 @@ xychart-beta
 <summary>グラフのソース（mermaid記法）</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2563eb"}}}}%%
 xychart-beta
     title "経路別の開始人数"
     x-axis ["店QR", "チラシ", "LINE", "X", "IG", "他"]
@@ -101,6 +103,7 @@ xychart-beta
 <summary>グラフのソース（mermaid記法）</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2563eb"}}}}%%
 xychart-beta
     title "開始人数（時間帯別）"
     x-axis ["11", "12", "13", "14", "15", "16", "17", "18", "19"]
@@ -140,6 +143,7 @@ pie showData
 <summary>グラフのソース（mermaid記法）</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2563eb"}}}}%%
 xychart-beta
     title "店ごとの来店人数"
     x-axis ["店A", "店B", "店C", "店D", "店E"]
