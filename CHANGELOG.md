@@ -1,3 +1,10 @@
+# [1.12.0](https://github.com/uchi-stock/machiasobi/compare/v1.11.0...v1.12.0) (2026-12-14)
+
+
+### Features
+
+* judge Instagram shares by screenshot with manual review ([#398](https://github.com/uchi-stock/machiasobi/issues/398)) ([26c60f4](https://github.com/uchi-stock/machiasobi/commit/26c60f4beaa44abbc34dcc39cbab2105b5f00912))
+
 # [1.11.0](https://github.com/uchi-stock/machiasobi/compare/v1.10.0...v1.11.0) (2026-12-14)
 
 
