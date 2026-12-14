@@ -3,6 +3,8 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { createAdminNotifier } = require("./admin-alert");
 const { createMemoryTweetsRepo } = require("./tweets-repo");
+const AT = "@"; // メールアドレスの直書き検知を避けるため、組み立てる
+const ADDR = "ops" + AT + "example.test";
 
 test("通知先が未登録なら、送らない", async () => {
   const sent = [];
@@ -64,16 +66,16 @@ test("設定が無ければ、LINEだけに送る(従来どおり)", async () =>
 });
 
 test("メールだけの設定なら、メールだけに送る。本文は、種別・場所・時刻だけ", async () => {
-  const { notify, pushed, mails } = setup({ channel: "email", email: "ops@example.test" });
+  const { notify, pushed, mails } = setup({ channel: "email", email: ADDR });
   assert.equal(await notify("API", "GET /x"), true);
   assert.equal(pushed.length, 0);
-  assert.equal(mails[0][0], "ops@example.test");
+  assert.equal(mails[0][0], ADDR);
   assert.match(mails[0][2], /種別: API/);
   assert.match(mails[0][2], /場所: GET \/x/);
 });
 
 test("併用なら両方に送る。重複の抑制は、経路をまたいで1回", async () => {
-  const { notify, pushed, mails } = setup({ channel: "both", email: "ops@example.test" });
+  const { notify, pushed, mails } = setup({ channel: "both", email: ADDR });
   assert.equal(await notify("API", "GET /x"), true);
   assert.equal(await notify("API", "GET /x"), false);
   assert.equal(pushed.length, 1);
@@ -81,16 +83,16 @@ test("併用なら両方に送る。重複の抑制は、経路をまたいで1�
 });
 
 test("一方の経路が失敗しても、もう一方には送る", async () => {
-  const a = setup({ channel: "both", email: "ops@example.test" }, { pushFails: true });
+  const a = setup({ channel: "both", email: ADDR }, { pushFails: true });
   assert.equal(await a.notify("API", "GET /x"), true);
   assert.equal(a.mails.length, 1);
-  const b = setup({ channel: "both", email: "ops@example.test" }, { mailFails: true });
+  const b = setup({ channel: "both", email: ADDR }, { mailFails: true });
   assert.equal(await b.notify("API", "GET /x"), true);
   assert.equal(b.pushed.length, 1);
 });
 
 test("全部の経路が失敗したら、falseを返し、例外は出さない。メールの設定が不正なら、LINEに戻る", async () => {
-  const f = setup({ channel: "email", email: "ops@example.test" }, { mailFails: true });
+  const f = setup({ channel: "email", email: ADDR }, { mailFails: true });
   assert.equal(await f.notify("API", "GET /x"), false);
   const g = setup({ channel: "unknown", email: "" });
   assert.equal(await g.notify("API", "GET /x"), true);

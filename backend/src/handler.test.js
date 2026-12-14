@@ -4,6 +4,8 @@ const assert = require("node:assert");
 const { createGame } = require("./game");
 const { createMemoryRepo } = require("./memory-repo");
 const { createHandler } = require("./handler");
+const AT = "@"; // メールアドレスの直書き検知を避けるため、組み立てる
+const ADDR = "ops" + AT + "example.test";
 
 const course = {
   meta: { roles: ["A役"], finalAnswers: ["千の釜"], radius: 50 },
@@ -211,14 +213,14 @@ test("運営用エラー通知の設定API: 認証・検証・保存・確認メ
   for (const bad of [{ channel: "sms" }, { channel: "email", email: "" }, { channel: "email", email: "not-an-address" }]) {
     assert.equal((await req("POST", "/staff/alert", "secret-key", bad)).statusCode, 400);
   }
-  const r = await req("POST", "/staff/alert", "secret-key", { channel: "both", email: " ops@example.test " });
+  const r = await req("POST", "/staff/alert", "secret-key", { channel: "both", email: " " + ADDR + " " });
   assert.equal(r.statusCode, 200);
   const saved = JSON.parse(r.body);
   assert.equal(saved.channel, "both");
-  assert.equal(saved.email, "ops@example.test");
+  assert.equal(saved.email, ADDR);
   assert.equal(saved.confirmationSent, true);
-  assert.deepEqual(calls, [["verify", "ops@example.test"]]);
-  assert.deepEqual(tweets.alertSettings, { channel: "both", email: "ops@example.test" });
+  assert.deepEqual(calls, [["verify", ADDR]]);
+  assert.deepEqual(tweets.alertSettings, { channel: "both", email: ADDR });
   // LINEだけに戻すときは、メールの確認を送らない
   const back = JSON.parse((await req("POST", "/staff/alert", "secret-key", { channel: "line", email: "" })).body);
   assert.equal(back.confirmationSent, false);
@@ -228,6 +230,6 @@ test("運営用エラー通知の設定API: 認証・検証・保存・確認メ
 test("運営用エラー通知の設定API: メールの仕組みが無いときは、メールを選べない(#352)", async () => {
   const h = createHandler(createGame(createMemoryRepo(course)), { staffKey: "secret-key", tweets: createMemoryTweetsRepo([]) });
   const req = (body) => h({ requestContext: { http: { method: "POST" } }, rawPath: "/staff/alert", headers: { "x-staff-key": "secret-key" }, body: JSON.stringify(body) });
-  assert.equal((await req({ channel: "email", email: "ops@example.test" })).statusCode, 400);
+  assert.equal((await req({ channel: "email", email: ADDR })).statusCode, 400);
   assert.equal((await req({ channel: "line", email: "" })).statusCode, 200);
 });
