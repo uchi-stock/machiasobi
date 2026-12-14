@@ -120,6 +120,11 @@ function createDynamoStore({ tableName, salt, client, now = () => Date.now() }) 
       const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: "ADMINALERT#main", SK: "A" } }));
       return (r.Item && r.Item.lineUserId) || null;
     },
+    // エラー通知の経路の設定({ channel, email })。運営画面(backend)が保存する。無ければ、null
+    async getAlertSettings() {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: "ADMINALERT#settings", SK: "A" } }));
+      return r.Item ? { channel: r.Item.channel, email: r.Item.email || "" } : null;
+    },
     async claimAlert(key, nowSec, gapSec) {
       const hash = crypto.createHash("sha256").update(key).digest("hex").slice(0, 24);
       try {
@@ -287,6 +292,8 @@ function createMemoryStore() {
     async setAdminTarget(uid) { this.adminTarget = uid; },
     async clearAdminTarget() { this.adminTarget = null; },
     async getAdminTarget() { return this.adminTarget; },
+    alertSettings: null,
+    async getAlertSettings() { return this.alertSettings; },
     async claimAlert(key, nowSec, gapSec) {
       if ((this.claimed.get(key) || 0) >= nowSec) return false;
       this.claimed.set(key, nowSec + gapSec);
