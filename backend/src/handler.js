@@ -126,6 +126,8 @@ function buildRoutes(game, tweets, authorize, lineUser, radar = null) {
     },
     // 公開用: ランディングページ(トップ)の内容。モードと、開催の状態、運営が書いた日時・場所など
     { method: "GET", path: "/landing", run: async () => ok(await game.landing()) },
+    // 公開用: ランディングの表示数・「遊ぶ」を押した数(kindは view・go だけ。個人は特定しない)
+    { method: "POST", path: "/landing/hit", run: async ({ body }) => ok(await game.landingHit(body && body.kind)) },
     // 公開用: 店先のQRから開く、店主の一言
     { method: "GET", match: /^\/shop\/([a-z0-9-]{1,30})$/, run: async ({ m }) => ok(await game.shop(m[1])) },
     // 公開用: 運営が承認した記憶だけを返す。原文のつぶやきは、返さない

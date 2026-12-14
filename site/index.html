@@ -80,6 +80,14 @@ ol,ul{margin:0;padding-left:1.3em}dl{margin:0}dt{color:var(--mute);font-size:14p
     document.title = "仙川 千の釜の謎";
     var cfg = (window.APP_CONFIG && window.APP_CONFIG.apiUrl) || "";
     if (!cfg || typeof fetch !== "function") return;
+    // 計測(個人は特定しない件数)。表示は、同じ画面の更新で重ねて数えない。失敗しても、表示には影響しない
+    var hit = function (kind) {
+      try { fetch(cfg + "/landing/hit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: kind }), keepalive: true }).catch(function () {}); } catch (e) { /* 数えられないだけ */ }
+    };
+    var seen = false;
+    try { seen = sessionStorage.getItem("lp-viewed") === "1"; sessionStorage.setItem("lp-viewed", "1"); } catch (e) { /* 保存できない環境 */ }
+    if (!seen) hit("view");
+    $("lp-cta").addEventListener("click", function () { hit("go"); });
     fetch(cfg + "/landing").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (!d) return;
       // textContentだけを使う(文面は、HTMLとして解釈しない)
