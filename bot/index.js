@@ -147,6 +147,13 @@ async function reply(token, text, flexMessage = null, image = null, intro = null
 
 // 管理者のLINEへ、システムエラーを知らせる。失敗しても、返信は止めない
 let adminAlert;
+// SES(メール)の呼び出し。SDKは、使うときに読み込む(Lambdaの実行環境に含まれる)
+let sesClient = null;
+async function sesCall(name, input) {
+  const sdk = require("@aws-sdk/client-sesv2");
+  if (!sesClient) sesClient = new sdk.SESv2Client({});
+  return sesClient.send(new sdk[`${name}Command`](input));
+}
 async function alertAdmin(kind, where) {
   try {
     if (!adminAlert) {
@@ -154,6 +161,7 @@ async function alertAdmin(kind, where) {
       const store = getStaffFlowStore();
       adminAlert = createAdminNotifier({
         repo: store,
+        mailer: require("./mail").createMailer({ call: sesCall }),
         push: async (to, text) => {
           const r = await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}` }, body: JSON.stringify({ to, messages: [{ type: "text", text }] }) });
           if (!r.ok) console.error("alert push failed", r.status);
