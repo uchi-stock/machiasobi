@@ -1,7 +1,7 @@
 "use strict";
 
 const crypto = require("crypto");
-const { landingView, HIT_KINDS } = require("./landing");
+const { landingView, HITS } = require("./landing");
 const { distance, bearing, isCorrect } = require("./geo");
 const { buildItems } = require("./content");
 const { parseImage } = require("./image");
@@ -267,7 +267,7 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
 
     // 店先のQRから開く、店主の一言（認証なし）。見に来た回数を、店ごとに数える
     async landing() { return landingView(await course(), eventOf(await course())); }, // 公開: ランディング用の内容(#365)
-    async landingHit(kind) { await (HIT_KINDS.has(kind) ? stat(`landing#${kind}`) : null); return { ok: true }; }, // 公開: 表示数・遷移数(個人は特定しない)
+    async hit(group, kind) { await (HITS[group] && HITS[group].has(kind) ? stat(`${group}#${kind}`) : null); return { ok: true }; }, // 公開: ランディング・共有アイコンの計測(個人は特定しない)
     async shop(shopId) {
       const c = await course();
       const sh = (c.meta.shops || []).find((x) => x.id === shopId);

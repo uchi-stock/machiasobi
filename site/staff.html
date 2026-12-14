@@ -603,6 +603,8 @@ async function loadStats() {
     ];
     // ランディング(KPI): 表示数と、「遊ぶ」を押した数(個人は特定しない)
     if (st.landing && (st.landing.views || st.landing.goes)) sum.push(["ランディング", "表示 " + st.landing.views + " / 「遊ぶ」を押した " + st.landing.goes + (st.landing.views ? "（" + Math.round((st.landing.goes / st.landing.views) * 100) + "%）" : "")]);
+    // 共有(KPI): 共有アイコンを押した数。投稿そのものは、アプリの外で、数えられない
+    if (st.shares && (st.shares.x || st.shares.instagram)) sum.push(["共有アイコンを押した数", "X " + st.shares.x + " / Instagram " + st.shares.instagram]);
     // 回遊数(KPI): 役を選んだ人が、解いた問題数の平均。完走者は全問として数える
     const act = pl.players.filter((p) => p.role);
     if (act.length) sum.push(["回遊数（解いた問題数の平均）", (act.reduce((a, p) => a + (p.done ? p.total : p.index), 0) / act.length).toFixed(1) + "問（" + act.length + "人）"]);

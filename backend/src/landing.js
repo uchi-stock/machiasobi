@@ -22,6 +22,7 @@ function landingView(c, event) {
 }
 
 // 計測(個人を特定しない件数)。view=表示、go=「遊ぶ」を押した。これ以外の値は、数えない
-const HIT_KINDS = new Set(["view", "go"]);
+// 共有アイコンを押した数(share)も同じ形で数える。投稿そのものは、アプリの外で、数えられない
+const HITS = { landing: new Set(["view", "go"]), share: new Set(["x", "instagram"]) };
 
-module.exports = { validateLanding, landingView, FIELDS, HIT_KINDS };
+module.exports = { validateLanding, landingView, FIELDS, HITS };

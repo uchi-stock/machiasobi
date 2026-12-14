@@ -716,10 +716,21 @@ test("meta.landingは、使える項目と文字数を検証する(#365)", () =>
 test("ランディングの表示数・遊ぶ数を数える。決めた種類だけ数え、統計に出る(#365)", async () => {
   const g = make();
   assert.deepEqual((await g.stats()).landing, { views: 0, goes: 0 });
-  await g.landingHit("view");
-  await g.landingHit("view");
-  await g.landingHit("go");
-  await g.landingHit("hack"); // 想定外の種類は、数えない
-  await g.landingHit(undefined);
+  await g.hit("landing", "view");
+  await g.hit("landing", "view");
+  await g.hit("landing", "go");
+  await g.hit("landing", "hack"); // 想定外の種類は、数えない
+  await g.hit("landing", undefined);
   assert.deepEqual((await g.stats()).landing, { views: 2, goes: 1 });
+});
+
+test("共有アイコンを押した数を数える。XとInstagramだけで、統計に出る(#349)", async () => {
+  const g = make();
+  assert.deepEqual((await g.stats()).shares, { x: 0, instagram: 0 });
+  await g.hit("share", "x");
+  await g.hit("share", "x");
+  await g.hit("share", "instagram");
+  await g.hit("share", "threads"); // 対象外は、数えない
+  await g.hit("share", undefined);
+  assert.deepEqual((await g.stats()).shares, { x: 2, instagram: 1 });
 });

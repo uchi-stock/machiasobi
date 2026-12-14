@@ -1,5 +1,6 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as apiMod from "../api";
 import { APP_WAIT_MS, INSTAGRAM_APP_URL, INSTAGRAM_URL, ShareLinks, xShareUrl } from "./ShareLinks";
 
 // jsdomは、ページ移動を実装していない。hrefへの代入だけを受ける置き物にする
@@ -63,5 +64,13 @@ describe("ShareLinks", () => {
     fireEvent.click(document.getElementById("t-instagram") as HTMLElement);
     await waitFor(() => expect(loc.href).toBe(INSTAGRAM_APP_URL));
     expect(document.getElementById("t-msg")?.textContent).toContain("コピーしてください");
+  });
+  it("共有アイコンを押すと、押した数を数える。数えられなくても、共有は止めない", () => {
+    const spy = vi.spyOn(apiMod, "api").mockRejectedValue(new Error("通信できない"));
+    render(<ShareLinks text={TEXT} idPrefix="t" />);
+    const a = document.getElementById("t-x") as HTMLAnchorElement;
+    a.addEventListener("click", (e) => e.preventDefault()); // jsdomは、リンク先へ移動しない
+    fireEvent.click(a);
+    expect(spy).toHaveBeenCalledWith("/share/click", "POST", { sns: "x" });
   });
 });
