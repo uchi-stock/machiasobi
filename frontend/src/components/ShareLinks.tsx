@@ -3,6 +3,7 @@
 // Instagram: 文面つきで投稿画面を開く公式の方法が無い。文面をコピーしてから、アプリを直接開く(instagram://camera)。
 //   アプリが開かなければ(動かない端末・アプリ未導入)、少し待ってから、サイトを開く。このスキームは、公式に文書化されていない
 import { useState } from "react";
+import { api } from "../api";
 
 const X_PATH = "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z";
 
@@ -28,11 +29,17 @@ export const APP_WAIT_MS = 1500;
 
 const circle = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", border: "1px solid currentColor", color: "inherit", background: "transparent", padding: 0, cursor: "pointer" } as const;
 
+// 共有アイコンを押した数を数える(個人は特定しない)。失敗しても、共有は止めない
+function countClick(sns: "x" | "instagram"): void {
+  void api("/share/click", "POST", { sns }).catch(() => undefined);
+}
+
 export function ShareLinks({ text, idPrefix = "share" }: { text: string; idPrefix?: string }) {
   const [msg, setMsg] = useState("");
   // 端末の機能は、あるときだけ使う(iPhoneのSafariなど、無いこともある)
   const canCopy = typeof navigator !== "undefined" && typeof navigator.clipboard?.writeText === "function";
   async function openInstagram() {
+    countClick("instagram");
     let copied = false;
     if (canCopy) { try { await navigator.clipboard.writeText(text); copied = true; } catch { copied = false; } }
     setMsg(copied ? "文面をコピーしました。Instagramの投稿で、貼り付けてください。" : "Instagramを開きます。投稿の文面は、上の欄から、コピーしてください。");
@@ -45,7 +52,7 @@ export function ShareLinks({ text, idPrefix = "share" }: { text: string; idPrefi
   return (
     <div className="share-links" role="group" aria-label="SNSで共有する" style={{ margin: "8px 0" }}>
       <div style={{ display: "flex", gap: 12 }}>
-        <a id={`${idPrefix}-x`} href={xShareUrl(text)} target="_blank" rel="noopener noreferrer" aria-label="Xで投稿する" title="Xで投稿する" style={circle}><XIcon /></a>
+        <a id={`${idPrefix}-x`} href={xShareUrl(text)} target="_blank" rel="noopener noreferrer" onClick={() => countClick("x")} aria-label="Xで投稿する" title="Xで投稿する" style={circle}><XIcon /></a>
         <button id={`${idPrefix}-instagram`} type="button" onClick={() => void openInstagram()} aria-label="Instagramで投稿する" title="Instagramで投稿する" style={circle}><InstagramIcon /></button>
       </div>
       {msg && <p role="status" className="mute" id={`${idPrefix}-msg`}>{msg}</p>}
