@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type Json } from "../api";
 import { withOfficialHashtag } from "../share";
+import { withSrc } from "../source";
 import { shrinkImage } from "../screenshot";
 import { ShareLinks } from "./ShareLinks";
 
@@ -12,8 +13,10 @@ export type Campaign = {
 };
 
 // シェアする文面。文言・ハッシュタグ・URLを、並べる
-export function shareTextOf(c: Campaign): string {
-  return [c.requiredText, ...withOfficialHashtag(c.requiredHashtags), c.requiredUrl].filter(Boolean).join(" ");
+// src: 共有先の経路。あれば、URLに経路を付ける(#413)。投稿の検証は、URLの経路を見ない
+export function shareTextOf(c: Campaign, src?: string): string {
+  const url = c.requiredUrl && src ? withSrc(c.requiredUrl, src) : c.requiredUrl;
+  return [c.requiredText, ...withOfficialHashtag(c.requiredHashtags), url].filter(Boolean).join(" ");
 }
 
 // Xの投稿画面を開くURL(文面を入れた状態)。本文の中のURLも、そのまま入る
@@ -26,7 +29,7 @@ function CampaignCard({ c, onDone }: { c: Campaign; onDone: () => void }) {
   const [msg, setMsg] = useState({ text: "", ng: false });
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const text = shareTextOf(c);
+  const text = shareTextOf(c, "ig-share"); // 欄とコピーの文面。主に、アイコンで開けないSNS(Instagramなど)で使う
   // 端末の機能は、あるときだけ使う(iPhoneのSafariなど、無いこともある)
   const canCopy = typeof navigator !== "undefined" && typeof navigator.clipboard?.writeText === "function";
 
@@ -65,7 +68,7 @@ function CampaignCard({ c, onDone }: { c: Campaign; onDone: () => void }) {
       <label htmlFor={`text-${c.id}`} className="mute">投稿の文面（このまま使ってください）</label>
       <textarea id={`text-${c.id}`} readOnly value={text} rows={3} style={{ width: "100%", boxSizing: "border-box" }} />
       <p className="mute">アイコンをタップすると、この文面が入った投稿画面が開きます。</p>
-      <ShareLinks text={text} idPrefix={`s-${c.id}`} />
+      <ShareLinks text={(src) => shareTextOf(c, src)} idPrefix={`s-${c.id}`} />
       {canCopy && <button type="button" className="sub" onClick={() => void copy()}>{copied ? "コピーしました" : "文面をコピーする"}</button>}
       <label htmlFor={`url-${c.id}`} className="mute" style={{ display: "block", marginTop: 12 }}>投稿したら、その投稿のURLを貼ってください</label>
       <input id={`url-${c.id}`} type="text" inputMode="url" placeholder="https://x.com/…/status/…" value={url} onChange={(e) => setUrl(e.target.value)} />

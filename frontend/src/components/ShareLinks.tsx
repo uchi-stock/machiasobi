@@ -4,6 +4,7 @@
 //   アプリが開かなければ(動かない端末・アプリ未導入)、少し待ってから、サイトを開く。このスキームは、公式に文書化されていない
 import { useState } from "react";
 import { api } from "../api";
+import { currentSource } from "../source";
 
 const X_PATH = "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z";
 
@@ -31,17 +32,19 @@ const circle = { display: "inline-flex", alignItems: "center", justifyContent: "
 
 // 共有アイコンを押した数を数える(個人は特定しない)。失敗しても、共有は止めない
 function countClick(sns: "x" | "instagram"): void {
-  void api("/share/click", "POST", { sns }).catch(() => undefined);
+  void api("/share/click", "POST", { sns, src: currentSource() }).catch(() => undefined);
 }
 
-export function ShareLinks({ text, idPrefix = "share" }: { text: string; idPrefix?: string }) {
+// text: 文面。関数のときは、共有先の経路(x-share・ig-share)を受け取って、URLに経路を付けた文面を返す(#413)
+export function ShareLinks({ text: textOf, idPrefix = "share" }: { text: string | ((src: string) => string); idPrefix?: string }) {
+  const textFor = (src: string) => (typeof textOf === "function" ? textOf(src) : textOf);
   const [msg, setMsg] = useState("");
   // 端末の機能は、あるときだけ使う(iPhoneのSafariなど、無いこともある)
   const canCopy = typeof navigator !== "undefined" && typeof navigator.clipboard?.writeText === "function";
   async function openInstagram() {
     countClick("instagram");
     let copied = false;
-    if (canCopy) { try { await navigator.clipboard.writeText(text); copied = true; } catch { copied = false; } }
+    if (canCopy) { try { await navigator.clipboard.writeText(textFor("ig-share")); copied = true; } catch { copied = false; } }
     setMsg(copied ? "文面をコピーしました。Instagramの投稿で、貼り付けてください。" : "Instagramを開きます。投稿の文面は、上の欄から、コピーしてください。");
     // アプリを開く。開けたなら、この画面は裏に回る(hidden)。そのままなら、サイトを開く
     window.location.href = INSTAGRAM_APP_URL;
@@ -52,7 +55,7 @@ export function ShareLinks({ text, idPrefix = "share" }: { text: string; idPrefi
   return (
     <div className="share-links" role="group" aria-label="SNSで共有する" style={{ margin: "8px 0" }}>
       <div style={{ display: "flex", gap: 12 }}>
-        <a id={`${idPrefix}-x`} href={xShareUrl(text)} target="_blank" rel="noopener noreferrer" onClick={() => countClick("x")} aria-label="Xで投稿する" title="Xで投稿する" style={circle}><XIcon /></a>
+        <a id={`${idPrefix}-x`} href={xShareUrl(textFor("x-share"))} target="_blank" rel="noopener noreferrer" onClick={() => countClick("x")} aria-label="Xで投稿する" title="Xで投稿する" style={circle}><XIcon /></a>
         <button id={`${idPrefix}-instagram`} type="button" onClick={() => void openInstagram()} aria-label="Instagramで投稿する" title="Instagramで投稿する" style={circle}><InstagramIcon /></button>
       </div>
       {msg && <p role="status" className="mute" id={`${idPrefix}-msg`}>{msg}</p>}

@@ -71,6 +71,6 @@ describe("ShareLinks", () => {
     const a = document.getElementById("t-x") as HTMLAnchorElement;
     a.addEventListener("click", (e) => e.preventDefault()); // jsdomは、リンク先へ移動しない
     fireEvent.click(a);
-    expect(spy).toHaveBeenCalledWith("/share/click", "POST", { sns: "x" });
+    expect(spy).toHaveBeenCalledWith("/share/click", "POST", { sns: "x", src: null }); // 経路がなければ、nullを送る(サーバーで direct になる)(#413)
   });
 });
