@@ -1,3 +1,10 @@
+# [1.10.0](https://github.com/uchi-stock/machiasobi/compare/v1.9.0...v1.10.0) (2026-12-14)
+
+
+### Features
+
+* count people who unlocked the radar through a pre-event share ([#358](https://github.com/uchi-stock/machiasobi/issues/358)) ([#392](https://github.com/uchi-stock/machiasobi/issues/392)) ([653b1b9](https://github.com/uchi-stock/machiasobi/commit/653b1b95e614d3f22b2697e1b4898075928fbab9))
+
 # [1.9.0](https://github.com/uchi-stock/machiasobi/compare/v1.8.0...v1.9.0) (2026-12-14)
 
 
