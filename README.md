@@ -140,6 +140,7 @@
 | [仙川の歴史のまとめ](docs/sengawa-history.md) | 年表・人物・場所の要約と、雑学の種。写真は[画像リンク集](docs/sengawa-photos.md) |
 | [仙川のクイズのネタ](docs/materials/sengawa-quiz-material.md) | 仙川の事実を、出題の型と確かさ付きの表にしたもの。出典は、NEST Memory 仙川（Issue #406） |
 | [流入経路の計測設計](docs/traffic-source-design.md) | どのリンク・QRから来たかを特定する設計。経路ID・付け方・取り方・集計・プライバシー（Issue #412） |
+| [成果レポートのサンプル](docs/materials/sample-report.md) | ダミーデータで作った、商店街向けの成果レポートの完成形。グラフはmermaidで書く（Issue #415） |
 
 ## 非公開の資料
 
