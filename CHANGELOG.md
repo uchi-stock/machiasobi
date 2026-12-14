@@ -1,3 +1,11 @@
+# [1.9.0](https://github.com/uchi-stock/machiasobi/compare/v1.8.0...v1.9.0) (2026-12-14)
+
+
+### Features
+
+* count share icon clicks anonymously and show them in the staff stats ([#349](https://github.com/uchi-stock/machiasobi/issues/349)) ([#389](https://github.com/uchi-stock/machiasobi/issues/389)) ([86d36ae](https://github.com/uchi-stock/machiasobi/commit/86d36ae99ad4e86ac371db7c45235abad72413c0))
+* エラー通知をメールにも分けられるようにする ([#352](https://github.com/uchi-stock/machiasobi/issues/352)) ([#390](https://github.com/uchi-stock/machiasobi/issues/390)) ([5382419](https://github.com/uchi-stock/machiasobi/commit/5382419ddb2c0d702f7ec9306b4cd5057a0ffbf0))
+
 # [1.8.0](https://github.com/uchi-stock/machiasobi/compare/v1.7.0...v1.8.0) (2026-12-14)
 
 
