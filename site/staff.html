@@ -203,6 +203,21 @@
 </div>
 </details>
 
+<details class="card menu" id="srcCard">
+  <summary>流入経路（どのリンクから来たか）</summary>
+  <p class="mute">チラシ・ポスター・SNS・LINEなどのリンクに、経路を付けて、経路別に数える。個人は特定しない。使い方は、docs/traffic-source-design.md を参照。</p>
+  <label class="f" for="src-list">登録する経路（1行に1つ。「ID ラベル」の形。IDは英小文字・数字・ハイフン、30文字まで）</label>
+  <textarea class="f" id="src-list" rows="4" placeholder="flyer-orahoo 祭りのチラシ"></textarea>
+  <button id="src-save">経路を保存する</button>
+  <label class="f" for="src-pick">リンクを作る経路</label>
+  <select class="f" id="src-pick"></select>
+  <label class="f" for="src-dest">行き先</label>
+  <select class="f" id="src-dest"><option value="">ランディング（トップ）</option><option value="next/">遊ぶ画面</option></select>
+  <button id="src-make" class="sub">URLとQRを作る</button>
+  <div id="src-out"></div>
+  <p id="src-msg" class="mute"></p>
+</details>
+
 <details class="card menu">
   <summary>店先のQR（店主の一言）</summary>
   <p class="mute">店先に貼るQR。読むと、その店の店主の一言が出て、来店が数えられる。</p>
@@ -568,6 +583,37 @@ $("qload").onclick = async () => {
     });
   } catch (e) { box.textContent = e.message || "QRを作れませんでした"; }
 };
+// 流入経路(#413)。登録した経路と、リンク・QRの作成
+const SRC_BUILTIN = [["direct", "直接・経路なし"], ["line-invite", "LINEの招待"], ["line-bot", "LINE bot"], ["line-richmenu", "リッチメニュー"], ["x-share", "Xの共有"], ["ig-share", "Instagramの共有"], ["web-landing", "ランディング"]];
+const SRC_LABELS = Object.fromEntries(SRC_BUILTIN.concat([["other", "その他（未登録）"]]));
+async function loadSources() {
+  const c = await staffApi("/staff/content", "GET");
+  const reg = c.meta.sources || [];
+  $("src-list").value = reg.map((x) => x.id + (x.label ? " " + x.label : "")).join("\n");
+  const opts = SRC_BUILTIN.filter((x) => x[0] !== "direct").concat((c.meta.shops || []).map((sh) => ["qr-" + sh.id, sh.name + "のQR"]), reg.map((x) => [x.id, x.label || x.id]));
+  const pick = $("src-pick"); pick.textContent = "";
+  opts.forEach(([id, label]) => { const o = document.createElement("option"); o.value = id; o.textContent = label + "（" + id + "）"; pick.appendChild(o); });
+}
+$("srcCard").addEventListener("toggle", () => { if ($("srcCard").open) loadSources().catch((e) => { $("src-msg").textContent = e.message; }); });
+$("src-save").onclick = async () => {
+  try {
+    const sources = lines($("src-list").value).map((ln) => { const m = /^(\S+)\s*(.*)$/.exec(ln); return m[2] ? { id: m[1], label: m[2].slice(0, 30) } : { id: m[1] }; });
+    await staffApi("/staff/meta", "POST", { meta: { sources } });
+    $("src-msg").textContent = "保存しました"; await loadSources();
+  } catch (e) { $("src-msg").textContent = e.message; }
+};
+$("src-make").onclick = async () => {
+  const out = $("src-out"); out.textContent = "";
+  try {
+    const id = $("src-pick").value; if (!id) { $("src-msg").textContent = "経路を選んでください"; return; }
+    if (!window.qrcode) await loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js");
+    const url = location.origin + location.pathname.replace(/staff\.html$/, "") + $("src-dest").value + "?src=" + id;
+    const q = qrcode(0, "M"); q.addData(url); q.make();
+    const img = document.createElement("img"); img.src = q.createDataURL(6, 8); img.alt = id + "のQR"; img.style.cssText = "background:#fff;border-radius:8px;width:200px;height:200px";
+    const u = document.createElement("p"); u.className = "mute"; u.textContent = url;
+    out.appendChild(img); out.appendChild(u); $("src-msg").textContent = "";
+  } catch (e) { $("src-msg").textContent = e.message || "作れませんでした"; }
+};
 // テスト用: スタッフだけが、各スポットの問題・答え・ヒントを一覧で見られる（答えは、公開の画面・リポジトリには出ない）
 $("canswers").onclick = async () => {
   try {
@@ -634,6 +680,8 @@ async function loadStats() {
     if ((st.hours || []).length) box.appendChild(table("時間帯別の開始（日本時間）", ["時", "人数"], st.hours.map((h) => [h.hour + "時", h.count]), [1]));
     box.appendChild(table("スポット別", ["#", "スポット", "到達", "正解", "ヒント", "救済"], st.spots.map((sp, i) => [i + 1, sp.name, sp.reached, sp.solved, sp.hints, sp.rescued || 0]), [0, 2, 3, 4, 5]));
     if ((st.shops || []).length) box.appendChild(table("店別（QR）", ["店", "来店"], st.shops.map((sh) => [sh.name, sh.visits]), [1]));
+    const rate = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "—");
+    if ((st.sources || []).length) box.appendChild(table("経路別（どのリンクから来たか）", ["経路", "表示", "開始", "完走", "完走率", "引換", "共有"], st.sources.map((x) => [SRC_LABELS[x.id] || x.id, x.view, x.started, x.done, rate(x.done, x.started), x.redeemed, x.share]), [1, 2, 3, 4, 5, 6]));
     const fmt = (v) => (v ? new Date(v).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : null);
     box.appendChild(table("参加者（" + pl.count + "人。進んだ順。匿名の符号）", ["符号", "区分", "役", "進捗", "ヒント", "最終操作"],
       pl.players.map((p) => [p.id, { adult: "おとな", child: "こども" }[p.group] || "-", p.role || "未選択", p.done ? "クリア" : p.role ? p.index + "/" + p.total : "—", p.hintLevel || 0, fmt(p.updatedAt)]), [4]));

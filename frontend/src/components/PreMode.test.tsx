@@ -31,10 +31,11 @@ describe("PreMode", () => {
     render(<PreMode />);
     expect(await screen.findByText("プレ参加のお題")).toBeInTheDocument();
     expect(screen.getByText(/お題: 仙川で見つけた好きな場所を撮ろう/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/投稿の文面/)).toHaveValue("仙川で遊ぶ #仙川謎解き #おらほ祭り https://example.com/next");
+    expect(screen.getByLabelText(/投稿の文面/)).toHaveValue("仙川で遊ぶ #仙川謎解き #おらほ祭り https://example.com/next?src=ig-share"); // 欄の文面は、経路(ig-share)つき(#413)
     expect(document.querySelector("#radar-status strong")?.textContent).toContain("距離つき");
     const a = document.getElementById("s-pre1-x") as HTMLAnchorElement;
     expect(a.href).toContain("https://x.com/intent/post?text=");
+    expect(decodeURIComponent(a.href)).toContain("https://example.com/next?src=x-share"); // Xには、x-shareの経路を付ける(#413)
     expect(a.rel).toContain("noopener");
   });
 

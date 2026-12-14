@@ -20,3 +20,8 @@ test("返信の分岐", () => {
   assert.match(answer({ type: "message", message: { type: "text", text: "スタート" } }, "テスト"), /テストさん/);
   assert.match(answer({ type: "follow" }), /^あなた、/);
 });
+
+test("botの案内のURLには、流入経路(line-bot)が付く(#413)", () => {
+  const r = answer({ type: "message", message: { type: "text", text: "千の釜" } });
+  assert.match(r, /https:\/\/miniapp\.line\.me\/[^\s?]+\?src=line-bot/);
+});

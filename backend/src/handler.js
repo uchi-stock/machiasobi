@@ -128,8 +128,8 @@ function buildRoutes(game, tweets, authorize, lineUser, radar = null) {
     { method: "GET", path: "/landing", run: async () => ok(await game.landing()) },
     // 公開用: ランディングの表示数・「遊ぶ」を押した数(kindは view・go だけ。個人は特定しない)
     // 公開用: 共有アイコン(X・Instagram)を押した数。投稿そのものは数えられない
-    { method: "POST", path: "/share/click", run: async ({ body }) => ok(await game.hit("share", body && body.sns)) },
-    { method: "POST", path: "/landing/hit", run: async ({ body }) => ok(await game.hit("landing", body && body.kind)) },
+    { method: "POST", path: "/share/click", run: async ({ body }) => ok(await game.hit("share", body && body.sns, body && body.src)) },
+    { method: "POST", path: "/landing/hit", run: async ({ body }) => ok(await game.hit("landing", body && body.kind, body && body.src)) },
     // 公開用: 店先のQRから開く、店主の一言
     { method: "GET", match: /^\/shop\/([a-z0-9-]{1,30})$/, run: async ({ m }) => ok(await game.shop(m[1])) },
     // 公開用: 運営が承認した記憶だけを返す。原文のつぶやきは、返さない
@@ -178,7 +178,7 @@ function buildRoutes(game, tweets, authorize, lineUser, radar = null) {
     { method: "POST", path: "/client-error", run: async ({ event, body }) => ok(await game.reportClientError(body, event.headers && (event.headers["user-agent"] || event.headers["User-Agent"]))) },
     staff("GET", "/staff/errors", async () => ok(await game.listClientErrors())),
     player("POST", "/group", (u, b) => game.setGroup(u, b.group).then(ok)),
-    player("POST", "/role", (u, b) => game.setRole(u, b.role).then(ok)),
+    player("POST", "/role", (u, b) => game.setRole(u, b.role, b.src).then(ok)),
     player("POST", "/locate", (u, b) => game.locate(u, b).then(ok)),
     player("POST", "/answer", (u, b) => game.answer(u, b.answer).then(ok)),
     player("POST", "/action", (u, b) => game.action(u, b.phase).then(ok)),

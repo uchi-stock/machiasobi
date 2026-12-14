@@ -9,6 +9,7 @@ import { Riddle } from "./components/Riddle";
 import { Survey } from "./components/Survey";
 import type { Denied } from "./hooks";
 import { buildShareMessage } from "./share";
+import { currentSource } from "./source";
 
 export const ACK_KEY = "machiasobi-ack";
 const DEFAULT_TEXTS = {
@@ -83,7 +84,7 @@ export function RoleCard({ roles, onPick }: { roles: string[]; onPick: (state: J
       <h2>1. 役を選ぶ</h2>
       <div id="roles">
         {roles.map((r) => (
-          <button key={r} onClick={async () => onPick(await api("/role", "POST", { role: r }))}>{r}</button>
+          <button key={r} onClick={async () => onPick(await api("/role", "POST", { role: r, src: currentSource() }))}>{r}</button>
         ))}
       </div>
     </section>

@@ -1,7 +1,8 @@
 "use strict";
 
 const crypto = require("crypto");
-const { landingView, HITS } = require("./landing");
+const { createPublic } = require("./public");
+const { normalizeSrc, createSourceCounter } = require("./source");
 const { distance, bearing, isCorrect } = require("./geo");
 const { buildItems } = require("./content");
 const { parseImage } = require("./image");
@@ -60,6 +61,8 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
   const reports = createReports({ repo, now, HttpError });
   const feed = createFeed({ repo, now, load, line });
   const stat = feed.stat; // 計測(個人を特定しない件数)。started・solved・doneは、他の参加者へも知らせる
+  const sources = createSourceCounter({ stat, course });
+  const pub = createPublic({ course, stat, sources, eventOf, HttpError });
   const coop = createCoop({ repo, now, course, load, stat, spotOf, view, requireRole, requireOpen, HttpError });
 
   return {
@@ -84,14 +87,15 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
       return view(p, c);
     },
 
-    async setRole(userId, role) {
+    async setRole(userId, role, src) {
       const c = await course();
       requireOpen(c);
       if (!c.meta.roles.includes(role)) throw new HttpError(400, "知らない役です");
       const p = await load(userId);
       if (!p.role) {
         p.startedAt = now();
-        await stat("started", userId);
+        p.src = normalizeSrc(src, c.meta); // 流入経路(初回接触)。参加の開始時に、1回だけ保存する(#413)
+        await Promise.all([stat("started", userId), sources.count(p.src, "started")]);
         await stat(`hour#${String(new Date(now() + 9 * 3600 * 1000).getUTCHours()).padStart(2, "0")}`); // 時間帯別（日本時間）
       }
       p.role = role;
@@ -265,16 +269,7 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
       return { ok: true, spots: content.spots.length };
     },
 
-    // 店先のQRから開く、店主の一言（認証なし）。見に来た回数を、店ごとに数える
-    async landing() { return landingView(await course(), eventOf(await course())); }, // 公開: ランディング用の内容(#365)
-    async hit(group, kind) { await (HITS[group] && HITS[group].has(kind) ? stat(`${group}#${kind}`) : null); return { ok: true }; }, // 公開: ランディング・共有アイコンの計測(個人は特定しない)
-    async shop(shopId) {
-      const c = await course();
-      const sh = (c.meta.shops || []).find((x) => x.id === shopId);
-      if (!sh) throw new HttpError(404, "お店が見つかりません");
-      await stat(`shop#${sh.id}`);
-      return { name: sh.name, line: sh.line };
-    },
+    ...pub, // 公開(認証なし): ランディング・計測・店先のQR(public.js)
 
     // 体験後の1タップ2問（また歩きたい／知らなかった街の話があった）。1人1回。個人は特定せず、はい・いいえの件数だけを数える
     async survey(userId, body) {
@@ -321,7 +316,7 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
       if (!confirm) return { status: "valid", issuedAt: r.issuedAt };
       const ok = await repo.markRewardUsed(c, new Date(now()).toISOString());
       if (!ok) return { status: "used" };
-      await stat("redeemed");
+      await Promise.all([stat("redeemed"), sources.count(r.src, "redeemed")]);
       return { status: "redeemed" };
     },
 
@@ -337,8 +332,8 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
       p.doneAt = new Date(now()).toISOString();
       p.rewardCode = crypto.randomBytes(4).toString("hex").toUpperCase();
       await repo.putProgress(userId, p);
-      await repo.putReward(p.rewardCode, { issuedAt: p.doneAt });
-      await stat("done", userId);
+      await repo.putReward(p.rewardCode, { issuedAt: p.doneAt, src: p.src || "direct" });
+      await Promise.all([stat("done", userId), sources.count(p.src, "done")]);
       // 所要時間（開始→完走）。5分きざみの度数で数え、中央値は、集計のときに出す（個人の時間は残さない）
       if (p.startedAt) {
         const mins = Math.min(180, Math.max(0, Math.round((now() - p.startedAt) / 60000)));

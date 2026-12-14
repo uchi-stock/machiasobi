@@ -65,6 +65,10 @@ ol,ul{margin:0;padding-left:1.3em}dl{margin:0}dt{color:var(--mute);font-size:14p
   // 許可する行き先(固定の一覧)。liff.stateの値は、この一覧を引くためだけに使う
   var TARGETS = { "/staff.html": "staff.html", "/next/": "next/" };
   var toNext = function () { location.replace("next/" + location.search + location.hash); };
+  // 流入経路(src)。形が合うものだけを使う。srcと計測用(utm_)だけのURLは、ランディングを出す(#413)
+  var SRC = /^[a-z0-9-]{1,30}$/;
+  var src = SRC.test(q.get("src") || "") ? q.get("src") : "";
+  var trackingOnly = !location.hash && Array.from(q.keys()).length > 0 && Array.from(q.keys()).every(function (k) { return k === "src" || k.indexOf("utm_") === 0; });
   if (cid && /^[0-9]+-[A-Za-z0-9]+$/.test(cid)) {
     var sc = document.createElement("script");
     sc.src = "https://static.line-scdn.net/liff/edge/2/sdk.js";
@@ -74,8 +78,8 @@ ol,ul{margin:0;padding-left:1.3em}dl{margin:0}dt{color:var(--mute);font-size:14p
     setTimeout(toNext, 8000); // SDKが戻してくれないときの保険
   } else if (state && TARGETS[state.split(/[?#]/)[0]]) {
     location.replace(TARGETS[state.split(/[?#]/)[0]]); // 固定の行き先だけ。値そのものは使わない
-  } else if (!location.search && !location.hash) {
-    showLanding(); // 素のトップだけ、ランディングを出す。クエリ・#つき(店先のQRなど)は、従来どおり移る
+  } else if ((!location.search && !location.hash) || trackingOnly) {
+    showLanding(); // 素のトップと、経路だけのURLは、ランディングを出す。ほかのクエリ・#つき(店先のQRなど)は、従来どおり移る
   } else {
     toNext();
   }
@@ -89,10 +93,15 @@ ol,ul{margin:0;padding-left:1.3em}dl{margin:0}dt{color:var(--mute);font-size:14p
     if (!cfg || typeof fetch !== "function") return;
     // 計測(個人は特定しない件数)。表示は、同じ画面の更新で重ねて数えない。失敗しても、表示には影響しない
     var hit = function (kind) {
-      try { fetch(cfg + "/landing/hit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: kind }), keepalive: true }).catch(function () {}); } catch (e) { /* 数えられないだけ */ }
+      try { fetch(cfg + "/landing/hit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: kind, src: src || null }), keepalive: true }).catch(function () {}); } catch (e) { /* 数えられないだけ */ }
     };
     var seen = false;
     try { seen = sessionStorage.getItem("lp-viewed") === "1"; sessionStorage.setItem("lp-viewed", "1"); } catch (e) { /* 保存できない環境 */ }
+    if (src) {
+      // 初回接触: 最初に見た経路を残し、遊ぶ画面でも使う。「遊ぶ」にも引き継ぐ
+      try { if (!localStorage.getItem("machiasobi-src")) localStorage.setItem("machiasobi-src", src); } catch (e) { /* 保存できない環境 */ }
+      $("lp-cta").href = "next/?src=" + src;
+    }
     if (!seen) hit("view");
     $("lp-cta").addEventListener("click", function () { hit("go"); });
     fetch(cfg + "/landing").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {

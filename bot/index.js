@@ -7,7 +7,17 @@ const { createHistory } = require("./history");
 const { createNicknamer, createResetFlow, introText, nickWithLlm } = require("./nickname");
 
 // LINEミニアプリのURL。LINEの中で開く(外部ブラウザへ飛ばない)
-const APP_URL = process.env.APP_URL || "https://miniapp.line.me/2012900620-yzLWV6Jn";
+// 流入経路(src)を付ける。botからの案内は line-bot(設計: docs/traffic-source-design.md、#413)
+function withSrc(url, src) {
+  try {
+    const u = new URL(url);
+    if (!u.searchParams.has("src")) u.searchParams.set("src", src);
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+const APP_URL = withSrc(process.env.APP_URL || "https://miniapp.line.me/2012900620-yzLWV6Jn", "line-bot");
 
 function verify(body, signature) {
   const expected = crypto

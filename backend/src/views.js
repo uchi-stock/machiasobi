@@ -1,5 +1,7 @@
 "use strict";
 
+const { buildSourceStats } = require("./source");
+
 // 画面に返す形への変換。game.jsから分けた、状態を持たない関数
 // 画面の文言。運営が設定した値を優先し、未設定なら、これまでの文言を使う
 const DEFAULT_TEXTS = {
@@ -100,7 +102,7 @@ function buildStats(c, raw) {
   const landing = { views: n("landing#view"), goes: n("landing#go") };
   const pre = { granted: n("pre#granted") };
   const shares = { x: n("share#x"), instagram: n("share#instagram") };
-  return { landing, shares, pre, groups, started, done, completionRate: started ? Math.round((done / started) * 100) : null, durationMedianMin, durationCount: durTotal, hours, redeemed, redemptionRate: done ? Math.round((redeemed / done) * 100) : null, survey, spots, shops };
+  return { landing, shares, pre, groups, started, done, completionRate: started ? Math.round((done / started) * 100) : null, durationMedianMin, durationCount: durTotal, hours, redeemed, redemptionRate: done ? Math.round((redeemed / done) * 100) : null, survey, spots, shops, sources: buildSourceStats(raw) };
 }
 
 module.exports = { newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };
