@@ -87,7 +87,7 @@ function createShare({ store, verify, radar = null, onGranted = null, judge = nu
     if (await hasRadar(userId)) return { status: "SUCCESS", radar: true, message: ALREADY_MESSAGE };
     if (!(await store.takeAttempt(userId, jstDay(nowMs), DAILY_ATTEMPTS))) throw new HttpError(429, "きょうは、申請の上限に達しました。あした、また試してください");
     const result = await verify({ postUrl, campaign });
-    const submission = { id: newId(), campaignId: campaign.id, sns: result.sns || null, postId: result.postId || null, postedAt: result.postedAt || null, content: result.content || "", method: result.method || null, reason: result.reason || null, submittedAt: new Date(nowMs).toISOString() };
+    const submission = { id: newId(), campaignId: campaign.id, sns: result.sns || null, postId: result.postId || null, postedAt: result.postedAt || null, account: result.account || null, content: result.content || "", method: result.method || null, reason: result.reason || null, submittedAt: new Date(nowMs).toISOString() };
     if (result.status === "PENDING") {
       await store.logSubmission(userId, { ...submission, status: "PENDING" });
       return { status: "PENDING", message: PENDING_MESSAGE };

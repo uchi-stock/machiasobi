@@ -9,7 +9,7 @@ const { createMemoryRepo } = require("./memory-repo");
 
 const NOW = Date.parse("2027-06-15T03:00:00Z");
 const CAMP = { id: "pre1", name: "プレ", targetSns: "ANY", requiredText: "仙川", requiredHashtags: ["#仙川謎解き"], requiredUrl: "", points: 100, startsAt: Date.parse("2027-06-01T00:00:00Z"), endsAt: Date.parse("2027-08-31T00:00:00Z"), maxPerUser: 2, isActive: true };
-const ok = (postKey) => async () => ({ sns: "X", status: "SUCCESS", postKey, postId: postKey.split("#")[1], postedAt: "2027-06-10", content: "仙川 #仙川謎解き", method: "API" });
+const ok = (postKey) => async () => ({ sns: "X", status: "SUCCESS", postKey, postId: postKey.split("#")[1], postedAt: "2027-06-10", content: "仙川 #仙川謎解き", method: "API", account: "sengawa_fan" });
 
 async function setup(verify) {
   const store = createMemoryShareStore();
@@ -26,6 +26,7 @@ test("SUCCESS: 当日のレーダーの権利を付与し、履歴に残す", as
   assert.equal(await store.hasRadar("u1"), true);
   assert.equal(await store.hasRadar("u2"), false);
   assert.equal(store.subs.length, 1);
+  assert.equal(store.subs[0].account, "sengawa_fan"); // SNSのアカウント名は、ハッシュ化せず、そのまま履歴に残す(#358)
 });
 
 test("同じ投稿は、別のユーザーでも、2回目は付与しない（DUPLICATE_POST）", async () => {

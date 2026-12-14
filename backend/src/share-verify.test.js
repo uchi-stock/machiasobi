@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { parsePostUrl, postedAtOf, contentMismatch, verifyShare } = require("./share-verify");
+const { parsePostUrl, postedAtOf, contentMismatch, accountOf, verifyShare } = require("./share-verify");
 
 const CAMP = {
   targetSns: "ANY",
@@ -54,6 +54,16 @@ test("verifyShare: 条件を満たす X の投稿は SUCCESS", async () => {
   assert.equal(r.status, "SUCCESS");
   assert.equal(r.postKey, "X#1");
   assert.equal(r.postedAt, "2027-06-10");
+  assert.equal(r.account, "a"); // 投稿者のアカウント名は、そのまま(ハッシュ化せず)取れる(#358)
+});
+
+test("accountOf: Xのauthor_urlから、アカウント名を取り出す。取れない形はnull", () => {
+  assert.equal(accountOf("https://x.com/Sengawa_ev"), "Sengawa_ev");
+  assert.equal(accountOf("https://twitter.com/a_b/"), "a_b");
+  assert.equal(accountOf("https://www.x.com/abc"), "abc");
+  assert.equal(accountOf("https://x.com/a/status/1"), null);
+  assert.equal(accountOf("https://example.com/a"), null);
+  assert.equal(accountOf(null), null);
 });
 
 test("verifyShare: 存在しない投稿は REJECTED（NOT_FOUND）", async () => {
