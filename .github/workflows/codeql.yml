@@ -9,6 +9,8 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     - cron: "17 3 * * 1"
+  # 自動マージではpushが起きないため、マージ後にci.ymlが起動する(#346)。これが無いと、mainの解析が更新されず、直したアラートが閉じない
+  workflow_dispatch: {}
 
 permissions:
   contents: read
