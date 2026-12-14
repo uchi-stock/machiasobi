@@ -15,4 +15,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "== code scanning (all states)" | tee -a "$GITHUB_STEP_SUMMARY"
-          gh api "repos/${{ github.repository }}/code-scanning/alerts?per_page=50" --jq '.[]|"#\(.number) \(.state) \(.rule.id) \(.most_recent_instance.location.path)"' | tee -a "$GITHUB_STEP_SUMMARY"
+          gh api "repos/${{ github.repository }}/code-scanning/alerts?per_page=50" --jq '.[]|"#\(.number) \(.state) line=\(.most_recent_instance.location.start_line) sha=\(.most_recent_instance.commit_sha[0:7]) \(.most_recent_instance.message.text)"' | tee -a "$GITHUB_STEP_SUMMARY"
