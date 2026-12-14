@@ -1,3 +1,10 @@
+# [1.14.0](https://github.com/uchi-stock/machiasobi/compare/v1.13.0...v1.14.0) (2026-12-14)
+
+
+### Features
+
+* rewrite the landing page from the inception deck ([#404](https://github.com/uchi-stock/machiasobi/issues/404)) ([884dfdb](https://github.com/uchi-stock/machiasobi/commit/884dfdb72363bb438a428e022bdfb22a5c6da416))
+
 # [1.13.0](https://github.com/uchi-stock/machiasobi/compare/v1.12.0...v1.13.0) (2026-12-14)
 
 
