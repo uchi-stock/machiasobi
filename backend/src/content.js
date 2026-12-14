@@ -1,5 +1,6 @@
 "use strict";
 const { validateLanding } = require("./landing");
+const { validateSources } = require("./source");
 
 // コンテンツ（スポット・問題・答え）の検証と、DynamoDBのアイテムへの変換。
 // APIの保存（POST /staff/content）と、シードのスクリプトで、共通に使う
@@ -120,6 +121,7 @@ function validate(content) {
   check(Array.isArray(content.spots) && content.spots.length > 0, "spotsが必要です");
   validateTexts(m.texts);
   validateShops(m.shops);
+  validateSources(m.sources, check);
   validateLanding(m.landing, check);
   validateSchedule(m.schedule);
   check(m.radarSimpleUntil === undefined || inRange(m.radarSimpleUntil, 0, 20), "meta.radarSimpleUntilは0〜20の整数です");
