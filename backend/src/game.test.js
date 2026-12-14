@@ -734,3 +734,12 @@ test("共有アイコンを押した数を数える。XとInstagramだけで、�
   await g.hit("share", undefined);
   assert.deepEqual((await g.stats()).shares, { x: 2, instagram: 1 });
 });
+
+test("統計に、プレ参加でレーダーを解放した人数が出る(#358)", async () => {
+  const repo = createMemoryRepo(course);
+  const g = createGame(repo);
+  assert.deepEqual((await g.stats()).pre, { granted: 0 });
+  await repo.incrStat("pre#granted");
+  await repo.incrStat("pre#granted");
+  assert.deepEqual((await g.stats()).pre, { granted: 2 });
+});

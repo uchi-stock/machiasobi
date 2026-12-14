@@ -98,8 +98,9 @@ function buildStats(c, raw) {
   const survey = { again: { yes: n("survey#again#yes"), no: n("survey#again#no") }, learned: { yes: n("survey#learned#yes"), no: n("survey#learned#no") } };
   const groups = { adult: n("group#adult"), child: n("group#child") };
   const landing = { views: n("landing#view"), goes: n("landing#go") };
+  const pre = { granted: n("pre#granted") };
   const shares = { x: n("share#x"), instagram: n("share#instagram") };
-  return { landing, shares, groups, started, done, completionRate: started ? Math.round((done / started) * 100) : null, durationMedianMin, durationCount: durTotal, hours, redeemed, redemptionRate: done ? Math.round((redeemed / done) * 100) : null, survey, spots, shops };
+  return { landing, shares, pre, groups, started, done, completionRate: started ? Math.round((done / started) * 100) : null, durationMedianMin, durationCount: durTotal, hours, redeemed, redemptionRate: done ? Math.round((redeemed / done) * 100) : null, survey, spots, shops };
 }
 
 module.exports = { newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };
