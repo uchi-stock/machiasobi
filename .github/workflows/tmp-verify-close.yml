@@ -1,0 +1,45 @@
+# 一時workflow(目的: 完了したイシューを閉じる前に、本番の反映を、値を出さずに確認する。作成日: 2026-12-14。確認後に削除する)
+name: tmp-verify-close
+on:
+  push:
+    branches: [claude/tmp-verify-close]
+    paths: [.github/workflows/tmp-verify-close.yml]
+permissions:
+  contents: read
+  security-events: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          S=https://d5i46j27t5ydl.cloudfront.net
+          say() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          has() { if grep -qE "$2" "$1"; then say "OK   $3"; else say "NONE $3"; fi; }
+          curl -s "$S/config.js" > /tmp/cfg.js; API=$(grep -oE 'https://[^"]+' /tmp/cfg.js | head -1)
+          curl -s "$S/staff.html" > /tmp/staff.html
+          curl -s "$S/" > /tmp/top.html
+          curl -s "$S/next/" > /tmp/next.html
+          js=$(grep -oE '/next/assets/[^"]+\.js' /tmp/next.html | head -3)
+          : > /tmp/app.js; for f in $js; do curl -s "$S$f" >> /tmp/app.js; done
+          say "== 画面(本番)"
+          has /tmp/top.html 'id="landing"' "#365 トップはランディング"
+          has /tmp/staff.html 'revCard' "#363 運営画面: スクリーンショットの確認"
+          has /tmp/staff.html 'alertCard' "#352 運営画面: エラー通知の経路"
+          has /tmp/staff.html 'eventMode|イベントのモード' "#358 運営画面: モード切り替え"
+          has /tmp/app.js 'おらほ祭り|\\u304a\\u3089\\u307b' "#395 共有文面の公式ハッシュタグ"
+          has /tmp/app.js 'スクリーンショットを選ぶ' "#363 アプリ: スクリーンショット提出"
+          has /tmp/app.js 'instagram\.com' "#370 Instagramの共有リンク"
+          has /tmp/app.js 'lin\.ee|line\.me/R/ti|友だち' "#355 LINE botの友だち追加リンク"
+          say "== API(本番。値は出さない)"
+          code() { curl -s -o /dev/null -w '%{http_code}' "$API$1"; }
+          say "GET /landing -> $(code /landing)"
+          say "GET /share/campaigns -> $(code /share/campaigns)"
+          say "GET /state -> $(code /state)"
+          say "GET /staff/alert(認証なし) -> $(code /staff/alert)"
+          say "GET /staff/share/reviews(認証なし) -> $(code /staff/share/reviews)"
+          curl -s "$API/state" | grep -oE '"(eventMode|radarFull)":[^,}]*' | head -3 | tee -a "$GITHUB_STEP_SUMMARY"
+          say "== CodeQL"
+          gh api "repos/${{ github.repository }}/code-scanning/alerts?per_page=50" --jq '.[]|"#\(.number) \(.state) \(.rule.id) sha=\(.most_recent_instance.commit_sha[0:7])"' | tee -a "$GITHUB_STEP_SUMMARY"
+          say "(アラートが0件なら、上の行は出ない)"
