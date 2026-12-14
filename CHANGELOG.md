@@ -1,3 +1,10 @@
+# [1.13.0](https://github.com/uchi-stock/machiasobi/compare/v1.12.0...v1.13.0) (2026-12-14)
+
+
+### Features
+
+* send bot error alerts by email too ([#400](https://github.com/uchi-stock/machiasobi/issues/400)) ([caee08c](https://github.com/uchi-stock/machiasobi/commit/caee08c3db15efce0e5837cc3028cb37a16037bc))
+
 # [1.12.0](https://github.com/uchi-stock/machiasobi/compare/v1.11.0...v1.12.0) (2026-12-14)
 
 
