@@ -196,3 +196,87 @@ test("付与に成功したときだけ、解放した人数を数える。数�
   assert.equal(r.status, "SUCCESS");
   assert.equal(await store2.hasRadar("u2"), true);
 });
+
+// Instagram: スクリーンショットの提出(#363)
+const JPEG = (n = 1) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(String(n))]).toString("base64");
+const shotSetup = async (verdict, extra = {}) => {
+  const store = createMemoryShareStore();
+  await store.putCampaign(CAMP);
+  let n = 0;
+  const calls = [];
+  const judge = verdict === null ? null : async (a) => { calls.push(a); return { verdict }; };
+  const share = createShare({ store, verify: ok("X#1"), judge, now: () => NOW, newId: () => `s${++n}`, ...extra });
+  return { store, share, calls };
+};
+const shot = (share, image = JPEG(), mime = "image/jpeg", user = "u1") => share.submitScreenshot(user, { campaignId: "pre1", image, mime });
+
+test("スクリーンショット: 判定が yes なら、レーダーを解放する。同じ画像は、使い回せない", async () => {
+  const { store, share, calls } = await shotSetup("yes");
+  const r = await shot(share);
+  assert.deepEqual([r.status, r.radar], ["SUCCESS", true]);
+  assert.equal(await store.hasRadar("u1"), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].mime, "image/jpeg");
+  const dup = await shot(share, JPEG(), "image/jpeg", "u2"); // 別の人が、同じ画像を出す
+  assert.equal(dup.status, "REJECTED");
+  assert.equal(dup.reason, "DUPLICATE_POST");
+  assert.equal(await store.hasRadar("u2"), false);
+});
+
+test("スクリーンショット: no なら却下し、画像は保存しない", async () => {
+  const { store, share } = await shotSetup("no");
+  const r = await shot(share);
+  assert.equal(r.status, "REJECTED");
+  assert.equal(r.reason, "SCREENSHOT_MISMATCH");
+  assert.equal((await store.listReviews()).length, 0);
+  assert.equal(await store.hasRadar("u1"), false);
+});
+
+test("スクリーンショット: unsure・判定器なし・LLMの上限超えは、手動確認に回す。一覧に、画像は含めない", async () => {
+  for (const [name, verdict, extra] of [["unsure", "unsure", {}], ["判定器なし", null, {}], ["上限", "yes", { llmCap: 0 }]]) {
+    const { store, share, calls } = await shotSetup(verdict, extra);
+    const r = await shot(share);
+    assert.equal(r.status, "MANUAL_REVIEW", name);
+    assert.equal(await store.hasRadar("u1"), false, name);
+    const list = await share.listReviews();
+    assert.equal(list.length, 1, name);
+    assert.equal(list[0].image, undefined, name);
+    assert.equal(calls.length, name === "上限" ? 0 : calls.length);
+  }
+});
+
+test("スクリーンショット: 形式・大きさ・先頭の印が正しくない画像は、読めない。上限の回数にも、数えない", async () => {
+  const { share, store } = await shotSetup("yes");
+  for (const [image, mime] of [["!!", "image/jpeg"], [JPEG(), "image/gif"], [Buffer.from("not an image").toString("base64"), "image/jpeg"], [Buffer.alloc(260 * 1024, 1).toString("base64"), "image/jpeg"], [undefined, "image/png"]]) {
+    const r = await shot(share, image, mime);
+    assert.equal(r.reason, "SCREENSHOT_INVALID");
+  }
+  assert.equal(store.subs.length, 0);
+});
+
+test("スクリーンショット: 手動確認で承認すると解放し、画像を消す。却下しても、画像を消す", async () => {
+  const { store, share } = await shotSetup("unsure");
+  await shot(share, JPEG(1), "image/jpeg", "u1");
+  await shot(share, JPEG(2), "image/jpeg", "u2");
+  const [a, b] = await share.listReviews();
+  assert.equal((await share.reviewImage(a.id)).image, JPEG(1));
+  assert.deepEqual(await share.decideReview(a.id, "approve"), { status: "SUCCESS" });
+  assert.equal(await store.hasRadar("u1"), true);
+  assert.deepEqual(await share.decideReview(b.id, "reject"), { status: "REJECTED" });
+  assert.equal(await store.hasRadar("u2"), false);
+  assert.equal((await share.listReviews()).length, 0);
+  await assert.rejects(() => share.decideReview(a.id, "approve"), /見つかりません/);
+  await assert.rejects(() => share.reviewImage("nope"), /見つかりません/);
+});
+
+test("スクリーンショット: すでに解放ずみなら、判定せず成功を返す。操作が不正なら、400", async () => {
+  const { share, calls } = await shotSetup("yes");
+  await shot(share, JPEG(1));
+  const again = await shot(share, JPEG(2));
+  assert.equal(again.status, "SUCCESS");
+  assert.equal(calls.length, 1);
+  const s2 = await shotSetup("unsure");
+  await shot(s2.share);
+  const [r] = await s2.share.listReviews();
+  await assert.rejects(() => s2.share.decideReview(r.id, "maybe"), /操作が不正/);
+});

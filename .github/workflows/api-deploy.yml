@@ -69,6 +69,8 @@ jobs:
           LINE_CHANNEL_SECRET: ${{ secrets.LINE_CHANNEL_SECRET }}
           # 進行のLINE個別通知(push)用
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          # Instagramのスクリーンショットの判定(Gemini)。組織のシークレット。未設定でも、手動確認に回るだけ
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npx osls deploy
       - name: コンテンツを同期する
         env:

@@ -151,6 +151,14 @@
   <button id="mload" class="sub">設定を読み直す（保存前の入力は消える）</button>
 </details>
 
+<details class="card menu" id="revCard">
+  <summary>Instagramのスクリーンショットの確認</summary>
+  <p class="mute">自動判定で確信できなかったスクリーンショット。投稿の画面に、指定のハッシュタグ・文言が写っているかを見て、承認か却下を選ぶ。判断のあと、画像は消える（3日でも消える）。</p>
+  <div id="rev-list"></div>
+  <button id="rev-reload" class="sub" type="button">最新にする</button>
+  <p id="rev-msg" class="mute" role="status"></p>
+</details>
+
 <details class="card menu" id="alertCard">
   <summary>エラー通知の経路（LINE／メール）</summary>
   <p class="mute">システムエラーの通知先。メールは、保存すると確認メールが届くので、リンクを押す（押すまでは送れない）。アドレスは、リポジトリには置かず、データベースにだけ保存する。</p>
@@ -665,6 +673,45 @@ function autoLoad(anyId, fn) {
   let done = false;
   $(anyId).closest("details").addEventListener("toggle", (e) => { if (e.target.open && !done) { done = true; fn(); } });
 }
+// ---- Instagramのスクリーンショットの確認 ----
+function reviewRow(r) {
+  const row = document.createElement("div"); row.className = "row";
+  const t = document.createElement("p"); t.className = "mute";
+  t.textContent = (r.campaignId || "") + "  " + new Date(r.createdAt + 9 * 3600 * 1000).toISOString().slice(5, 16).replace("T", " ") + "（日本時間）";
+  const img = document.createElement("img"); img.alt = "提出されたスクリーンショット"; img.style.cssText = "max-width:100%;max-height:360px;display:none;margin:6px 0";
+  const show = document.createElement("button"); show.type = "button"; show.className = "sub"; show.textContent = "画像を見る";
+  show.onclick = async () => {
+    show.disabled = true;
+    try {
+      const d = await staffApi("/staff/share/review/image", "POST", { id: r.id });
+      if (!/^image\/(jpeg|png|webp)$/.test(d.mime)) throw new Error("画像の形式が不正です");
+      img.src = "data:" + d.mime + ";base64," + d.image; img.style.display = "block"; show.hidden = true;
+    } catch (e) { $("rev-msg").textContent = e.message; show.disabled = false; }
+  };
+  const decide = (decision, label) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (decision === "reject") b.className = "sub";
+    b.onclick = async () => {
+      b.disabled = true;
+      try { await staffApi("/staff/share/review", "POST", { id: r.id, decision }); row.remove(); $("rev-msg").textContent = decision === "approve" ? "承認しました" : "却下しました"; }
+      catch (e) { $("rev-msg").textContent = e.message; b.disabled = false; }
+    };
+    return b;
+  };
+  row.append(t, show, img, decide("approve", "承認する"), decide("reject", "却下する"));
+  return row;
+}
+async function loadReviews() {
+  const box = $("rev-list"), msg = $("rev-msg"); msg.textContent = "読み込み中…";
+  try {
+    const r = await staffApi("/staff/share/reviews", "GET");
+    box.textContent = "";
+    if (!r.reviews.length) { const p = document.createElement("p"); p.className = "mute"; p.textContent = "確認待ちは、ありません。"; box.appendChild(p); }
+    r.reviews.forEach((x) => box.appendChild(reviewRow(x)));
+    msg.textContent = "";
+  } catch (e) { msg.textContent = e.message; }
+}
+$("rev-reload").onclick = loadReviews;
+autoLoad("rev-reload", loadReviews);
 // ---- エラー通知の経路 ----
 function showAlert(r) {
   $("al-channel").value = r.channel; $("al-email").value = r.email || "";

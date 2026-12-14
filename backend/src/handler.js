@@ -250,7 +250,11 @@ function buildShare(gameRepo) {
   if (!process.env.TABLE_NAME) return { share: null, radar: null };
   const store = require("./share-store").createDynamoShareStore({ tableName: process.env.TABLE_NAME });
   const radar = require("./radar").createRadar({ store, getLink: (u) => gameRepo.getLink(u) });
-  return { share: require("./share").createShare({ store, radar, verify: require("./share-verify").verifyShare, onGranted: () => gameRepo.incrStat("pre#granted") }), radar };
+  return { share: require("./share").createShare({
+    store, radar, verify: require("./share-verify").verifyShare, onGranted: () => gameRepo.incrStat("pre#granted"),
+    judge: require("./share-judge").createJudge({ apiKey: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || undefined }),
+    llmCap: Number(process.env.SHARE_LLM_DAILY_CAP) || 100,
+  }), radar };
 }
 
 let cached;

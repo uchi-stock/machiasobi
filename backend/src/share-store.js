@@ -8,6 +8,7 @@
 //   PTX#<user> / <時刻>#<申請ID>        … ポイント台帳（EARN）。台帳を正とする
 //   SHARESUB#<user> / <時刻>#<申請ID>   … 検証の履歴（成功以外も残す）
 //   SHAREATT#<user> / <日付>           … 1日の申請の回数（レート制限）。TTLで消える
+//   SHAREREV#<id> / R                 … 手動確認に回したスクリーンショット(Instagram)。確認が終わると消す。TTLでも消える
 // SNSのアカウント名・投稿者は、保存しない（個人情報の扱いが未決。#358）
 const DAY_SEC = 86400;
 const clip = (s, n) => String(s || "").slice(0, n);
@@ -95,6 +96,30 @@ function createDynamoShareStore({ tableName, client } = {}) {
     async putRadarLine(lineUserId) {
       await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `RADARL#${lineUserId}`, SK: "R", at: Date.now() } }));
     },
+    // スクリーンショットの手動確認(#363)。画像は、確認が終わるまで保持し、期限(TTL)で消える
+    async putReview(r) {
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `SHAREREV#${r.id}`, SK: "R", ...r } }));
+    },
+    async getReview(id) {
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `SHAREREV#${id}`, SK: "R" } }));
+      return r.Item ? strip(r.Item) : null;
+    },
+    // 一覧には、画像を含めない(大きいため)。古い順
+    async listReviews() {
+      const { ScanCommand } = require("@aws-sdk/lib-dynamodb");
+      const out = [];
+      let key;
+      do {
+        const r = await doc.send(new ScanCommand({ TableName: tableName, FilterExpression: "begins_with(PK, :p) AND SK = :r", ExpressionAttributeValues: { ":p": "SHAREREV#", ":r": "R" }, ExclusiveStartKey: key }));
+        out.push(...(r.Items || []).map(({ image, ...rest }) => strip(rest)));
+        key = r.LastEvaluatedKey;
+      } while (key);
+      return out.sort((a, b) => a.createdAt - b.createdAt);
+    },
+    async deleteReview(id) {
+      const { DeleteCommand } = require("@aws-sdk/lib-dynamodb");
+      await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK: `SHAREREV#${id}`, SK: "R" } }));
+    },
     async logSubmission(userId, submission) {
       const Item = { PK: `SHARESUB#${userId}`, SK: `${submission.submittedAt}#${submission.id}`, ...submission, content: clip(submission.content, 300) };
       await doc.send(new PutCommand({ TableName: tableName, Item }));
@@ -111,6 +136,7 @@ function createMemoryShareStore() {
   const radarLine = new Set();
   const attempts = new Map();
   const subs = [];
+  const reviews = new Map();
   return {
     subs,
     async getCampaign(id) { return camps.has(id) ? { ...camps.get(id) } : null; },
@@ -135,6 +161,10 @@ function createMemoryShareStore() {
       subs.push({ ...submission, status: "SUCCESS" });
       return { ok: true };
     },
+    async putReview(r) { reviews.set(r.id, { ...r }); },
+    async getReview(id) { return reviews.has(id) ? { ...reviews.get(id) } : null; },
+    async listReviews() { return [...reviews.values()].map(({ image, ...rest }) => rest).sort((a, b) => a.createdAt - b.createdAt); },
+    async deleteReview(id) { reviews.delete(id); },
     async logSubmission(userId, submission) { subs.push({ userId, ...submission }); },
   };
 }

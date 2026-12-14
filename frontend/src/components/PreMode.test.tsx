@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import * as shot from "../screenshot";
 import { PreMode, shareTextOf, xIntentUrl, type Campaign } from "./PreMode";
 
 const C: Campaign = { id: "pre1", name: "プレ参加のお題", prompt: "仙川で見つけた好きな場所を撮ろう", targetSns: "ANY", requiredText: "仙川で遊ぶ", requiredHashtags: ["#仙川謎解き"], requiredUrl: "https://example.com/next", points: 100, maxPerUser: 2 };
@@ -78,5 +79,36 @@ describe("PreMode", () => {
     expect(await screen.findByRole("button", { name: "URLを出す" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "文面をコピーする" })).toBeNull();
     if (orig) Object.defineProperty(navigator, "clipboard", orig); else delete (navigator as unknown as Record<string, unknown>).clipboard;
+  });
+
+  it("Instagram: スクリーンショットを縮めて送る。承認待ちなら、レーダーは変えず、その旨を出す(エラー扱いにしない)", async () => {
+    let sent: Record<string, unknown> = {};
+    vi.spyOn(shot, "shrinkImage").mockResolvedValue({ image: "QUJD", mime: "image/jpeg" });
+    stubApi({
+      "/share/campaigns": () => ({ campaigns: [C], radar: false }),
+      "/share/screenshot": (init) => { sent = JSON.parse(String(init?.body)); return { status: "MANUAL_REVIEW", message: "スクリーンショットを受け付けました。確認ができたら、当日のレーダーが使えるようになります。" }; },
+    });
+    render(<PreMode />);
+    const input = await screen.findByLabelText(/スクリーンショットを選ぶ/);
+    fireEvent.change(input, { target: { files: [new File(["x"], "a.png", { type: "image/png" })] } });
+    const msg = await screen.findByText(/確認ができたら/);
+    expect(msg.className).toBe("ok");
+    expect(sent).toEqual({ campaignId: "pre1", image: "QUJD", mime: "image/jpeg" });
+    expect(document.querySelector("#radar-status strong")?.textContent).toContain("方向だけ");
+  });
+
+  it("Instagram: 解放されたらレーダーを距離つきにする。縮められない端末では、理由を出す", async () => {
+    const spy = vi.spyOn(shot, "shrinkImage").mockResolvedValue({ image: "QUJD", mime: "image/jpeg" });
+    stubApi({
+      "/share/campaigns": () => ({ campaigns: [C], radar: false }),
+      "/share/screenshot": () => ({ status: "SUCCESS", radar: true, message: "シェアを確認しました。当日、レーダーで、距離もわかるようになります！" }),
+    });
+    render(<PreMode />);
+    const file = new File(["x"], "a.png", { type: "image/png" });
+    fireEvent.change(await screen.findByLabelText(/スクリーンショットを選ぶ/), { target: { files: [file] } });
+    await waitFor(() => expect(document.querySelector("#radar-status strong")?.textContent).toContain("距離つき"));
+    spy.mockRejectedValue(new Error("この端末では、画像を縮められません。"));
+    fireEvent.change(screen.getByLabelText(/スクリーンショットを選ぶ/), { target: { files: [file] } });
+    expect(await screen.findByText(/画像を縮められません/)).toBeInTheDocument();
   });
 });

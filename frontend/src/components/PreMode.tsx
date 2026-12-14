@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type Json } from "../api";
 import { withOfficialHashtag } from "../share";
+import { shrinkImage } from "../screenshot";
 import { ShareLinks } from "./ShareLinks";
 
 export type Campaign = {
@@ -43,11 +44,24 @@ function CampaignCard({ c, onDone }: { c: Campaign; onDone: () => void }) {
     setBusy(false);
   }
 
+  // Instagram: スクリーンショットを縮めて出す。確信できないものは、運営の確認になる(MANUAL_REVIEW)
+  async function submitShot(file: File | undefined) {
+    if (!file || busy) return;
+    setBusy(true);
+    try {
+      const img = await shrinkImage(file);
+      const r = await api("/share/screenshot", "POST", { campaignId: c.id, ...img });
+      setMsg({ text: r.message || "", ng: r.status === "REJECTED" });
+      if (r.status === "SUCCESS") onDone();
+    } catch (e) { setMsg({ text: (e as Error).message, ng: true }); }
+    setBusy(false);
+  }
+
   return (
     <section className="card" id={`share-${c.id}`}>
       <h2>{c.name}</h2>
       {c.prompt && <p id={`prompt-${c.id}`}>お題: {c.prompt}</p>}
-      <p className="mute">投稿して、そのURLを出すと、当日のレーダーで、方向だけでなく距離もわかるようになります。いまは、Xの投稿が対象です（Instagramは準備中）。</p>
+      <p className="mute">投稿して、そのURLを出すと、当日のレーダーで、方向だけでなく距離もわかるようになります。Xは投稿のURL、Instagramはスクリーンショットで確認します。</p>
       <label htmlFor={`text-${c.id}`} className="mute">投稿の文面（このまま使ってください）</label>
       <textarea id={`text-${c.id}`} readOnly value={text} rows={3} style={{ width: "100%", boxSizing: "border-box" }} />
       <p className="mute">アイコンをタップすると、この文面が入った投稿画面が開きます。</p>
@@ -56,6 +70,9 @@ function CampaignCard({ c, onDone }: { c: Campaign; onDone: () => void }) {
       <label htmlFor={`url-${c.id}`} className="mute" style={{ display: "block", marginTop: 12 }}>投稿したら、その投稿のURLを貼ってください</label>
       <input id={`url-${c.id}`} type="text" inputMode="url" placeholder="https://x.com/…/status/…" value={url} onChange={(e) => setUrl(e.target.value)} />
       <button type="button" disabled={busy || !url.trim()} onClick={() => void submit()}>{busy ? "確認しています…" : "URLを出す"}</button>
+      <p className="mute" style={{ marginTop: 16 }}>Instagramに投稿したときは、投稿の画面のスクリーンショットを出してください（ハッシュタグが写るように）。確認のあと、レーダーが使えるようになります。</p>
+      <label htmlFor={`shot-${c.id}`} className="mute">スクリーンショットを選ぶ</label>
+      <input id={`shot-${c.id}`} type="file" accept="image/*" disabled={busy} onChange={(e) => { void submitShot(e.target.files?.[0]); e.target.value = ""; }} />
       {msg.text && <p role="status" className={msg.ng ? "ng" : "ok"}>{msg.text}</p>}
     </section>
   );
