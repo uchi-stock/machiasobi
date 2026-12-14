@@ -29,6 +29,13 @@ provider:
             - dynamodb:Scan
             - dynamodb:UpdateItem
           Resource: !GetAtt Table.Arn
+        # 管理者へのエラー通知メール(#352)。アドレスの確認(CreateEmailIdentity)・状態の確認・送信
+        - Effect: Allow
+          Action:
+            - ses:CreateEmailIdentity
+            - ses:GetEmailIdentity
+            - ses:SendEmail
+          Resource: !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*"
         - Effect: Allow
           Action:
             - dynamodb:Query

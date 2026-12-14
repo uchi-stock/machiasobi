@@ -198,3 +198,36 @@ test("想定外の例外は、500を返し、管理者へ通知する（場所�
   assert.equal(res.statusCode, 500);
   assert.deepEqual(calls, [["API", "POST /role"]]);
 });
+
+test("運営用エラー通知の設定API: 認証・検証・保存・確認メール(#352)", async () => {
+  const tweets = createMemoryTweetsRepo([]);
+  const calls = [];
+  const mailer = { verify: async (a) => { calls.push(["verify", a]); return { requested: true }; }, verified: async () => false };
+  const h = createHandler(createGame(createMemoryRepo(course)), { staffKey: "secret-key", tweets, mailer });
+  const req = (method, path, key, body) =>
+    h({ requestContext: { http: { method } }, rawPath: path, headers: key ? { "x-staff-key": key } : {}, body: body ? JSON.stringify(body) : undefined });
+  assert.equal((await req("GET", "/staff/alert", undefined)).statusCode, 401);
+  assert.deepEqual(JSON.parse((await req("GET", "/staff/alert", "secret-key")).body), { channel: "line", email: "", mailAvailable: true, verified: false });
+  for (const bad of [{ channel: "sms" }, { channel: "email", email: "" }, { channel: "email", email: "not-an-address" }]) {
+    assert.equal((await req("POST", "/staff/alert", "secret-key", bad)).statusCode, 400);
+  }
+  const r = await req("POST", "/staff/alert", "secret-key", { channel: "both", email: " ops@example.test " });
+  assert.equal(r.statusCode, 200);
+  const saved = JSON.parse(r.body);
+  assert.equal(saved.channel, "both");
+  assert.equal(saved.email, "ops@example.test");
+  assert.equal(saved.confirmationSent, true);
+  assert.deepEqual(calls, [["verify", "ops@example.test"]]);
+  assert.deepEqual(tweets.alertSettings, { channel: "both", email: "ops@example.test" });
+  // LINEだけに戻すときは、メールの確認を送らない
+  const back = JSON.parse((await req("POST", "/staff/alert", "secret-key", { channel: "line", email: "" })).body);
+  assert.equal(back.confirmationSent, false);
+  assert.equal(calls.length, 1);
+});
+
+test("運営用エラー通知の設定API: メールの仕組みが無いときは、メールを選べない(#352)", async () => {
+  const h = createHandler(createGame(createMemoryRepo(course)), { staffKey: "secret-key", tweets: createMemoryTweetsRepo([]) });
+  const req = (body) => h({ requestContext: { http: { method: "POST" } }, rawPath: "/staff/alert", headers: { "x-staff-key": "secret-key" }, body: JSON.stringify(body) });
+  assert.equal((await req({ channel: "email", email: "ops@example.test" })).statusCode, 400);
+  assert.equal((await req({ channel: "line", email: "" })).statusCode, 200);
+});
