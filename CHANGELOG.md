@@ -1,3 +1,10 @@
+# [1.18.0](https://github.com/uchi-stock/machiasobi/compare/v1.17.0...v1.18.0) (2026-12-15)
+
+
+### Features
+
+* share with an image card (X) and a save/share-sheet button (Instagram) ([#430](https://github.com/uchi-stock/machiasobi/issues/430)) ([32ccdc3](https://github.com/uchi-stock/machiasobi/commit/32ccdc30df77ccbcc4a8a60c047285bf0c3d6d1f))
+
 # [1.17.0](https://github.com/uchi-stock/machiasobi/compare/v1.16.0...v1.17.0) (2026-12-15)
 
 
