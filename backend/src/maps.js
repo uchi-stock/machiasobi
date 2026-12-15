@@ -8,6 +8,8 @@ const MAX_HOPS = 5;
 const TIMEOUT_MS = 4000; // 1回の取得の上限
 const TOTAL_MS = 6000; // 全体の上限(Lambdaの待ち時間は10秒)
 const MAX_URL_LENGTH = 400;
+// 国土地理院の住所検索API(キー不要)。短縮URLの転送先に座標が無いとき、住所から座標を引く
+const GSI_URL = "https://msearch.gsi.go.jp/address-search/AddressSearch";
 
 // 許可するURLか(https・許可ホスト。goo.gl は /maps だけ)
 function allowedUrl(raw) {
@@ -46,6 +48,35 @@ function parseName(url) {
   }
 }
 
+// 座標が無いURLは、q=〒182-0002 東京都…１丁目４８−５ 施設名 の形。郵便番号を取り、先頭の住所と、残りの施設名に分ける
+function parseQuery(url) {
+  let q;
+  try {
+    q = new URL(url).searchParams.get("q");
+  } catch {
+    return null;
+  }
+  const text = String(q || "").replace(/^〒?\s*\d{3}-?\d{4}[\s\u3000]*/, "").trim();
+  const tokens = text.split(/[\s\u3000]+/).filter(Boolean);
+  if (!tokens.length) return null;
+  const isAddress = /[都道府県]/.test(tokens[0]) && /[0-9０-９一二三四五六七八九十]/.test(tokens[0]);
+  return isAddress ? { address: tokens[0], name: tokens.slice(1).join(" ").slice(0, 100) } : { address: "", name: text.slice(0, 100) };
+}
+
+// 住所 → 座標(国土地理院)。見つからなければ null。通信の失敗は Error("FETCH")
+async function geocode(address, fetchFn, budgetMs) {
+  let res;
+  try {
+    res = await fetchFn(`${GSI_URL}?q=${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(Math.max(500, Math.min(3000, budgetMs))) });
+    if (!res.ok) throw new Error("http");
+    const [first] = await res.json();
+    const [lng, lat] = (first && first.geometry && first.geometry.coordinates) || [];
+    return inRange(lat, lng) ? { lat, lng } : null;
+  } catch (e) {
+    throw new Error("FETCH", { cause: e });
+  }
+}
+
 // 同意画面(consent.google.com)に飛ばされたときは、continue= に元のURLが入っている
 function unwrapConsent(location) {
   try {
@@ -57,15 +88,15 @@ function unwrapConsent(location) {
 }
 
 // 短縮URLを、転送先まで1段ずつたどる。fetchFn は、テストで置き換える
-async function follow(start, fetchFn) {
+async function follow(start, fetchFn, deadline) {
   let url = start;
-  const deadline = Date.now() + TOTAL_MS;
   for (let hop = 0; hop <= MAX_HOPS; hop++) {
     const left = deadline - Date.now();
     if (left <= 0) throw new Error("TIMEOUT");
     if (!allowedUrl(url)) throw new Error("HOST");
-    if (parseCoords(url)) return url; // 座標が読める長いURLに着いたら、そこで止める(ページは読まない)
+    if (parseCoords(url) || (parseQuery(url) || {}).address) return url; // 座標か住所が読める長いURLに着いたら、そこで止める(ページは読まない)
     const res = await fetchFn(url, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, left)), headers: { "User-Agent": "Mozilla/5.0 (compatible; machiasobi)" } });
+    if (res.body && res.body.cancel) res.body.cancel().catch(() => {}); // 本文は使わない
     const location = res.status >= 300 && res.status < 400 && res.headers.get("location");
     if (!location) return url;
     url = unwrapConsent(new URL(location, url).href);
@@ -74,24 +105,29 @@ async function follow(start, fetchFn) {
 }
 
 // URL → { lat, lng, name, url }。失敗は Error(code)。code は HOST(許可しないURL)・FETCH(取得できない)・NOCOORDS(座標が読めない)
+// 座標が URL にあれば、それを使う。無ければ(短縮URLの多く)、q= の住所を、国土地理院で座標にする(番地のまとまりの位置)
 async function resolveMapUrl(input, fetchFn = fetch) {
   const raw = String(input || "").trim();
   if (!raw || raw.length > MAX_URL_LENGTH || !allowedUrl(raw)) throw new Error("HOST");
+  const deadline = Date.now() + TOTAL_MS;
   let finalUrl;
   try {
-    finalUrl = await follow(raw, fetchFn);
+    finalUrl = await follow(raw, fetchFn, deadline);
   } catch (e) {
     throw new Error(e && e.message === "HOST" ? "HOST" : "FETCH", { cause: e });
   }
   const coords = parseCoords(finalUrl);
-  if (!coords) throw new Error("NOCOORDS");
-  return { ...coords, name: parseName(finalUrl), url: raw };
+  if (coords) return { ...coords, name: parseName(finalUrl), url: raw };
+  const q = parseQuery(finalUrl);
+  const found = q && q.address ? await geocode(q.address, fetchFn, deadline - Date.now()) : null;
+  if (!found) throw new Error("NOCOORDS");
+  return { ...found, name: q.name, url: raw };
 }
 
 const MESSAGES = {
   HOST: "GoogleマップのURL（https://maps.app.goo.gl/…）を入れてください",
   FETCH: "地図のURLを開けませんでした。時間をおいて、もう一度試してください",
-  NOCOORDS: "このURLから、場所を読み取れませんでした。地図アプリの「共有」から、場所のURLをコピーし直してください",
+  NOCOORDS: "このURLから、場所を読み取れませんでした。地図アプリで、住所のある場所（お店や施設）を選び、「共有」からURLをコピーし直してください",
 };
 const messageOf = (e) => MESSAGES[e && e.message] || MESSAGES.FETCH;
 const statusOf = (e) => (e && (e.message === "HOST" || e.message === "NOCOORDS") ? 400 : 502);
@@ -139,4 +175,4 @@ function mapsRoutes({ staff, ok, HttpError, game, resolve = resolveMapUrl }) {
   ];
 }
 
-module.exports = { allowedUrl, parseCoords, parseName, resolveMapUrl, applyMapUrl, mapsRoutes, ALLOWED_HOSTS };
+module.exports = { allowedUrl, parseCoords, parseName, parseQuery, resolveMapUrl, applyMapUrl, mapsRoutes, ALLOWED_HOSTS };
