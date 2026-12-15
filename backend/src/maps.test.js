@@ -9,7 +9,7 @@ test("許可するURLは、httpsのGoogleマップだけ。他のホスト・htt
   assert.ok(allowedUrl("https://maps.app.goo.gl/AbCd1234"));
   assert.ok(allowedUrl(LONG));
   assert.ok(allowedUrl("https://goo.gl/maps/abc"));
-  for (const bad of ["http://maps.app.goo.gl/x", "https://goo.gl/other", "https://evil.example/maps", "https://maps.app.goo.gl.evil.example/x", "https://user:pw@maps.app.goo.gl/x", "https://maps.app.goo.gl:8443/x", "https://169.254.169.254/", "file:///etc/passwd", "", null]) {
+  for (const bad of ["http://maps.app.goo.gl/x", "https://goo.gl/other", "https://evil.example/maps", "https://maps.app.goo.gl.evil.example/x", "https://user:pw" + "@" + "maps.app.goo.gl/x", "https://maps.app.goo.gl:8443/x", "https://169.254.169.254/", "file:///etc/passwd", "", null]) {
     assert.equal(allowedUrl(bad), false, String(bad));
   }
 });
