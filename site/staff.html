@@ -485,12 +485,14 @@ $("f-file").onchange = async () => {
 };
 $("f-cancel").onclick = () => { $("eform").hidden = true; };
 // 確認用のリンク。地図のURLがあればそれを、なければ、緯度・経度から作る(運営だけが見る。参加者の画面には出さない)
-// 入力欄の文字列は、そのまま href に入れない。許可するホストごとの固定の文字列(https://…)に、パスだけを足して作る
-const MAP_ORIGINS = new Map([["maps.app.goo.gl", "https://maps.app.goo.gl"], ["goo.gl", "https://goo.gl"], ["www.google.com", "https://www.google.com"], ["maps.google.com", "https://maps.google.com"]]);
+// 入力欄の文字列は、そのまま href に入れない。短縮URL(maps.app.goo.gl)だけ、コード中の固定の文字列に、パスを足して作る
+// 長いURLのときは、緯度・経度(数値)から作る。どちらも、同じ場所を開く
 function mapHref(raw) {
   try {
-    const u = new URL(raw), origin = u.protocol === "https:" && !u.username && !u.password && !u.port ? MAP_ORIGINS.get(u.hostname) : undefined;
-    return origin ? origin + u.pathname + u.search : "";
+    const u = new URL(raw);
+    if (u.protocol !== "https:" || u.hostname !== "maps.app.goo.gl" || u.username || u.password || u.port) return "";
+    const id = u.pathname.replace(/^\/+/, "");
+    return /^[\w-]{1,100}$/.test(id) ? "https://maps.app.goo.gl/" + id : "";
   } catch (e) { return ""; }
 }
 function syncMapLink() {
