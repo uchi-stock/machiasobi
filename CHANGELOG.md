@@ -1,3 +1,10 @@
+# [1.19.0](https://github.com/uchi-stock/machiasobi/compare/v1.18.0...v1.19.0) (2026-12-15)
+
+
+### Features
+
+* 問題の位置を、GoogleマップのURLから設定する ([#435](https://github.com/uchi-stock/machiasobi/issues/435)) ([#436](https://github.com/uchi-stock/machiasobi/issues/436)) ([fbb9545](https://github.com/uchi-stock/machiasobi/commit/fbb95451b0d2061632a2596d28d08854622187c3)), closes [js/xss-throu#dom](https://github.com/js/xss-throu/issues/dom) [js/xss-throu#dom](https://github.com/js/xss-throu/issues/dom)
+
 # [1.18.0](https://github.com/uchi-stock/machiasobi/compare/v1.17.0...v1.18.0) (2026-12-15)
 
 
