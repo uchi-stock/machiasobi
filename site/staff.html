@@ -485,9 +485,18 @@ $("f-file").onchange = async () => {
 };
 $("f-cancel").onclick = () => { $("eform").hidden = true; };
 // 確認用のリンク。地図のURLがあればそれを、なければ、緯度・経度から作る(運営だけが見る。参加者の画面には出さない)
+// 入力欄の文字列は、そのまま href に入れない。許可するホストごとの固定の文字列(https://…)に、パスだけを足して作る
+const MAP_ORIGINS = new Map([["maps.app.goo.gl", "https://maps.app.goo.gl"], ["goo.gl", "https://goo.gl"], ["www.google.com", "https://www.google.com"], ["maps.google.com", "https://maps.google.com"]]);
+function mapHref(raw) {
+  try {
+    const u = new URL(raw), origin = u.protocol === "https:" && !u.username && !u.password && !u.port ? MAP_ORIGINS.get(u.hostname) : undefined;
+    return origin ? origin + u.pathname + u.search : "";
+  } catch (e) { return ""; }
+}
 function syncMapLink() {
-  const a = $("f-maplink"), url = $("f-mapurl").value.trim(), lat = parseFloat($("f-lat").value), lng = parseFloat($("f-lng").value);
-  const href = /^https:\/\/(maps\.app\.goo\.gl|www\.google\.com|maps\.google\.com|goo\.gl)\//.test(url) ? url : Number.isFinite(lat) && Number.isFinite(lng) ? "https://www.google.com/maps?q=" + lat + "," + lng : "";
+  const a = $("f-maplink"), lat = parseFloat($("f-lat").value), lng = parseFloat($("f-lng").value);
+  const fromUrl = mapHref($("f-mapurl").value.trim());
+  const href = fromUrl || (Number.isFinite(lat) && Number.isFinite(lng) ? "https://www.google.com/maps?q=" + lat + "," + lng : "");
   a.hidden = !href; if (href) a.href = href;
 }
 $("f-mapurl").oninput = syncMapLink; $("f-lat").oninput = syncMapLink; $("f-lng").oninput = syncMapLink;
