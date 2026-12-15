@@ -1,3 +1,10 @@
+# [1.22.0](https://github.com/uchi-stock/machiasobi/compare/v1.21.1...v1.22.0) (2026-12-15)
+
+
+### Features
+
+* keep the address of a spot and show it in the staff screen ([#444](https://github.com/uchi-stock/machiasobi/issues/444)) ([7c77963](https://github.com/uchi-stock/machiasobi/commit/7c77963525c83edda2fee690ec3f49b058deb533))
+
 ## [1.21.1](https://github.com/uchi-stock/machiasobi/compare/v1.21.0...v1.21.1) (2026-12-15)
 
 
