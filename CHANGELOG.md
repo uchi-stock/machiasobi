@@ -1,3 +1,10 @@
+# [1.21.0](https://github.com/uchi-stock/machiasobi/compare/v1.20.0...v1.21.0) (2026-12-15)
+
+
+### Features
+
+* fix spot location and name from the map URL; hide lat/lng ([#440](https://github.com/uchi-stock/machiasobi/issues/440)) ([450e022](https://github.com/uchi-stock/machiasobi/commit/450e022173c53ee80fd23c6c7fe14c622fea32f8))
+
 # [1.20.0](https://github.com/uchi-stock/machiasobi/compare/v1.19.0...v1.20.0) (2026-12-15)
 
 
