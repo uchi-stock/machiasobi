@@ -97,7 +97,6 @@ function buildRoutes(game, tweets, authorize, lineUser, radar = null) {
     staff("GET", "/staff/content", async () => ok(await game.getContent())),
     staff("POST", "/staff/content", async ({ body }) => ok(await game.setContent(body.content))),
     // 運営用: フォームでの1問ずつの編集
-    staff("POST", "/staff/spot", async ({ body }) => ok(await game.upsertSpot(body.index === undefined ? null : body.index, body.spot))),
     staff("POST", "/staff/spot/delete", async ({ body }) => ok(await game.deleteSpot(body.index))),
     staff("POST", "/staff/spot/move", async ({ body }) => ok(await game.moveSpot(body.index, body.direction))),
     staff("POST", "/staff/meta", async ({ body }) => ok(await game.updateMeta(body.meta))),
@@ -208,7 +207,7 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, l
   const authorize = async (event) => staffAuthorized(event, staffKey) || (lineStaff ? lineStaff(event) : false);
   const staffRoute = (method, path, run) => ({ method, path, staff: true, run });
   const alertSettings = require("./alert-settings").alertRoutes({ tweets, mailer, staff: staffRoute, ok: (d) => json(200, d), HttpError });
-  const mapsRoutes = require("./maps").mapsRoutes({ staff: staffRoute, ok: (d) => json(200, d), HttpError });
+  const mapsRoutes = require("./maps").mapsRoutes({ staff: staffRoute, ok: (d) => json(200, d), HttpError, game });
   const routes = [...buildRoutes(game, tweets, authorize, lineUser, radar), ...alertSettings, ...mapsRoutes, ...(share ? require("./share").shareRoutes(share, json) : [])];
   const find = (method, path) => {
     for (const r of routes) {
