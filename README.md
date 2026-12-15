@@ -38,6 +38,7 @@
 | [仙川のクイズのネタ](docs/materials/sengawa-quiz-material.md) | 仙川の事実を、出題の型と確かさ付きの表にしたもの。出典は、NEST Memory 仙川（Issue #406） |
 | [流入経路の計測設計](docs/traffic-source-design.md) | どのリンク・QRから来たかを特定する設計。経路ID・付け方・取り方・集計・プライバシー（Issue #412） |
 | [成果レポートのサンプル](docs/materials/sample-report.md) | ダミーデータで作った、商店街向けの成果レポートの完成形。グラフはmermaidで書く（Issue #415） |
+| [協力店へのヒアリング（ドラフト）](docs/materials/shop-survey-draft.md) | 協力店の声を集める、聞き方とアンケート項目の案。成果レポートに載せる |
 
 ## 非公開の資料
 
