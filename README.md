@@ -39,6 +39,7 @@
 | [流入経路の計測設計](docs/traffic-source-design.md) | どのリンク・QRから来たかを特定する設計。経路ID・付け方・取り方・集計・プライバシー（Issue #412） |
 | [成果レポートのサンプル](docs/materials/sample-report.md) | ダミーデータで作った、商店街向けの成果レポートの完成形。グラフはmermaidで書く（Issue #415） |
 | [協力店へのヒアリング（ドラフト）](docs/materials/shop-survey-draft.md) | 協力店の声を集める、聞き方とアンケート項目の案。成果レポートに載せる |
+| [SNSの盛り上がりを比べる設計（ドラフト）](docs/materials/sns-buzz-comparison.md) | 昨年との比較と、イベントの前・中・後の比べ方。手で数える手順を含む |
 
 ## 非公開の資料
 
