@@ -3,7 +3,7 @@ import { API, api, lsGet, type Json } from "./api";
 import { AppVersionInfo } from "./components/AppVersionInfo";
 import { BotLink } from "./components/BotLink";
 import { ShareLinks } from "./components/ShareLinks";
-import { OFFICIAL_HASHTAG, shareUrl } from "./share";
+import { OFFICIAL_HASHTAG, snsShareUrl } from "./share";
 import { Guide } from "./components/Guide";
 import { PreMode } from "./components/PreMode";
 import { useGeo, useLiff, useMemories, useShop, type Denied, type Pos } from "./hooks";
@@ -85,7 +85,7 @@ const isPre = (state: Json | null) => state?.eventMode === "pre";
 // 位置の送信を始めてよいか。本編を遊んでいる最中だけ（プレ参加では、位置を使わない）
 const isPlaying = (state: Json | null, acked: boolean) => !isPre(state) && Boolean(state && acked && state.role && !state.finished && !state.done);
 
-const inviteText = (src: string) => `仙川「千の釜の謎」へ、いっしょに行かない？ ${OFFICIAL_HASHTAG} ${shareUrl(src)}`; // 経路(src)つきのURLを入れる(#413)
+const inviteText = (src: string) => `仙川「千の釜の謎」へ、いっしょに行かない？ ${OFFICIAL_HASHTAG} ${snsShareUrl(src)}`; // ランディングのURLに、経路(src)を付けて入れる(#413・#394)
 function ShareInvite() {
   return (
     <section className="card" id="share-invite" style={{ textAlign: "center" }}>

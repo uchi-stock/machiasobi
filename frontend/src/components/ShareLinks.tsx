@@ -1,10 +1,12 @@
 // SNSの共有アイコン(X・Instagram)。各サービスのアイコンを使う(#370)
 // X: タップすると、定型文が入った投稿画面が開く
+// 画像: 「画像を保存」のリンクと、共有メニュー(Web Share API。使える端末だけ)を添える(#394)
 // Instagram: 文面つきで投稿画面を開く公式の方法が無い。文面をコピーしてから、アプリを直接開く(instagram://camera)。
 //   アプリが開かなければ(動かない端末・アプリ未導入)、少し待ってから、サイトを開く。このスキームは、公式に文書化されていない
 import { useState } from "react";
 import { api } from "../api";
 import { currentSource } from "../source";
+import { SHARE_IMAGE_URL } from "../share";
 
 const X_PATH = "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z";
 
@@ -52,12 +54,29 @@ export function ShareLinks({ text: textOf, idPrefix = "share" }: { text: string 
       if (typeof document !== "undefined" && !document.hidden) window.open(INSTAGRAM_URL, "_blank", "noopener,noreferrer");
     }, APP_WAIT_MS);
   }
+  // 共有メニュー(画像つき)。navigator.share・canShareが無い端末では、ボタンを出さない(#394)
+  const canShareSheet = typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof navigator.canShare === "function";
+  async function shareWithImage() {
+    try {
+      const blob = await (await fetch(SHARE_IMAGE_URL)).blob();
+      const file = new File([blob], "sengawa-share.png", { type: blob.type || "image/png" });
+      if (!navigator.canShare({ files: [file] })) { setMsg("この端末では、共有メニューで画像を送れません。「画像を保存」から、保存してください。"); return; }
+      await navigator.share({ files: [file], text: textFor("ig-share") });
+    } catch (e) {
+      // 共有メニューを閉じただけ(AbortError)は、何も言わない
+      if (!(e instanceof DOMException && e.name === "AbortError")) setMsg("共有メニューを開けませんでした。「画像を保存」から、保存してください。");
+    }
+  }
   return (
     <div className="share-links" role="group" aria-label="SNSで共有する" style={{ margin: "8px 0" }}>
       <div style={{ display: "flex", gap: 12 }}>
         <a id={`${idPrefix}-x`} href={xShareUrl(textFor("x-share"))} target="_blank" rel="noopener noreferrer" onClick={() => countClick("x")} aria-label="Xで投稿する" title="Xで投稿する" style={circle}><XIcon /></a>
         <button id={`${idPrefix}-instagram`} type="button" onClick={() => void openInstagram()} aria-label="Instagramで投稿する" title="Instagramで投稿する" style={circle}><InstagramIcon /></button>
       </div>
+      <p className="mute" style={{ margin: "6px 0 0", fontSize: "0.9em" }}>
+        <a id={`${idPrefix}-image`} href={SHARE_IMAGE_URL} download="sengawa-share.png">画像を保存</a>
+        {canShareSheet && <> / <button id={`${idPrefix}-sheet`} type="button" className="sub" onClick={() => void shareWithImage()} style={{ display: "inline", padding: "2px 8px" }}>画像つきで共有</button></>}
+      </p>
       {msg && <p role="status" className="mute" id={`${idPrefix}-msg`}>{msg}</p>}
     </div>
   );

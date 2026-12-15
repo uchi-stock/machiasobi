@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as apiMod from "../api";
+import { SHARE_IMAGE_URL } from "../share";
 import { APP_WAIT_MS, INSTAGRAM_APP_URL, INSTAGRAM_URL, ShareLinks, xShareUrl } from "./ShareLinks";
 
 // jsdomは、ページ移動を実装していない。hrefへの代入だけを受ける置き物にする
@@ -72,5 +73,57 @@ describe("ShareLinks", () => {
     a.addEventListener("click", (e) => e.preventDefault()); // jsdomは、リンク先へ移動しない
     fireEvent.click(a);
     expect(spy).toHaveBeenCalledWith("/share/click", "POST", { sns: "x", src: null }); // 経路がなければ、nullを送る(サーバーで direct になる)(#413)
+  });
+});
+
+describe("ShareLinks: 画像(#394)", () => {
+  afterEach(() => { vi.restoreAllMocks(); Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true }); });
+
+  it("「画像を保存」のリンクは、いつも出る。画像は、サイトに置いたものを指す", () => {
+    render(<ShareLinks text={TEXT} idPrefix="t" />);
+    const a = document.getElementById("t-image") as HTMLAnchorElement;
+    expect(a.getAttribute("href")).toBe(SHARE_IMAGE_URL);
+    expect(a.hasAttribute("download")).toBe(true);
+  });
+  it("共有メニューが使えない端末(iPhoneのLINE内など)では、ボタンを出さず、例外も出ない", () => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true });
+    render(<ShareLinks text={TEXT} idPrefix="t" />);
+    expect(document.getElementById("t-sheet")).toBeNull();
+  });
+  it("共有メニューが使えるときは、画像を取って、文面と一緒に渡す", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    Object.defineProperty(navigator, "canShare", { value: () => true, configurable: true });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ blob: () => Promise.resolve(new Blob(["x"], { type: "image/png" })) }));
+    render(<ShareLinks text={TEXT} idPrefix="t" />);
+    fireEvent.click(document.getElementById("t-sheet") as HTMLElement);
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    const arg = share.mock.calls[0][0] as { files: File[]; text: string };
+    expect(arg.files[0].name).toBe("sengawa-share.png");
+    expect(arg.text).toBe(TEXT);
+    vi.unstubAllGlobals();
+  });
+  it("画像を共有できない端末のときは、共有を呼ばず、保存を案内する", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    Object.defineProperty(navigator, "canShare", { value: () => false, configurable: true });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ blob: () => Promise.resolve(new Blob(["x"], { type: "image/png" })) }));
+    render(<ShareLinks text={TEXT} idPrefix="t" />);
+    fireEvent.click(document.getElementById("t-sheet") as HTMLElement);
+    await waitFor(() => expect(document.getElementById("t-msg")?.textContent).toContain("画像を保存"));
+    expect(share).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+  it("共有メニューを閉じただけ(AbortError)なら、何も言わない", async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException("x", "AbortError"));
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    Object.defineProperty(navigator, "canShare", { value: () => true, configurable: true });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ blob: () => Promise.resolve(new Blob(["x"], { type: "image/png" })) }));
+    render(<ShareLinks text={TEXT} idPrefix="t" />);
+    fireEvent.click(document.getElementById("t-sheet") as HTMLElement);
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(document.getElementById("t-msg")).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

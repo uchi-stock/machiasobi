@@ -3,6 +3,11 @@
 import { withSrc } from "./source";
 
 export const SHARE_URL = "https://miniapp.line.me/2012900620-yzLWV6Jn";
+// SNS(X・Instagram)の投稿に入れるURL。ランディング(画像つきのカードになる)。LINEのミニアプリの遊ぶ導線は、ランディングの「遊ぶ」から(#394)
+export const LANDING_URL = "https://d5i46j27t5ydl.cloudfront.net/";
+export const snsShareUrl = (src: string): string => withSrc(LANDING_URL, src);
+// 共有に添える画像(Instagram用。縦長)。サイトに置いてある
+export const SHARE_IMAGE_URL = "/img/share-instagram.png";
 // 経路(src)を付けた共有のURL。どのリンクから来たかを数える(#413)
 export const shareUrl = (src: string): string => withSrc(SHARE_URL, src);
 // 公式のハッシュタグ(おらほ祭り)。共有の文面には、いつも入れる
