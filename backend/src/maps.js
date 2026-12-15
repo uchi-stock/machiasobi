@@ -104,7 +104,7 @@ async function follow(start, fetchFn, deadline) {
   throw new Error("HOPS");
 }
 
-// URL → { lat, lng, name, url }。失敗は Error(code)。code は HOST(許可しないURL)・FETCH(取得できない)・NOCOORDS(座標が読めない)
+// URL → { lat, lng, name, address, url }(address は、読めたときだけ)。失敗は Error(code)。code は HOST(許可しないURL)・FETCH(取得できない)・NOCOORDS(座標が読めない)
 // 座標が URL にあれば、それを使う。無ければ(短縮URLの多く)、q= の住所を、国土地理院で座標にする(番地のまとまりの位置)
 async function resolveMapUrl(input, fetchFn = fetch) {
   const raw = String(input || "").trim();
@@ -117,11 +117,12 @@ async function resolveMapUrl(input, fetchFn = fetch) {
     throw new Error(e && e.message === "HOST" ? "HOST" : "FETCH", { cause: e });
   }
   const coords = parseCoords(finalUrl);
-  if (coords) return { ...coords, name: parseName(finalUrl), url: raw };
   const q = parseQuery(finalUrl);
-  const found = q && q.address ? await geocode(q.address, fetchFn, deadline - Date.now()) : null;
+  const address = (q && q.address) || "";
+  if (coords) return { ...coords, name: parseName(finalUrl), address, url: raw };
+  const found = address ? await geocode(address, fetchFn, deadline - Date.now()) : null;
   if (!found) throw new Error("NOCOORDS");
-  return { ...found, name: q.name, url: raw };
+  return { ...found, name: q.name, address, url: raw };
 }
 
 const MESSAGES = {
@@ -141,11 +142,11 @@ const statusOf = (e) => (e && (e.message === "HOST" || e.message === "NOCOORDS")
 async function applyMapUrl(spot, previous, HttpError, resolve = resolveMapUrl) {
   const url = spot && typeof spot.mapUrl === "string" ? spot.mapUrl.trim() : "";
   if (!url) {
-    if (complete(spot)) return { spot, map: "none" };
+    if (complete(spot)) return { spot: withAddress(spot, previous && previous.address), map: "none" };
     throw new HttpError(400, "場所を決めるため、GoogleマップのURLを入れてください");
   }
   if (previous && previous.mapUrl === url && complete(previous)) {
-    return { spot: { ...spot, mapUrl: url, lat: previous.lat, lng: previous.lng, name: previous.name }, map: "unchanged" };
+    return { spot: withAddress({ ...spot, mapUrl: url, lat: previous.lat, lng: previous.lng, name: previous.name }, previous.address), map: "unchanged" };
   }
   let r;
   try {
@@ -155,7 +156,14 @@ async function applyMapUrl(spot, previous, HttpError, resolve = resolveMapUrl) {
   }
   const name = r.name || (previous && previous.name) || "";
   if (!name) throw new HttpError(400, "この地図のURLには、施設名がありません。お店や施設を選んで、共有したURLを入れてください");
-  return { spot: { ...spot, mapUrl: url, lat: r.lat, lng: r.lng, name }, map: "updated" };
+  return { spot: withAddress({ ...spot, mapUrl: url, lat: r.lat, lng: r.lng, name }, r.address), map: "updated" };
+}
+
+// 住所は、画面から受け取らず、サーバーが決めた値だけを持つ(無ければ、項目ごと外す)
+function withAddress(spot, address) {
+  const rest = { ...spot };
+  delete rest.address;
+  return address ? { ...rest, address: String(address).slice(0, 200) } : rest;
 }
 
 // 位置(緯度・経度)と名前が、そろっているか

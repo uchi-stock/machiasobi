@@ -104,6 +104,11 @@ function validateMapUrl(url, where) {
   check(url === undefined || (typeof url === "string" && url.length <= 400 && allowedMapUrl(url)), `${where}: mapUrlは、GoogleマップのURL（https）にしてください`);
 }
 
+// 住所(任意)。地図のURLから、サーバーが入れる。運営画面に、表示するだけ
+function validateAddress(address, where) {
+  check(address === undefined || (typeof address === "string" && address.length <= 200), `${where}: addressは200文字までです`);
+}
+
 function validateSpot(s, i) {
   const where = `spots[${i}]`;
   check(s.name && s.question, `${where}: nameとquestionが必要です`);
@@ -116,6 +121,7 @@ function validateSpot(s, i) {
   check(Number.isFinite(s.lat) && Math.abs(s.lat) <= 90 && Number.isFinite(s.lng) && Math.abs(s.lng) <= 180, `${where}: 緯度・経度が正しくありません`);
   check(s.imageAlt === undefined || String(s.imageAlt).length <= 100, `${where}: imageAltは100文字までです`);
   validateMapUrl(s.mapUrl, where);
+  validateAddress(s.address, where);
   validateSpotFlags(s, where);
   validateStreetView(s.streetView, where);
   if (s.action !== undefined) validateAction(s.action, where);
