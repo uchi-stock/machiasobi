@@ -36,7 +36,7 @@ test("短縮URLは、転送先をたどって、座標と施設名を返す", as
   const seen = [];
   const fetchFn = async (url) => { seen.push(url); return url.startsWith("https://maps.app.goo.gl/") ? redirect(LONG) : page(); };
   const r = await resolveMapUrl("https://maps.app.goo.gl/AbCd1234", fetchFn);
-  assert.deepEqual(r, { lat: 35.66171, lng: 139.57672, name: "仙川駅", url: "https://maps.app.goo.gl/AbCd1234" });
+  assert.deepEqual(r, { lat: 35.66171, lng: 139.57672, name: "仙川駅", address: "", url: "https://maps.app.goo.gl/AbCd1234" });
   assert.deepEqual(seen, ["https://maps.app.goo.gl/AbCd1234"]); // 長いURLに着いたら、ページは取りに行かない
 });
 
@@ -81,7 +81,7 @@ test("座標が無い短縮URLは、q= の住所を、国土地理院で座標�
     return redirect(REAL_Q);
   };
   const r = await resolveMapUrl("https://maps.app.goo.gl/hGNMHCKNMJxv9XBEA?g_st=ic", fetchFn);
-  assert.deepEqual([r.lat, r.lng, r.name], [35.660942, 139.585617, "クイーンズ伊勢丹 仙川店"]);
+  assert.deepEqual([r.lat, r.lng, r.name, r.address], [35.660942, 139.585617, "クイーンズ伊勢丹 仙川店", "東京都調布市仙川町１丁目４８−５"]);
   assert.deepEqual(seen, ["https://maps.app.goo.gl/hGNMHCKNMJxv9XBEA", "https://msearch.gsi.go.jp/address-search/AddressSearch"]);
 });
 
@@ -156,4 +156,17 @@ test("ルート: POST /staff/spot は、地図を反映してから保存し、�
   assert.deepEqual([r.ok, r.map, saved[0][0], saved[0][1].name, saved[0][1].lat], [true, "updated", 0, "仙川駅", 35.66171]);
   const add = await route.run({ body: { spot: { name: "既存の場所", lat: 3, lng: 4 } } });
   assert.deepEqual([add.map, saved[1][0]], ["none", null]); // 追加は、indexなし
+});
+
+test("保存: 住所は、地図から決めてスポットに残す。画面から来た住所は、使わない。同じURLの再保存では、前の住所を残す", async () => {
+  const withAddr = async () => ({ ...found, address: "東京都調布市仙川町１丁目４８−５" });
+  const a = await applyMapUrl({ address: "勝手な住所", mapUrl: URL1 }, null, HttpError, withAddr);
+  assert.equal(a.spot.address, "東京都調布市仙川町１丁目４８−５");
+  const prev = { name: "駅", lat: 35.1, lng: 139.1, mapUrl: URL1, address: "前の住所" };
+  const same = await applyMapUrl({ address: "書き換え", mapUrl: URL1 }, prev, HttpError, withAddr);
+  assert.deepEqual([same.map, same.spot.address], ["unchanged", "前の住所"]);
+  const none = await applyMapUrl({ name: "駅", lat: 1, lng: 2, address: "書き換え" }, { address: "前の住所" }, HttpError, withAddr);
+  assert.deepEqual([none.map, none.spot.address], ["none", "前の住所"]);
+  const noAddr = await applyMapUrl({ mapUrl: "https://maps.app.goo.gl/Other" }, prev, HttpError, async () => found); // 取り直して、住所がなければ、古い住所を残さない
+  assert.equal("address" in noAddr.spot, false);
 });
