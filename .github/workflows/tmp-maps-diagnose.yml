@@ -1,4 +1,4 @@
-# 一時workflow(目的: Issue #435。GoogleマップのショートカットURLの転送先と、座標が読める場所を調べる)
+# 一時workflow(目的: Issue #435。国土地理院の住所検索APIで、住所から座標が引けるかを調べる)
 # 作成日: 2026-12-15。調査が済んだら、削除する
 name: tmp-maps-diagnose
 on:
@@ -11,33 +11,18 @@ jobs:
   diagnose:
     runs-on: ubuntu-latest
     steps:
-      - name: 転送先と、ページの情報を調べる
+      - name: 住所検索APIを試す
         run: |
-          URL='https://maps.app.goo.gl/hGNMHCKNMJxv9XBEA?g_st=ic'
-          UA='Mozilla/5.0 (compatible; machiasobi)'
           {
-            echo "## 転送のたどり方(UA=compatible)"
-            u="$URL"
-            for i in 1 2 3 4 5 6; do
-              out=$(curl -s -o /dev/null -A "$UA" -w '%{http_code} %{redirect_url}' --max-time 10 "$u" || true)
-              echo "hop$i: ${out:0:600}"
-              next=${out#* }
-              [ -z "$next" ] && break
-              u="$next"
-            done
-            echo "最終URL: ${u:0:800}"
-            echo
-            echo "## 最終URLのページ(UA=compatible)から、座標・名前の手がかり"
-            curl -s -L -A "$UA" --max-time 15 -o /tmp/p1.html -w 'status=%{http_code} size=%{size_download} url=%{url_effective}\n' "$URL" || true
-            grep -oE '<meta[^>]+(og:title|og:image|og:url|twitter:image|itemprop="name")[^>]*>' /tmp/p1.html | cut -c1-400 | head -8
-            grep -oE 'center=[-0-9.%A-Z]+' /tmp/p1.html | head -3
-            grep -oE '\[null,null,[0-9]+\.[0-9]+,[0-9]+\.[0-9]+\]' /tmp/p1.html | head -3
-            grep -oE '!3d[0-9.]+!4d[0-9.]+' /tmp/p1.html | head -3
-            echo
-            echo "## 同じ調べ(UA=Chrome)"
-            curl -s -L -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36' -H 'Accept-Language: ja' --max-time 15 -o /tmp/p2.html -w 'status=%{http_code} size=%{size_download} url=%{url_effective}\n' "$URL" || true
-            grep -oE '<meta[^>]+(og:title|og:image|og:url|twitter:image)[^>]*>' /tmp/p2.html | cut -c1-400 | head -8
-            grep -oE 'center=[-0-9.%A-Z]+' /tmp/p2.html | head -3
-            grep -oE '\[null,null,[0-9]+\.[0-9]+,[0-9]+\.[0-9]+\]' /tmp/p2.html | head -3
-            grep -oE '!3d[0-9.]+!4d[0-9.]+' /tmp/p2.html | head -3
+            q() {
+              echo "### q=$1"
+              curl -s --max-time 10 -w '\nstatus=%{http_code} time=%{time_total}s\n' -G 'https://msearch.gsi.go.jp/address-search/AddressSearch' --data-urlencode "q=$1" | cut -c1-600
+              echo
+            }
+            q '東京都調布市仙川町１丁目４８−５'
+            q '東京都調布市仙川町1丁目48-5'
+            q '東京都調布市仙川町１丁目４８番５号'
+            q 'クイーンズ伊勢丹 仙川店'
+            q '東京都調布市仙川町'
+            q '〒182-0002 東京都調布市仙川町１丁目４８−５'
           } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
