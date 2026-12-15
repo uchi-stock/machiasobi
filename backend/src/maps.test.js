@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { allowedUrl, parseCoords, parseName, resolveMapUrl, applyMapUrl, mapsRoutes } = require("./maps");
+const { allowedUrl, parseCoords, parseName, parseQuery, resolveMapUrl, applyMapUrl, mapsRoutes } = require("./maps");
 
 const LONG = "https://www.google.com/maps/place/%E4%BB%99%E5%B7%9D%E9%A7%85/@35.6616,139.5766,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d35.66171!4d139.57672!16s";
 
@@ -59,6 +59,46 @@ test("転送が続きすぎる・取得に失敗・座標なしは、それぞ�
   await assert.rejects(resolveMapUrl("https://maps.app.goo.gl/x", async () => page()), { message: "NOCOORDS" });
   await assert.rejects(resolveMapUrl("https://example.com/", async () => page()), { message: "HOST" });
   await assert.rejects(resolveMapUrl("https://maps.app.goo.gl/" + "a".repeat(400), async () => page()), { message: "HOST" });
+});
+
+// 実際の短縮URLの転送先(Issue #435の確認)。座標は無く、q= に、郵便番号つきの住所と施設名が入っている
+const REAL_Q = "https://maps.google.com/?q=%E3%80%92182-0002+%E6%9D%B1%E4%BA%AC%E9%83%BD%E8%AA%BF%E5%B8%83%E5%B8%82%E4%BB%99%E5%B7%9D%E7%94%BA%EF%BC%91%E4%B8%81%E7%9B%AE%EF%BC%94%EF%BC%98%E2%88%92%EF%BC%95+%E3%82%AF%E3%82%A4%E3%83%BC%E3%83%B3%E3%82%BA%E4%BC%8A%E5%8B%A2%E4%B8%B9+%E4%BB%99%E5%B7%9D%E5%BA%97&ftid=0x6018f1bcee9d6645:0x254f298eaae0f6b6&entry=gps&g_st=ic";
+const gsi = (body, ok = true) => ({ ok, json: async () => body });
+const GSI_HIT = [{ geometry: { coordinates: [139.585617, 35.660942], type: "Point" }, properties: { title: "東京都調布市仙川町一丁目４８番" } }];
+
+test("q= の文字列を、住所と施設名に分ける。郵便番号は取る。住所がなければ、全体を名前にする", () => {
+  assert.deepEqual(parseQuery(REAL_Q), { address: "東京都調布市仙川町１丁目４８−５", name: "クイーンズ伊勢丹 仙川店" });
+  assert.deepEqual(parseQuery("https://www.google.com/maps?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E8%AA%BF%E5%B8%83%E5%B8%82%E4%BB%99%E5%B7%9D%E7%94%BA1-1"), { address: "東京都調布市仙川町1-1", name: "" });
+  assert.deepEqual(parseQuery("https://www.google.com/maps?q=%E4%BB%99%E5%B7%9D%E9%A7%85"), { address: "", name: "仙川駅" });
+  assert.equal(parseQuery("https://www.google.com/maps"), null);
+});
+
+test("座標が無い短縮URLは、q= の住所を、国土地理院で座標にする。転送は、住所が読めた時点で止める", async () => {
+  const seen = [];
+  const fetchFn = async (url) => {
+    seen.push(url.split("?")[0]);
+    if (url.startsWith("https://msearch.gsi.go.jp/")) return gsi(GSI_HIT);
+    return redirect(REAL_Q);
+  };
+  const r = await resolveMapUrl("https://maps.app.goo.gl/hGNMHCKNMJxv9XBEA?g_st=ic", fetchFn);
+  assert.deepEqual([r.lat, r.lng, r.name], [35.660942, 139.585617, "クイーンズ伊勢丹 仙川店"]);
+  assert.deepEqual(seen, ["https://maps.app.goo.gl/hGNMHCKNMJxv9XBEA", "https://msearch.gsi.go.jp/address-search/AddressSearch"]);
+});
+
+test("住所検索: 見つからなければ座標なし、通信の失敗は取得の失敗、住所のないqは、住所検索をしない", async () => {
+  const via = (geo) => async (url) => (url.startsWith("https://msearch.gsi.go.jp/") ? geo(url) : redirect(REAL_Q));
+  await assert.rejects(resolveMapUrl("https://maps.app.goo.gl/x", via(async () => gsi([]))), { message: "NOCOORDS" });
+  await assert.rejects(resolveMapUrl("https://maps.app.goo.gl/x", via(async () => gsi([], false))), { message: "FETCH" });
+  await assert.rejects(resolveMapUrl("https://maps.app.goo.gl/x", via(async () => { throw new Error("net"); })), { message: "FETCH" });
+  let geoCalls = 0;
+  const nameOnly = async (url) => {
+    if (url.startsWith("https://msearch.gsi.go.jp/")) {
+      geoCalls++;
+    }
+    return url.startsWith("https://maps.app.goo.gl/") ? redirect("https://www.google.com/maps?q=%E4%BB%99%E5%B7%9D%E9%A7%85") : page();
+  };
+  await assert.rejects(resolveMapUrl("https://maps.app.goo.gl/x", nameOnly), { message: "NOCOORDS" });
+  assert.equal(geoCalls, 0);
 });
 
 class HttpError extends Error { constructor(s, m) { super(m); this.statusCode = s; } }
