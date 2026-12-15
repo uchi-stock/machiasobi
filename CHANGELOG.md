@@ -1,3 +1,10 @@
+## [1.21.1](https://github.com/uchi-stock/machiasobi/compare/v1.21.0...v1.21.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* resolve short map URLs that carry only an address in q= ([#442](https://github.com/uchi-stock/machiasobi/issues/442)) ([9277b4b](https://github.com/uchi-stock/machiasobi/commit/9277b4b413ed99ba13166aef5e03563510440b8b))
+
 # [1.21.0](https://github.com/uchi-stock/machiasobi/compare/v1.20.0...v1.21.0) (2026-12-15)
 
 
