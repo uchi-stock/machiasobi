@@ -1,3 +1,10 @@
+# [1.17.0](https://github.com/uchi-stock/machiasobi/compare/v1.16.0...v1.17.0) (2026-12-15)
+
+
+### Features
+
+* replace the app icon and favicon with the new illustration ([#424](https://github.com/uchi-stock/machiasobi/issues/424)) ([1fc0458](https://github.com/uchi-stock/machiasobi/commit/1fc045850db0f47c4d901b4e7545f3a898cfbfd8))
+
 # [1.16.0](https://github.com/uchi-stock/machiasobi/compare/v1.15.0...v1.16.0) (2026-12-14)
 
 
