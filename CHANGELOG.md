@@ -1,3 +1,10 @@
+# [1.20.0](https://github.com/uchi-stock/machiasobi/compare/v1.19.0...v1.20.0) (2026-12-15)
+
+
+### Features
+
+* update coordinates and name from the map URL when a spot is saved ([#438](https://github.com/uchi-stock/machiasobi/issues/438)) ([8cda527](https://github.com/uchi-stock/machiasobi/commit/8cda527262c850dea9270138088cad5fcedb4d40))
+
 # [1.19.0](https://github.com/uchi-stock/machiasobi/compare/v1.18.0...v1.19.0) (2026-12-15)
 
 
