@@ -1,3 +1,10 @@
+# [1.23.0](https://github.com/uchi-stock/machiasobi/compare/v1.22.0...v1.23.0) (2026-12-15)
+
+
+### Features
+
+* show spot name and address as plain text in the staff form ([#446](https://github.com/uchi-stock/machiasobi/issues/446)) ([ac9d16b](https://github.com/uchi-stock/machiasobi/commit/ac9d16bfe7a27ee6c151b1ef892366377e71107d))
+
 # [1.22.0](https://github.com/uchi-stock/machiasobi/compare/v1.21.1...v1.22.0) (2026-12-15)
 
 
