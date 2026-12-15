@@ -72,6 +72,7 @@
     <label class="f" for="f-mapurl">GoogleマップのURL（地図アプリの「共有」からコピーした https://maps.app.goo.gl/…。保存すると、位置と名前を、地図から決める。お店や施設を選んで共有する）</label><input class="f" id="f-mapurl" inputmode="url" placeholder="https://maps.app.goo.gl/…">
     <a id="f-maplink" class="mute" href="#" target="_blank" rel="noopener noreferrer" hidden>地図で確認する（別のタブで開く）</a>
     <label class="f" for="f-name">スポットの名前（地図の施設名。保存で自動で入る。編集しない）</label><input class="f" id="f-name" readonly placeholder="保存すると、地図の施設名が入る">
+    <label class="f" for="f-address">住所（地図から自動で入る。編集しない）</label><input class="f" id="f-address" readonly placeholder="保存すると、地図の住所が入る">
     <input type="hidden" id="f-lat"><input type="hidden" id="f-lng">
     <label class="f"><input type="checkbox" id="f-indoor" style="width:auto;margin-right:8px">屋内のスポット(雨天コースに入れる)</label>
     <label class="f" for="f-radius">着いたと見なす半径（メートル。空なら、全体の設定）</label><input class="f" id="f-radius" inputmode="numeric">
@@ -404,7 +405,7 @@ function openForm(i) {
   E.index = i; const sp = i === null ? {} : E.spots[i];
   $("etitle").textContent = i === null ? "問題を追加する" : (i + 1) + "問目を編集する";
   $("f-name").value = sp.name || ""; $("f-lat").value = sp.lat != null ? sp.lat : ""; $("f-lng").value = sp.lng != null ? sp.lng : "";
-  $("f-mapurl").value = sp.mapUrl || ""; syncMapLink();
+  $("f-mapurl").value = sp.mapUrl || ""; $("f-address").value = sp.address || ""; syncMapLink();
   $("f-indoor").checked = Boolean(sp.indoor); $("f-radius").value = sp.radius || ""; $("f-intro").value = sp.intro || ""; $("f-question").value = sp.question || "";
   $("f-answers").value = (sp.answers || []).join("\n"); $("f-hints").value = (sp.hints || []).join("\n");
   $("f-image").value = sp.image || ""; $("f-imagealt").value = sp.imageAlt || ""; showPreview();
