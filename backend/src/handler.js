@@ -208,7 +208,8 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, l
   const authorize = async (event) => staffAuthorized(event, staffKey) || (lineStaff ? lineStaff(event) : false);
   const staffRoute = (method, path, run) => ({ method, path, staff: true, run });
   const alertSettings = require("./alert-settings").alertRoutes({ tweets, mailer, staff: staffRoute, ok: (d) => json(200, d), HttpError });
-  const routes = [...buildRoutes(game, tweets, authorize, lineUser, radar), ...alertSettings, ...(share ? require("./share").shareRoutes(share, json) : [])];
+  const mapsRoutes = require("./maps").mapsRoutes({ staff: staffRoute, ok: (d) => json(200, d), HttpError });
+  const routes = [...buildRoutes(game, tweets, authorize, lineUser, radar), ...alertSettings, ...mapsRoutes, ...(share ? require("./share").shareRoutes(share, json) : [])];
   const find = (method, path) => {
     for (const r of routes) {
       if (r.method !== method) continue;

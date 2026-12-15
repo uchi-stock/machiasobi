@@ -97,6 +97,13 @@ function validateSpotFlags(s, where) {
   check(s.indoor === undefined || typeof s.indoor === "boolean", `${where}: indoorは、真偽値です`);
 }
 
+const { allowedUrl: allowedMapUrl } = require("./maps");
+
+// 運営が確認に使う地図のURL(任意)。Googleマップのhttpsのみ
+function validateMapUrl(url, where) {
+  check(url === undefined || (typeof url === "string" && url.length <= 400 && allowedMapUrl(url)), `${where}: mapUrlは、GoogleマップのURL（https）にしてください`);
+}
+
 function validateSpot(s, i) {
   const where = `spots[${i}]`;
   check(s.name && s.question, `${where}: nameとquestionが必要です`);
@@ -108,6 +115,7 @@ function validateSpot(s, i) {
   check(s.radius === undefined || (Number.isFinite(s.radius) && s.radius >= 10 && s.radius <= 1000), `${where}: radiusは10〜1000メートルです`);
   check(Number.isFinite(s.lat) && Math.abs(s.lat) <= 90 && Number.isFinite(s.lng) && Math.abs(s.lng) <= 180, `${where}: 緯度・経度が正しくありません`);
   check(s.imageAlt === undefined || String(s.imageAlt).length <= 100, `${where}: imageAltは100文字までです`);
+  validateMapUrl(s.mapUrl, where);
   validateSpotFlags(s, where);
   validateStreetView(s.streetView, where);
   if (s.action !== undefined) validateAction(s.action, where);
