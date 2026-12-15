@@ -96,33 +96,34 @@ const MESSAGES = {
 const messageOf = (e) => MESSAGES[e && e.message] || MESSAGES.FETCH;
 const statusOf = (e) => (e && (e.message === "HOST" || e.message === "NOCOORDS") ? 400 : 502);
 
-// スポットを保存するとき、地図のURLから、座標と名前を更新する(Issue #435)。画面に、取得のボタンは置かない
-//  - URLが新しい・変わった・座標がまだ無いときだけ、取りに行く。同じURLの再保存では、手で直した座標を、そのまま残す
-//  - 座標は、地図の値で置き換える。名前は、空のときだけ、地図の施設名を入れる
-//  - 取れなかったとき、座標と名前がすでにあれば、保存は通し、理由を返す。なければ、保存を断る
-// 戻り値: { spot, map: "none" | "unchanged" | "updated" | "failed", message? }
+// スポットを保存するとき、地図のURLから、位置と名前を決める(Issue #435)。画面に、取得のボタンも、緯度・経度の欄も、名前の編集もない
+//  - 位置と名前は、地図の値で固定する。画面から来た値は、使わない
+//  - 取りに行くのは、URLが新しい・変わった・座標がまだ無いときだけ。同じURLの再保存では、保存ずみの値を使う
+//  - 取れなかったときは、保存を断る(URLだけが変わって、座標が古いまま残るのを防ぐ)
+//  - URLが無いスポットは、位置と名前がすでにあれば、そのまま保存する(従来のスポット)。なければ、断る
+// 戻り値: { spot, map: "none" | "unchanged" | "updated" }
 async function applyMapUrl(spot, previous, HttpError, resolve = resolveMapUrl) {
   const url = spot && typeof spot.mapUrl === "string" ? spot.mapUrl.trim() : "";
-  if (!url) return { spot, map: "none" };
-  const name = String(spot.name || "").trim();
-  const ready = Number.isFinite(spot.lat) && Number.isFinite(spot.lng) && name !== ""; // 座標と名前が、すでにそろっている
-  if (ready && previous && previous.mapUrl === url) return { spot: { ...spot, mapUrl: url, name }, map: "unchanged" };
+  if (!url) {
+    if (complete(spot)) return { spot, map: "none" };
+    throw new HttpError(400, "場所を決めるため、GoogleマップのURLを入れてください");
+  }
+  if (previous && previous.mapUrl === url && complete(previous)) {
+    return { spot: { ...spot, mapUrl: url, lat: previous.lat, lng: previous.lng, name: previous.name }, map: "unchanged" };
+  }
+  let r;
   try {
-    return { spot: { ...spot, ...(await lookup(url, name, resolve, HttpError)) }, map: "updated" };
+    r = await resolve(url);
   } catch (e) {
-    if (e instanceof HttpError) throw e;
-    if (ready) return { spot: { ...spot, mapUrl: url, name }, map: "failed", message: messageOf(e) };
     throw new HttpError(statusOf(e), messageOf(e));
   }
+  const name = r.name || (previous && previous.name) || "";
+  if (!name) throw new HttpError(400, "この地図のURLには、施設名がありません。お店や施設を選んで、共有したURLを入れてください");
+  return { spot: { ...spot, mapUrl: url, lat: r.lat, lng: r.lng, name }, map: "updated" };
 }
 
-// 地図から座標と名前を取る。名前は、すでにあればそれを使う。どちらも無ければ、断る
-async function lookup(url, name, resolve, HttpError) {
-  const r = await resolve(url);
-  const finalName = name || r.name;
-  if (!finalName) throw new HttpError(400, "スポットの名前を入れてください（地図から、施設名を取れませんでした）");
-  return { mapUrl: url, lat: r.lat, lng: r.lng, name: finalName };
-}
+// 位置(緯度・経度)と名前が、そろっているか
+const complete = (s) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && String(s.name || "").trim() !== "";
 
 // POST /staff/spot: 保存の前に、地図のURLを反映する。game は、getContent と upsertSpot を持つ
 function mapsRoutes({ staff, ok, HttpError, game, resolve = resolveMapUrl }) {
@@ -133,7 +134,7 @@ function mapsRoutes({ staff, ok, HttpError, game, resolve = resolveMapUrl }) {
       const previous = Number.isInteger(index) ? cur.spots[index] : null;
       const r = await applyMapUrl(body.spot, previous, HttpError, resolve);
       const content = await game.upsertSpot(index, r.spot);
-      return ok({ ...content, map: r.map, ...(r.message ? { mapMessage: r.message } : {}) });
+      return ok({ ...content, map: r.map });
     }),
   ];
 }

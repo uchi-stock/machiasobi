@@ -65,39 +65,45 @@ class HttpError extends Error { constructor(s, m) { super(m); this.statusCode = 
 const found = { lat: 35.66171, lng: 139.57672, name: "仙川駅", url: "https://maps.app.goo.gl/x" };
 const URL1 = "https://maps.app.goo.gl/AbCd1234";
 
-test("保存: 新しいURLなら、座標を地図の値にする。名前は、空のときだけ地図の施設名を入れる", async () => {
+test("保存: 新しいURLなら、位置と名前を、地図の値で決める。画面から来た名前・座標は、使わない", async () => {
   const calls = [];
   const resolve = async (u) => { calls.push(u); return found; };
   const a = await applyMapUrl({ name: "", lat: null, lng: null, mapUrl: ` ${URL1} ` }, null, HttpError, resolve);
   assert.deepEqual([a.map, a.spot.lat, a.spot.lng, a.spot.name, a.spot.mapUrl], ["updated", 35.66171, 139.57672, "仙川駅", URL1]);
-  const b = await applyMapUrl({ name: "駅前の広場", lat: 1, lng: 2, mapUrl: URL1 }, null, HttpError, resolve);
-  assert.deepEqual([b.spot.name, b.spot.lat], ["駅前の広場", 35.66171]); // 入れた名前は、残る
+  const b = await applyMapUrl({ name: "勝手に変えた名前", lat: 1, lng: 2, mapUrl: URL1 }, null, HttpError, resolve);
+  assert.deepEqual([b.spot.name, b.spot.lat], ["仙川駅", 35.66171]);
   assert.deepEqual(calls, [URL1, URL1]);
 });
 
-test("保存: 同じURLの再保存では、取りに行かず、手で直した座標を残す。URLが変われば、取り直す。座標がまだ無ければ、取り直す", async () => {
+test("保存: 同じURLの再保存では、取りに行かず、保存ずみの値を使う。画面から来た値は、使わない。URLが変われば取り直す。座標が無ければ取り直す", async () => {
   let n = 0;
   const resolve = async () => { n++; return found; };
   const prev = { name: "駅", lat: 35.1, lng: 139.1, mapUrl: URL1 };
-  const same = await applyMapUrl({ name: "駅", lat: 35.2, lng: 139.2, mapUrl: URL1 }, prev, HttpError, resolve);
-  assert.deepEqual([same.map, same.spot.lat, n], ["unchanged", 35.2, 0]);
-  assert.equal((await applyMapUrl({ name: "駅", lat: 35.2, lng: 139.2, mapUrl: "https://maps.app.goo.gl/Other" }, prev, HttpError, resolve)).map, "updated");
-  assert.equal((await applyMapUrl({ name: "駅", lat: null, lng: null, mapUrl: URL1 }, prev, HttpError, resolve)).map, "updated");
+  const same = await applyMapUrl({ name: "書き換え", lat: 35.2, lng: 139.2, mapUrl: URL1 }, prev, HttpError, resolve);
+  assert.deepEqual([same.map, same.spot.name, same.spot.lat, same.spot.lng, n], ["unchanged", "駅", 35.1, 139.1, 0]);
+  assert.equal((await applyMapUrl({ mapUrl: "https://maps.app.goo.gl/Other" }, prev, HttpError, resolve)).map, "updated");
+  assert.equal((await applyMapUrl({ mapUrl: URL1 }, { ...prev, lat: null }, HttpError, resolve)).map, "updated");
   assert.equal(n, 2);
 });
 
-test("保存: URLが無ければ、何もしない(取りに行かない)", async () => {
-  const r = await applyMapUrl({ name: "駅", lat: 1, lng: 2 }, null, HttpError, async () => { throw new Error("呼ばれないはず"); });
+test("保存: URLが無いスポットは、位置と名前があれば、そのまま保存する(従来のスポット)。なければ断る", async () => {
+  const never = async () => { throw new Error("呼ばれないはず"); };
+  const r = await applyMapUrl({ name: "駅", lat: 1, lng: 2 }, null, HttpError, never);
   assert.deepEqual([r.map, r.spot.lat], ["none", 1]);
+  await assert.rejects(applyMapUrl({ name: "駅", lat: null, lng: null }, null, HttpError, never), (e) => e.statusCode === 400 && /GoogleマップのURL/.test(e.message));
+  await assert.rejects(applyMapUrl({ name: "", lat: 1, lng: 2 }, null, HttpError, never), { statusCode: 400 });
 });
 
-test("保存: 取れなかったとき、座標と名前があれば保存は通して理由を返す。なければ断る。名前が決まらなくても断る", async () => {
+test("保存: 取れなかったときは、保存を断る(座標が古いまま残さない)。施設名がなければ断る。前の名前があれば、それを使う", async () => {
   const fail = (code) => async () => { throw new Error(code); };
-  const kept = await applyMapUrl({ name: "駅", lat: 35.2, lng: 139.2, mapUrl: URL1 }, null, HttpError, fail("FETCH"));
-  assert.deepEqual([kept.map, kept.spot.lat, /開けませんでした/.test(kept.message)], ["failed", 35.2, true]);
-  await assert.rejects(applyMapUrl({ name: "", lat: null, lng: null, mapUrl: URL1 }, null, HttpError, fail("FETCH")), (e) => e.statusCode === 502);
-  await assert.rejects(applyMapUrl({ name: "駅", lat: null, lng: null, mapUrl: URL1 }, null, HttpError, fail("NOCOORDS")), (e) => e.statusCode === 400 && /読み取れません/.test(e.message));
-  await assert.rejects(applyMapUrl({ name: "", lat: null, lng: null, mapUrl: URL1 }, null, HttpError, async () => ({ ...found, name: "" })), (e) => e.statusCode === 400 && /名前を入れて/.test(e.message));
+  const prev = { name: "駅", lat: 35.1, lng: 139.1, mapUrl: URL1 };
+  const other = "https://maps.app.goo.gl/Other";
+  await assert.rejects(applyMapUrl({ name: "駅", lat: 35.1, lng: 139.1, mapUrl: other }, prev, HttpError, fail("FETCH")), (e) => e.statusCode === 502 && /開けませんでした/.test(e.message));
+  await assert.rejects(applyMapUrl({ mapUrl: URL1 }, null, HttpError, fail("NOCOORDS")), (e) => e.statusCode === 400 && /読み取れません/.test(e.message));
+  const noName = async () => ({ ...found, name: "" });
+  await assert.rejects(applyMapUrl({ mapUrl: URL1 }, null, HttpError, noName), (e) => e.statusCode === 400 && /施設名がありません/.test(e.message));
+  const kept = await applyMapUrl({ mapUrl: other }, prev, HttpError, noName);
+  assert.deepEqual([kept.map, kept.spot.name], ["updated", "駅"]);
 });
 
 test("ルート: POST /staff/spot は、地図を反映してから保存し、結果の種類を返す", async () => {
@@ -108,6 +114,6 @@ test("ルート: POST /staff/spot は、地図を反映してから保存し、�
   assert.equal(route.path, "/staff/spot");
   const r = await route.run({ body: { index: 0, spot: { name: "", lat: null, lng: null, mapUrl: "https://maps.app.goo.gl/New" } } });
   assert.deepEqual([r.ok, r.map, saved[0][0], saved[0][1].name, saved[0][1].lat], [true, "updated", 0, "仙川駅", 35.66171]);
-  const add = await route.run({ body: { spot: { name: "新しい場所", lat: 3, lng: 4 } } });
+  const add = await route.run({ body: { spot: { name: "既存の場所", lat: 3, lng: 4 } } });
   assert.deepEqual([add.map, saved[1][0]], ["none", null]); // 追加は、indexなし
 });
