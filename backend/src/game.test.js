@@ -639,6 +639,16 @@ test("streetViewとmapsApiKeyは、形式を検証する", () => {
   assert.throws(() => run({}, { mapsApiKey: "bad key" }), /mapsApiKey/);
 });
 
+test("スポットの mapUrl は任意。GoogleマップのhttpsのURLだけを保存できる(#435)", () => {
+  const { validate } = require("./content");
+  const run = (mapUrl) => validate({ meta: course.meta, spots: [{ ...course.spots[0], mapUrl }, ...course.spots.slice(1)] });
+  assert.doesNotThrow(() => run(undefined));
+  assert.doesNotThrow(() => run("https://maps.app.goo.gl/AbCd1234"));
+  for (const bad of ["http://maps.app.goo.gl/x", "https://evil.example/maps", "javascript:alert(1)", 123, "https://maps.app.goo.gl/" + "a".repeat(400)]) {
+    assert.throws(() => run(bad), /mapUrl/, String(bad));
+  }
+});
+
 // 自動の協力(#300): 部屋なし。同じスポットで、2秒以内に、人数分が振ると、全員が1回ずつ数える
 test("自動の協力: 同時に振った人だけが数える。ずれたら数えない。それぞれが先へ進む", async () => {
   const clock = { t: 1_000_000 };

@@ -69,6 +69,9 @@
   <button id="enew" hidden>＋ 問題を追加する</button>
   <div id="eform" hidden>
     <h1 id="etitle" style="font-size:16px;margin-top:14px"></h1>
+    <label class="f" for="f-mapurl">GoogleマップのURL（地図アプリの「共有」からコピーした https://maps.app.goo.gl/…）</label><input class="f" id="f-mapurl" inputmode="url" placeholder="https://maps.app.goo.gl/…">
+    <button id="f-resolve" class="sub">地図から、座標と名前を取得する</button>
+    <a id="f-maplink" class="mute" href="#" target="_blank" rel="noopener noreferrer" hidden>地図で確認する（別のタブで開く）</a>
     <label class="f" for="f-name">スポットの名前</label><input class="f" id="f-name">
     <label class="f" for="f-lat">緯度</label><input class="f" id="f-lat" inputmode="decimal" placeholder="35.66">
     <label class="f" for="f-lng">経度</label><input class="f" id="f-lng" inputmode="decimal" placeholder="139.58">
@@ -404,6 +407,7 @@ function openForm(i) {
   E.index = i; const sp = i === null ? {} : E.spots[i];
   $("etitle").textContent = i === null ? "問題を追加する" : (i + 1) + "問目を編集する";
   $("f-name").value = sp.name || ""; $("f-lat").value = sp.lat != null ? sp.lat : ""; $("f-lng").value = sp.lng != null ? sp.lng : "";
+  $("f-mapurl").value = sp.mapUrl || ""; syncMapLink();
   $("f-indoor").checked = Boolean(sp.indoor); $("f-radius").value = sp.radius || ""; $("f-intro").value = sp.intro || ""; $("f-question").value = sp.question || "";
   $("f-answers").value = (sp.answers || []).join("\n"); $("f-hints").value = (sp.hints || []).join("\n");
   $("f-image").value = sp.image || ""; $("f-imagealt").value = sp.imageAlt || ""; showPreview();
@@ -451,6 +455,7 @@ function syncAction() { const t = $("f-action").value; $("f-actionn").hidden = $
   $("f-players").hidden = $("f-playersl").hidden = t !== "shake"; $("f-actionl").textContent = t === "shake" ? "振る回数" : "じっとする秒数"; }
 function collectSpot() {
   const sp = { name: $("f-name").value.trim(), lat: parseFloat($("f-lat").value), lng: parseFloat($("f-lng").value), question: $("f-question").value.trim(), answers: lines($("f-answers").value) };
+  if ($("f-mapurl").value.trim()) sp.mapUrl = $("f-mapurl").value.trim();
   if ($("f-intro").value.trim()) sp.intro = $("f-intro").value.trim();
   const h = lines($("f-hints").value); if (h.length) sp.hints = h;
   const r = parseInt($("f-radius").value, 10); if (r > 0) sp.radius = r;
@@ -479,9 +484,29 @@ $("f-file").onchange = async () => {
   } catch (e) { $("emsg").textContent = e.message; } finally { $("f-file").value = ""; }
 };
 $("f-cancel").onclick = () => { $("eform").hidden = true; };
+// 確認用のリンク。地図のURLがあればそれを、なければ、緯度・経度から作る(運営だけが見る。参加者の画面には出さない)
+function syncMapLink() {
+  const a = $("f-maplink"), url = $("f-mapurl").value.trim(), lat = parseFloat($("f-lat").value), lng = parseFloat($("f-lng").value);
+  const href = /^https:\/\/(maps\.app\.goo\.gl|www\.google\.com|maps\.google\.com|goo\.gl)\//.test(url) ? url : Number.isFinite(lat) && Number.isFinite(lng) ? "https://www.google.com/maps?q=" + lat + "," + lng : "";
+  a.hidden = !href; if (href) a.href = href;
+}
+$("f-mapurl").oninput = syncMapLink; $("f-lat").oninput = syncMapLink; $("f-lng").oninput = syncMapLink;
+$("f-resolve").onclick = async () => {
+  const url = $("f-mapurl").value.trim();
+  if (!url) { $("emsg").textContent = "GoogleマップのURLを入れてください"; return; }
+  $("emsg").textContent = "取得しています…";
+  try {
+    const r = await staffApi("/staff/spot/resolve", "POST", { url });
+    $("f-lat").value = r.lat.toFixed(5); $("f-lng").value = r.lng.toFixed(5);
+    const cur = $("f-name").value.trim();
+    if (r.name && r.name !== cur && (!cur || confirm("スポットの名前を「" + r.name + "」に変えますか？（いまは「" + cur + "」）"))) $("f-name").value = r.name;
+    syncMapLink();
+    $("emsg").textContent = "取得しました（緯度 " + r.lat.toFixed(5) + "・経度 " + r.lng.toFixed(5) + (r.name ? "・" + r.name : "・施設名は取れませんでした") + "）。「保存する」を押すと反映されます";
+  } catch (e) { $("emsg").textContent = e.message; }
+};
 $("f-here").onclick = () => {
   if (!navigator.geolocation) { $("emsg").textContent = "この端末では、位置情報が使えません"; return; }
-  navigator.geolocation.getCurrentPosition((p) => { $("f-lat").value = p.coords.latitude.toFixed(5); $("f-lng").value = p.coords.longitude.toFixed(5); $("emsg").textContent = "位置を入れました（誤差 約" + Math.round(p.coords.accuracy) + "m）"; },
+  navigator.geolocation.getCurrentPosition((p) => { $("f-lat").value = p.coords.latitude.toFixed(5); $("f-lng").value = p.coords.longitude.toFixed(5); syncMapLink(); $("emsg").textContent = "位置を入れました（誤差 約" + Math.round(p.coords.accuracy) + "m）"; },
     () => { $("emsg").textContent = "位置を取得できませんでした"; }, { enableHighAccuracy: true, timeout: 20000 });
 };
 $("f-save").onclick = async () => {
