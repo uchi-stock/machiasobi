@@ -1,3 +1,10 @@
+# [1.24.0](https://github.com/uchi-stock/machiasobi/compare/v1.23.1...v1.24.0) (2026-12-17)
+
+
+### Features
+
+* 棚卸しで進められる変更をまとめる ([#463](https://github.com/uchi-stock/machiasobi/issues/463)) ([be20354](https://github.com/uchi-stock/machiasobi/commit/be20354643bee13122030b178ced84db1e34f6ef)), closes [#462](https://github.com/uchi-stock/machiasobi/issues/462)
+
 ## [1.23.1](https://github.com/uchi-stock/machiasobi/compare/v1.23.0...v1.23.1) (2026-12-17)
 
 
