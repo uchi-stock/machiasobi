@@ -30,6 +30,24 @@ test("離れているときは問題を出さず、方位と距離だけ返す",
   await assert.rejects(() => g.answer("u", "いち"), { status: 409 });
 });
 
+test("簡易表示のあいだは、距離を返さず、方向と強さの段階だけ返す(#379)", async () => {
+  const simpleCourse = { ...course, meta: { ...course.meta, radarSimpleUntil: 1 } };
+  const g = createGame(createMemoryRepo(simpleCourse));
+  await g.setRole("u", "A役");
+  const far = await g.locate("u", { lat: 35.01, lng: 139.0, accuracy: 10 }); // 約1.1km先
+  assert.equal(far.status, "far");
+  assert.equal(far.distance, undefined);
+  assert.equal(far.strength, 1);
+  assert.equal(typeof far.bearing, "number");
+  const near = await g.locate("u", { lat: 35.001, lng: 139.0, accuracy: 10 }); // 約110m先
+  assert.equal(near.distance, undefined);
+  assert.equal(near.strength, 3);
+  // シェアで解放済みなら、簡易表示の期間でも距離を返す
+  const full = await g.locate("u", { lat: 35.001, lng: 139.0, accuracy: 10 }, true);
+  assert.ok(full.distance > 100);
+  assert.equal(full.strength, undefined);
+});
+
 test("精度が悪いときは再取得を促す", async () => {
   const g = make();
   await g.setRole("u", "A役");
