@@ -1,3 +1,10 @@
+## [1.23.1](https://github.com/uchi-stock/machiasobi/compare/v1.23.0...v1.23.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **radar:** 簡易表示では距離をサーバーから返さない ([#453](https://github.com/uchi-stock/machiasobi/issues/453)) ([7ff8dcd](https://github.com/uchi-stock/machiasobi/commit/7ff8dcdc406d5996184161c4ad3c946496019a70)), closes [#379](https://github.com/uchi-stock/machiasobi/issues/379)
+
 # [1.23.0](https://github.com/uchi-stock/machiasobi/compare/v1.22.0...v1.23.0) (2026-12-15)
 
 
