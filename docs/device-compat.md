@@ -13,7 +13,11 @@
 | 音声認識 | 声で答える | ボタンを出さない。文字で答えられる | `hooks.ts`（`getSpeechRec`） | `hooks.test.tsx` |
 | 保存領域（localStorage） | 許可済みの記録・端末トークン・通知の連携の表示 | 保存できなくても、表示は崩れない。端末トークンが保存できないと、再開はできない | `api.ts`・`LineNotify.tsx` | `api.test.ts`・`LineNotify.test.tsx` |
 | 画面を見ているか（visibilityState） | 進行の通知の確認 | 見えていない間は、確認しない | `feed.ts` | `feed.test.tsx` |
-| 画面を消さない（Wake Lock） | 歩いている間 | 呼ばない（共通部品の模範実装） | `shared/hooks/useWakeLock.js` | dev-standards側 |
+| 方位センサー（DeviceOrientation） | レーダーの向きを、端末の向きに合わせる | 北が上のまま。iPhoneは、最初の操作で許可を求める。拒否・非対応でも、遊べる | `heading.ts` | `heading.test.ts` |
+| 共有メニュー（Web Share・画像つき） | Instagramへ、画像つきで共有する（Issue #394） | ボタンを出さない。画像の保存と、文面のコピーで代える | `components/ShareLinks.tsx` | `components/ShareLinks.test.tsx` |
+| クリップボード | シェアする文面のコピー | コピーのボタンを出さない。文面は、画面から手で写せる | `components/PreMode.tsx`・`components/ShareLinks.tsx` | 各テスト |
+| 画像の選択 | Instagramのスクリーンショットの提出（Issue #363） | 提出できない。Xの投稿URLの提出は、使える | `components/PreMode.tsx` | `components/PreMode.test.tsx` |
+| 外部スクリプトの読み込み | ストリートビューの表示（Issue #291） | 読み込めない旨を出す。地図の鍵が未設定なら、使わない | `streetview.ts` | `streetview.test.ts` |
 
 ## 方針
 
@@ -30,3 +34,6 @@
 3. 振る場面で、センサーの許可を拒否しても、タップで進めること
 4. 音を鳴らす場面で、効果音が出ること（消音スイッチの影響も見る）
 5. レーダーで、端末の向きに合わせて、気配の方向が回ること（iPhoneは、最初に画面へ触れたときの許可を、許可と拒否の両方で。拒否・非対応のときは、北が上のままであること）
+6. プレ参加で、Xの投稿URLの提出と、Instagramのスクリーンショットの提出（写真の選択・撮影のどちらでも）ができること。LINE内ブラウザでも、画像を選べること
+7. 共有で、Xの投稿画面が開くことと、Instagram向けの画像の保存・共有メニュー（出る端末と出ない端末の両方）で進めること
+8. ランディングから「遊ぶ」で、プレイ画面へ移ること。経路つきのリンク（`src`）で開いても、同じであること

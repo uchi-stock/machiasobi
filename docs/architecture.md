@@ -1,13 +1,13 @@
-# 構成・データ・APIの設計（第1段階）
+# 構成・データ・APIの設計
 
-仙川謎解きの、第1段階の技術設計をまとめる。決定の経緯は、Issue #43・#44・#45・#46・#48を参照する。
+仙川謎解きの技術設計をまとめる。決定の経緯は、Issue #43・#44・#45・#46・#48を参照する。
 
 ## 決定事項
 
 - バックエンドは、dev-standardsの標準どおり。OSLS + API Gateway（HTTP API）+ Lambda + DynamoDBにする
 - 鬼太郎は、まだ使わない。B案（オリジナルのみ）で進める
 - スポット数・実施時期は、未定。コンテンツは、任意の件数を扱える形にする
-- ログインは、まだ入れない。参加者は、端末ごとのトークンで識別する。LINEログイン（LIFF）との紐づけは、別Issueで扱う
+- 参加者は、端末ごとのトークンで識別し、ログインなしで最後まで遊べる。LINE連携は、進行通知とレーダー解放の引き継ぎのためだけに使う。運営画面は、LINEログインとスタッフ名簿で認証する
 
 ## 構成
 
@@ -54,7 +54,7 @@
 | `POST /action` | 動作で進むスポット（振る・じっとする）。`start`→`done`の経過時間を、サーバーで判定する |
 | `POST /survey` | 完走後の1タップ2問（また歩きたい／知らなかった街の話があった）。1人1回。はい・いいえの件数だけを数える |
 | `POST /coop/auto/pulse`・`GET /coop/auto/state`・`POST /coop/auto/solo`・`POST /coop/auto/finish` | 協力の出題（複数人で、同時に振る）。合言葉も開始ボタンも要らない。同じスポットで、2秒以内に、必要な人数が振ると、振った全員が1回ずつ数える。テストモードは、一人でも数える。仲間がいないときは、ヒントを使い切り、待って1分たてば、一人で数えられる（`solo`） |
-| `POST /coop/open`・`/coop/join`・`GET /coop/state`・`POST /coop/pulse`・`/coop/solo`・`/coop/finish` | 合言葉（4けた）でペアになる旧方式。画面からは使わない。整理は #300 のTODO |
+| `POST /coop/open`・`/coop/join`・`GET /coop/state`・`POST /coop/pulse`・`/coop/solo`・`/coop/finish` | 合言葉（4けた）でペアになる旧方式。画面からは使わない。互換のために残す（#300） |
 | `POST /hint` | ヒントを1段階開く。使い切ると、ほかの役の手がかりも返す（ソロの救済） |
 | `POST /final` | 最後の合言葉。正解で、引換コードを発行する |
 | `POST /staff/image` | 運営用。出題の画像を登録する（縮小済みのJPEG等のbase64）。JPEG・PNG・WebPで300KBまで。`u/<id>`を返す |
@@ -66,12 +66,21 @@
 | `GET /staff/players` | 運営用。参加者と進捗の一覧(匿名の短い識別子・役・進んだ地点・ヒントの段階・最終操作の時刻・クリアの有無)。答え・引換コードは返さない。最大500人 |
 | `GET /staff/stats` | 運営用。開始・完走・完走率・所要時間の中央値・引換率・時間帯別の開始・体験後の質問・つぶやき/記憶の件数と、スポットごとの到達・正解・ヒント・救済、店ごとの来店（個人を特定しない） |
 | `POST /staff/redeem` | 窓口用。引換コードの確認と、使用済み処理（スタッフ認証が要る） |
+| `GET /landing`・`POST /landing/hit` | ランディングの公開内容（認証なし。個人情報・秘密は含めない）と、表示・「遊ぶ」の件数（経路別。Issue #365・#413） |
+| `POST /share/click` | 共有アイコン（X・Instagram）を押した件数（経路別。投稿そのものは数えられない） |
+| `GET /share/campaigns`・`POST /share/submit`・`POST /share/screenshot` | プレ参加のお題の一覧、Xの投稿URLの提出、Instagramのスクリーンショットの提出（Issue #358・#363）。成功すると、レーダーが解放される（#379） |
+| `GET /staff/share/campaigns`・`POST /staff/share/campaign` | 運営用。プレ参加のお題の一覧と保存 |
+| `GET /staff/share/reviews`・`POST /staff/share/review/image`・`POST /staff/share/review` | 運営用。手動確認のスクリーンショットの一覧（画像なし）・画像の取得・承認／却下。判断のあと、画像は消える |
+| `POST /feed`・`POST /link`・`POST /unlink` | 他の参加者の進行の画面内通知と、LINE通知の連携・解除（[`notifications.md`](notifications.md)） |
+| `GET /staff/tweets`・`POST /staff/tweets/decision`・`GET /staff/memories`・`POST /staff/memories/decision`・`GET /staff/history` | 運営用。つぶやきと町の記憶の確認・承認／却下、botの会話の履歴 |
+| `GET /staff/alert`・`POST /staff/alert` | 運営用。エラー通知の経路（LINE／メール／併用）と送り先の設定（Issue #352）。アドレスは、DBにだけ保存する |
+| `POST /restart` | 進捗を最初に戻す |
 
 位置判定は、次のとおり。
 
 - 精度が50mを超える位置は、再取得を促す
 - 半径は、スポットごとに設定でき、標準は50m
-- 離れているときは、距離（10m単位）と方位だけを返す
+- 離れているときは、方位を返す。距離（10m単位）は、レーダーが解放されているか、簡易表示の段階を過ぎたときにだけ返す
 
 ## コンテンツの更新
 
@@ -204,6 +213,9 @@
 | 店ごとの来店 | 店先のQRを読んだ回数 |
 | 体験後の質問 | 「また歩きたい」「知らなかった街の話はあった」への、はい・いいえ。任意・1人1回 |
 | つぶやき・記憶 | 承認・確認待ち・却下・要約済みのつぶやきと、公開・確認待ちの記憶の件数（原文は、読まない） |
+| ランディング | 表示と「遊ぶ」を押した件数（経路別。Issue #365・#413） |
+| 共有・プレ参加 | 共有アイコンを押した件数（X・Instagram別）、投稿の申請、レーダーを解放した人数 |
+| 経路別 | 経路ごとの表示・開始・完走・引換・共有（[`traffic-source-design.md`](traffic-source-design.md)） |
 
 まだ取れていないもの: LINE友だち数（LINEのInsight APIが要る）、初来店率、協力店の売上の前後比較（店主へのヒアリング）。
 
