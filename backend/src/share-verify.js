@@ -118,7 +118,7 @@ async function verifyShare({ postUrl, campaign, fetchImpl }) {
   const target = String(campaign.targetSns || "").toUpperCase();
   if (target && target !== "ANY" && target !== post.sns) return { status: "REJECTED", reason: "SNS_NOT_TARGET" };
   if (post.sns === "X") return { sns: "X", ...(await verifyX(post, campaign, { fetchImpl })), postKey: `X#${post.postId}` };
-  // Instagramは、Metaのアプリの登録後に対応する（#358）。それまでは、不正扱いにしない
+  // Instagramの投稿URLは、ここでは検証しない。スクリーンショットの提出で判断する（#363）。不正扱いにはしない
   return { sns: post.sns, status: "PENDING", reason: "SNS_NOT_SUPPORTED_YET", postKey: `${post.sns}#${post.postId}` };
 }
 
