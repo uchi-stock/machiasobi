@@ -27,6 +27,8 @@
 | [協力店の店主さまへ](docs/shop-guide.md) | 店先にお願いすること。店主向けの1枚の説明 |
 | [ポスターと案内の文面（案）](docs/poster-copy.md) | ポスター・友だち追加の案内の文面 |
 | [運営の作業と期間の設定](docs/operations.md) | 非エンジニアの運営作業、開催期間の設定、更新が止まったときの扱い |
+| [開発基盤の移管チェックリスト](docs/migration-checklist.md) | GitHub Organization・AWSを運営側へ移すときに、変わるもの・確認するもの（Issue #353） |
+| [連絡と記録の置き場（案）](docs/communication.md) | Slack・Issue・docsの役割分担と、連携の前に決めること（Issue #354） |
 | [端末・環境による差](docs/device-compat.md) | 差が出る機能の一覧、非対応時の動作、実機で確認する項目 |
 | [進行の通知（画面内・LINE）](docs/notifications.md) | 他の参加者の進行の知らせ。送る相手・送らない相手、LINE連携の流れ、保存するもの |
 | [音響演出のシーン定義（試作）](docs/audio-scenes.md) | シーン定義の形式、再生の土台、実音源へ替える手順（#276） |
@@ -48,6 +50,18 @@
 | 資料 | 内容 |
 | --- | --- |
 | [仙川 千の釜の謎 テスト用 答え一覧](https://claude.ai/artifact/VPKEhR6Wx19UHYJjz4G1HF) | 7スポットの問題・答え・ヒント・役別の手がかり・事実の裏取りの状況（非公開） |
+
+## ローカルでの確認
+
+変更をpushする前に、関係する範囲を確認する。
+
+| 範囲 | コマンド |
+| --- | --- |
+| ルートのlint（backend・bot・siteなど） | `npx eslint . --max-warnings 0` |
+| backendのテスト | `cd backend && npm ci && npm test`（カバレッジつき。テストだけなら `node --test src/*.test.js scripts/*.test.js`） |
+| botのテスト | ルートで `npm test` |
+| frontendのテストとlint | `cd frontend && npm ci && npm test && npm run lint` |
+| 画面の回帰テスト | `cd e2e && npm ci && npm run build && npm run test:e2e`（Playwrightのブラウザが要る） |
 
 ## 開発の進め方
 

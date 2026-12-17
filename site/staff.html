@@ -139,7 +139,7 @@
     <label class="f" for="m-mode">イベントのモード（アプリ全体が、すぐに切り替わる）</label>
     <select class="f" id="m-mode">
       <option value="day">当日モード（本編の謎解き）</option>
-      <option value="pre">プレ参加モード（お題をシェアして、ポイントをためる）</option>
+      <option value="pre">プレ参加モード（お題をシェアして、レーダーを解放する）</option>
     </select>
     <label class="f"><input type="checkbox" id="m-rain" style="width:auto;margin-right:8px">雨天コース(屋内のスポットだけを案内する。始まる前に切り替える。遊んでいる途中で変えると、進み方がずれる)</label>
     <label class="f"><input type="checkbox" id="m-test" style="width:auto;margin-right:8px">テストモード（「テスト用」ボタンで、現地に行かず進める。公開の前に、切る）</label>
@@ -175,7 +175,7 @@
 
 <details class="card menu" id="campCard">
   <summary>プレ参加のお題（キャンペーン）</summary>
-  <p class="mute">プレ参加モード（設定の「イベントのモード」）で、参加者に出すお題。参加者が、お題の投稿のURLを出すと、当日のレーダーが、距離つきで使えるようになる（LINE連携に結びつく）。いまは、Xの投稿だけを確かめられる（Instagramは準備中）。当日の前は方向だけにするには、設定の「レーダーの見た目」で、序盤を「方向と強さだけ」にする。</p>
+  <p class="mute">プレ参加モード（設定の「イベントのモード」）で、参加者に出すお題。参加者が、お題の投稿を出すと、当日のレーダーが、距離つきで使えるようになる（LINE連携に結びつく）。Xは投稿のURL、Instagramは投稿画面のスクリーンショットで確かめる。自動判定で確信できないスクリーンショットは、上の「Instagramのスクリーンショットの確認」に回る。当日の前は方向だけにするには、設定の「レーダーの見た目」で、序盤を「方向と強さだけ」にする。</p>
   <div id="camp-list"></div>
   <button id="camp-reload" class="sub" type="button">最新にする</button>
   <h2 style="font-size:16px;margin-top:16px" id="camp-title">お題を追加する</h2>
@@ -805,7 +805,7 @@ const toMs = (v) => (v ? Date.parse(v + ":00" + JST) : 0);
 // ミリ秒を、日本時間の datetime-local の値(YYYY-MM-DDTHH:mm)にする
 const fromMs = (ms) => (ms ? new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 16) : "");
 function fillCampaign(c) {
-  const v = c || { points: 100, maxPerUser: 1, isActive: true, requiredHashtags: ["#おらほ祭り"] }; // 新しいお題には、公式のハッシュタグを、初期値で入れる
+  const v = c || { maxPerUser: 1, isActive: true, requiredHashtags: ["#おらほ祭り"] }; // 新しいお題には、公式のハッシュタグを、初期値で入れる
   $("cp-id").value = v.id || ""; $("cp-id").readOnly = Boolean(c); $("cp-name").value = v.name || ""; $("cp-prompt").value = v.prompt || "";
   $("cp-text").value = v.requiredText || ""; $("cp-tags").value = (v.requiredHashtags || []).join("\n"); $("cp-url").value = v.requiredUrl || "";
   $("cp-start").value = fromMs(v.startsAt); $("cp-end").value = fromMs(v.endsAt);

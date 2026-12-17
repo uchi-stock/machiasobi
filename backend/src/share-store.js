@@ -1,15 +1,15 @@
 "use strict";
 
-// SNSシェアのポイント（Issue #358）の保存先。DynamoDB（単一テーブル）。PK/SKの構成:
+// SNSシェア（Issue #358・#363）と、報酬のレーダー解放（#379）の保存先。DynamoDB（単一テーブル）。PK/SKの構成:
 //   SHARECAMP#<id> / C                … キャンペーン
 //   SHAREPOST#<SNS>#<投稿ID> / P       … 付与済みの投稿（一意。同じ投稿の使い回しを防ぐ）
 //   SHARECNT#<キャンペーン>#<user> / N … ユーザーごとの取得回数
-//   POINTS#<user> / BAL               … ポイント残高
-//   PTX#<user> / <時刻>#<申請ID>        … ポイント台帳（EARN）。台帳を正とする
+//   RADAR#<user> / R                  … レーダー解放の権利（参加者IDに結びつく）
+//   RADARL#<LINEユーザーID> / R         … レーダー解放の権利（LINE連携に結びつく。端末が変わっても引き継ぐ）
 //   SHARESUB#<user> / <時刻>#<申請ID>   … 検証の履歴（成功以外も残す）
 //   SHAREATT#<user> / <日付>           … 1日の申請の回数（レート制限）。TTLで消える
 //   SHAREREV#<id> / R                 … 手動確認に回したスクリーンショット(Instagram)。確認が終わると消す。TTLでも消える
-// SNSのアカウント名・投稿者は、保存しない（個人情報の扱いが未決。#358）
+// Xの投稿者のアカウント名は、申請の履歴に保存する。Instagramは保存しない（docs/privacy.md）
 const DAY_SEC = 86400;
 const clip = (s, n) => String(s || "").slice(0, n);
 
@@ -72,7 +72,7 @@ function createDynamoShareStore({ tableName, client } = {}) {
         throw e;
       }
     },
-    // 検証が成功したときの付与。投稿の一意性・取得回数の上限・残高・台帳を、1つのトランザクションで書く（二重付与の防止）
+    // 検証が成功したときの付与。投稿の一意性・取得回数の上限・レーダー解放の権利・履歴を、1つのトランザクションで書く（二重付与の防止）
     async award(args) {
       try {
         await doc.send(new TransactWriteCommand({ TransactItems: awardItems(tableName, args) }));
