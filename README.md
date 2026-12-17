@@ -59,7 +59,7 @@
 
 ## ローカルでの確認
 
-変更をpushする前に、関係する範囲を確認する。
+変更をpushする前に、関係する範囲を確認する。まとめて確認する場合は、ルート・backend・frontendで `npm ci` したうえで、ルートで `npm run preflight` を実行する（lint・bot/backend/frontendのテスト・frontendのbuild。画面の回帰テストは含まない）。
 
 | 範囲 | コマンド |
 | --- | --- |
