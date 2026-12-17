@@ -10,7 +10,7 @@ GitHub OrganizationとAWSアカウントを、運営側へ移すときに、変�
 - [ ] 公開／非公開の設定。非公開にする場合は、CIの無料枠と実行時間の見積もりを先に行う
 - [ ] GitHub ActionsのSecrets（AWS・LINE・LLM・予備の合言葉など）。移管で引き継がれるかを確認し、引き継がれないものは、移管先で登録し直す。組織レベルのSecretsは、移管先の組織で用意する
 - [ ] Actionsの権限（リリース・Issue起票・Pages配信に使う `GITHUB_TOKEN` の権限と、workflowごとの `permissions`）
-- [ ] ワークフローの動作確認: CI、CD（semantic-release）、API・bot・hostingのデプロイ、GitHub Pagesの転送、CodeQL、健康チェック（異常時にIssueを起こす）、オーナー登録の受付
+- [ ] ワークフローの動作確認: CI、CD（semantic-release）、API・bot・hostingのデプロイ、GitHub Pagesの転送、CodeQL、健康チェック、オーナー登録の受付
 - [ ] Renovateアプリの有効化。設定は `renovate.json` で、dev-standardsのプリセットを参照する
 - [ ] dev-standardsのsubmodule（`.gitmodules`）と、Renovateの参照先が、移管後も読めること。非公開にする場合は、submodule側の権限も確認する
 - [ ] ブランチ保護・必須レビューなどのリポジトリ設定（移管で引き継がれる範囲を確認する）
