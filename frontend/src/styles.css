@@ -1,5 +1,6 @@
 :root { --bg:#10151f; --fg:#e8ecf3; --mute:#8b96a8; --acc:#4fd1c5; --card:#1a2231; --warn:#f6ad55; }
-body { background:var(--bg); color:var(--fg); padding:16px; padding-bottom:40px; font-size:16px; line-height:1.6; }
+/* セーフエリア: viewport-fit=coverのため、ノッチ・ホームインジケータと重ならないよう余白へenv()を足す（issue #462） */
+body { background:var(--bg); color:var(--fg); padding:calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); font-size:16px; line-height:1.6; }
 h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:17px; margin:0 0 8px; }
 .mute { color:var(--mute); font-size:14px; }
 .card { background:var(--card); border-radius:12px; padding:16px; margin:12px 0; }
@@ -24,4 +25,4 @@ canvas { width:100%; max-width:320px; display:block; margin:8px auto; }
 #me img { width:40px; height:40px; border-radius:50%; object-fit:cover; background:#2a3548; }
 
 /* 他の参加者の進行の知らせ(画面の上に、数秒だけ出す) */
-#feed-toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 999px; background: #2a3548; color: var(--fg, #e8ecf3); font-size: 14px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); z-index: 50; pointer-events: none; }
+#feed-toast { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 999px; background: #2a3548; color: var(--fg, #e8ecf3); font-size: 14px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); z-index: 50; pointer-events: none; }

@@ -4,6 +4,10 @@ module.exports = defineConfig({
   testDir: "./tests",
   timeout: 60000,
   workers: 1,
+  // CIでは再試行し、再試行で通ったテストは不安定なテストとして扱う（issue #462）。
+  // ローカルでは再試行せず、失敗をそのまま見る。onlyの付け忘れはCIで失敗させる
+  retries: process.env.CI ? 2 : 0,
+  forbidOnly: Boolean(process.env.CI),
   reporter: [["list"]],
   use: {
     baseURL: "http://localhost:8788",
