@@ -3,7 +3,7 @@
 const crypto = require("crypto");
 const { createPublic } = require("./public");
 const { normalizeSrc, createSourceCounter } = require("./source");
-const { distance, bearing, isCorrect } = require("./geo");
+const { distance, bearing, isCorrect, strengthOf } = require("./geo");
 const { buildItems } = require("./content");
 const { parseImage } = require("./image");
 const { createCoop } = require("./coop");
@@ -104,7 +104,8 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
     },
 
     // 位置を受け取り、スポットに着いたかを、サーバー側で判定する
-    async locate(userId, body) {
+    // radarFull: シェアでレーダーが解放済みか(#379)。簡易表示のあいだは、距離そのものを返さない
+    async locate(userId, body, radarFull = false) {
       const c = await course();
       requireOpen(c);
       const p = await load(userId);
@@ -124,7 +125,13 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
         }
         return atView(spot, p, c.meta);
       }
-      return { status: "far", distance: Math.round(d / 10) * 10, bearing: bearing({ lat, lng }, spot) };
+      const b = bearing({ lat, lng }, spot);
+      // 簡易表示(未解放で、解いた数が radarSimpleUntil 未満)では、方向と強さの段階だけを返す。
+      // 距離を返すと、画面で隠しても通信の中身で分かってしまう(#379)
+      if (!radarFull && p.index < (Number(c.meta.radarSimpleUntil) || 0)) {
+        return { status: "far", strength: strengthOf(d), bearing: b };
+      }
+      return { status: "far", distance: Math.round(d / 10) * 10, bearing: b };
     },
 
     async answer(userId, text) {

@@ -178,7 +178,8 @@ function buildRoutes(game, tweets, authorize, lineUser, radar = null) {
     staff("GET", "/staff/errors", async () => ok(await game.listClientErrors())),
     player("POST", "/group", (u, b) => game.setGroup(u, b.group).then(ok)),
     player("POST", "/role", (u, b) => game.setRole(u, b.role, b.src).then(ok)),
-    player("POST", "/locate", (u, b) => game.locate(u, b).then(ok)),
+    // 簡易表示のあいだ距離を返さないため、解放済みかどうかを渡す(#379)。判定に失敗したら未解放として扱う
+    player("POST", "/locate", async (u, b) => ok(await game.locate(u, b, radar ? await radar.entitled(u).catch(() => false) : false))),
     player("POST", "/answer", (u, b) => game.answer(u, b.answer).then(ok)),
     player("POST", "/action", (u, b) => game.action(u, b.phase).then(ok)),
     player("POST", "/survey", (u, b) => game.survey(u, b).then(ok)),

@@ -133,8 +133,17 @@ export function farMessage(distance: number): string {
   return distance > 150 ? "気配が強まってきた。" : "すぐ近くにいる。";
 }
 
+// 簡易表示では、サーバーは距離を返さず、強さの段階(1〜3)だけを返す(#379)。
+// 描画・音・文言は、これまでの距離の目安に置き換えて使う
+const STRENGTH_DISTANCE = [0, 500, 275, 100];
+export function distanceOf(loc: Json | null): number | null {
+  if (loc?.status !== "far") return null;
+  if (typeof loc.distance === "number") return loc.distance;
+  return STRENGTH_DISTANCE[Number(loc.strength)] ?? null;
+}
+
 function radarOf(loc: Json | null): { d: number | null; b: number } {
-  if (loc?.status === "far") return { d: loc.distance as number, b: loc.bearing as number };
+  if (loc?.status === "far") return { d: distanceOf(loc), b: loc.bearing as number };
   return { d: loc?.status === "at" ? 0 : null, b: 0 };
 }
 

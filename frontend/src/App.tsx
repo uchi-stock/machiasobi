@@ -11,12 +11,12 @@ import { askMotion } from "./motion";
 import { unlockAudio } from "./sfx";
 import { FeedToast } from "./feed";
 import { LineNotify } from "./LineNotify";
-import { ACK_KEY, ClosedCard, DeniedCard, DoneCard, EndCard, farMessage, GroupCard, Header, MemoriesCard, PermCard, PlayCard, RoleCard, ShopCard, TestCard, textOf, WarnCard } from "./screens";
+import { ACK_KEY, ClosedCard, DeniedCard, distanceOf, DoneCard, EndCard, farMessage, GroupCard, Header, MemoriesCard, PermCard, PlayCard, RoleCard, ShopCard, TestCard, textOf, WarnCard } from "./screens";
 
 // 位置を送り、結果から、画面に出すメッセージを決める
 function radarMessage(r: Json): string | null {
   if (r.status === "at") return "気配がとても濃い。";
-  if (r.status === "far") return farMessage(r.distance as number);
+  if (r.status === "far") return farMessage(distanceOf(r) ?? 500);
   if (r.status === "low_accuracy") return "位置が定まらない。空の開けた所で、少し待ってみよう。";
   return null;
 }
