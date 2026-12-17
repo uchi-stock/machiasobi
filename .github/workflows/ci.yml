@@ -79,6 +79,15 @@ jobs:
       # Google FontsのCDN読み込みが残っていないかを検査する(#462)
       enable_cdn_fonts_check: true
       cdn_fonts_mode: fail
+      # ルート直下の設定ファイルは、サブモジュールを取得しないjobでは、行き先のないシンボリックリンクになり、読めない。
+      # そのため、ルート全体でなく、ソースのディレクトリを指定する
+      cdn_fonts_paths: |
+        frontend
+        site
+        backend
+        bot
+        hosting
+        pages-redirect
       # ESLint設定が、規約の必須ルールをerrorで有効にしているかを検査する(#462)
       enable_eslint_rules_check: true
       eslint_rules_check_mode: fail
