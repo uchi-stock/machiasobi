@@ -1,4 +1,4 @@
-// プレ参加モード(#358)。当日の前に、お題の投稿をSNSでシェアして、投稿のURLを出すと、ポイントがたまる。
+// プレ参加モード(#358)。当日の前に、お題の投稿をSNSでシェアして、投稿のURLを出すと、レーダーが解放される。
 // 投稿は、直接は検知できない。出されたURLを、サーバーが公式の方法で確かめる
 import { useCallback, useEffect, useState } from "react";
 import { api, type Json } from "../api";
