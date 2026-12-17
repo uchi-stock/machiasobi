@@ -3,7 +3,7 @@
 const crypto = require("crypto");
 const { createPublic } = require("./public");
 const { normalizeSrc, createSourceCounter } = require("./source");
-const { distance, bearing, isCorrect } = require("./geo");
+const { distance, bearing, isCorrect, strengthOf } = require("./geo");
 const { buildItems } = require("./content");
 const { parseImage } = require("./image");
 const { createCoop } = require("./coop");
@@ -129,7 +129,7 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
       // 簡易表示(未解放で、解いた数が radarSimpleUntil 未満)では、方向と強さの段階だけを返す。
       // 距離を返すと、画面で隠しても通信の中身で分かってしまう(#379)
       if (!radarFull && p.index < (Number(c.meta.radarSimpleUntil) || 0)) {
-        return { status: "far", strength: d > 400 ? 1 : d > 150 ? 2 : 3, bearing: b };
+        return { status: "far", strength: strengthOf(d), bearing: b };
       }
       return { status: "far", distance: Math.round(d / 10) * 10, bearing: b };
     },

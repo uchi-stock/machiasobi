@@ -34,4 +34,11 @@ function isCorrect(input, answers) {
   return n !== "" && answers.some((a) => normalize(a) === n);
 }
 
-module.exports = { distance, bearing, normalize, isCorrect };
+// 距離から、レーダーの強さの段階（1〜3）を決める。簡易表示では距離そのものを返さない（#379）
+function strengthOf(d) {
+  if (d > 400) return 1;
+  if (d > 150) return 2;
+  return 3;
+}
+
+module.exports = { distance, bearing, normalize, isCorrect, strengthOf };
