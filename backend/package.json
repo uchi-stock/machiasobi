@@ -3,7 +3,8 @@
   "private": true,
   "version": "0.0.0",
   "scripts": {
-    "test": "c8 node --test src/*.test.js scripts/*.test.js"
+    "test": "c8 node --test src/*.test.js scripts/*.test.js",
+    "test:integration": "node --test integration/*.test.js"
   },
   "devDependencies": {
     "@aws-sdk/client-dynamodb": "^3.1181.0",
