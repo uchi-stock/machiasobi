@@ -28,6 +28,11 @@ jobs:
       # 画面の回帰テスト(Playwright)。技術構成の移行の安全網(#100)
       enable_e2e_test: true
       e2e_packages: '[{"dir":"e2e"}]'
+      # 結合テスト(#498): 保存層を、DynamoDB Localに通す。テストはbackend/integration/にある。
+      # 失敗すると、自動マージを止める
+      enable_integration_test: true
+      integration_test_dir: backend
+      integration_test_dynamodb_local: true
       # モジュール間の循環依存と、frontend/backendの越境importを検知する(#138)
       enable_architecture_check: true
       # コード重複の検知(jscpd)。標準の目標値は5%以下。現状は約1.1%(#139)
