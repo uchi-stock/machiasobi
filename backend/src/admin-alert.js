@@ -43,7 +43,7 @@ function createAdminNotifier({ repo, push, mailer, now = Date.now }) {
       if (!(await repo.claimAlert(`${kind}|${where}`, Math.floor(nowMs / 1000), GAP_SEC))) return false;
       const body = `種別: ${kind}\n場所: ${where}\n時刻: ${jst(nowMs)}（日本時間）`;
       const jobs = [];
-      if (to) jobs.push(() => push(to, `⚠️ システムエラー\n${body}`));
+      if (to) jobs.push(() => push(to, `\u26A0\uFE0F システムエラー\n${body}`));
       if (mail) jobs.push(() => mailer.send(mail, "[machiasobi] システムエラー", `システムエラー\n${body}`));
       return await sendEach(jobs);
     } catch (e) {
