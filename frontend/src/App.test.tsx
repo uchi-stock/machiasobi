@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { baseState } from "./stateFixture";
 
 // APIのURLは、読み込み時に決まる。テストでは、固定のURLを入れてから、画面を読み込む
 async function mountWith(state: Record<string, unknown>, extra: Record<string, unknown> = {}) {
@@ -28,7 +29,7 @@ async function mountWith(state: Record<string, unknown>, extra: Record<string, u
   return calls;
 }
 
-const base = { group: "child", role: null, roles: ["語り部", "探し手"], index: 0, total: 2, finished: false, done: false, surveyed: false, rewardCode: null };
+const base = baseState;
 
 describe("App", () => {
   beforeEach(() => localStorage.clear());
