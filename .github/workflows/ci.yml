@@ -63,6 +63,36 @@ jobs:
       enable_email_scan: true
       enable_workflow_security_check: true
       dynamodb_protection_mode: fail
+      # IaC(serverless.yml)の静的検査(checkov)。IAMの過剰な権限・S3の公開・HTTPSの未強制に絞る(#462)
+      enable_iac_check: true
+      iac_check_files: |
+        backend/serverless.yml
+        hosting/serverless.yml
+      # バックエンドが使うDynamoDBのコマンドに対応するIAM Actionの不足を検知する(#462)
+      enable_iam_actions_check: true
+      iam_actions_serverless_file: backend/serverless.yml
+      iam_actions_mode: fail
+      # CloudFrontにセキュリティヘッダーのポリシーが付いているかを検査する(#462)
+      enable_security_headers_check: true
+      security_headers_files: hosting/serverless.yml
+      security_headers_mode: fail
+      # Google FontsのCDN読み込みが残っていないかを検査する(#462)
+      enable_cdn_fonts_check: true
+      cdn_fonts_mode: fail
+      # ルート直下の設定ファイルは、サブモジュールを取得しないjobでは、行き先のないシンボリックリンクになり、読めない。
+      # そのため、ルート全体でなく、ソースのディレクトリを指定する
+      cdn_fonts_paths: |
+        frontend
+        site
+        backend
+        bot
+        hosting
+        pages-redirect
+      # ESLint設定が、規約の必須ルールをerrorで有効にしているかを検査する(#462)
+      enable_eslint_rules_check: true
+      eslint_rules_check_mode: fail
+      # workflowが、dev-standardsの共有workflowと重複していないかを検知する(#462)
+      enable_workflow_duplication_check: true
       dynamodb_protection_files: |
         backend/serverless.yml
         bot/template.yaml
