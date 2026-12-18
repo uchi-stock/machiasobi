@@ -1,3 +1,10 @@
+# [1.26.0](https://github.com/uchi-stock/machiasobi/compare/v1.25.1...v1.26.0) (2026-12-18)
+
+
+### Features
+
+* ask three optional profile questions after the survey and count them ([#410](https://github.com/uchi-stock/machiasobi/issues/410)) ([#491](https://github.com/uchi-stock/machiasobi/issues/491)) ([a3045c1](https://github.com/uchi-stock/machiasobi/commit/a3045c134ca5f9939eeaa2db3c0695f08adccb5b))
+
 ## [1.25.1](https://github.com/uchi-stock/machiasobi/compare/v1.25.0...v1.25.1) (2026-12-18)
 
 
