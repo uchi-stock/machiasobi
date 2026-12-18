@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { baseState } from "./stateFixture";
 import { locateFarFull } from "./locateFixture";
+import { shareCampaigns } from "./answerShareFixture";
 
 // APIのURLは、読み込み時に決まる。テストでは、固定のURLを入れてから、画面を読み込む
 async function mountWith(state: Record<string, unknown>, extra: Record<string, unknown> = {}) {
@@ -50,7 +51,7 @@ describe("App", () => {
   });
 
   it("運営画面でプレ参加モードにすると、本編のかわりに、プレ参加の画面を出す", async () => {
-    await mountWith({ ...base, eventMode: "pre" }, { "GET /share/campaigns": { campaigns: [], radar: true } });
+    await mountWith({ ...base, eventMode: "pre" }, { "GET /share/campaigns": { ...shareCampaigns, campaigns: [], radar: true } });
     expect(await screen.findByText("プレ参加")).toBeInTheDocument();
     await waitFor(() => expect(document.querySelector("#radar-status strong")?.textContent).toContain("距離つき"));
     expect(screen.queryByText("はじめる前に")).toBeNull();

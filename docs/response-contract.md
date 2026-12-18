@@ -16,8 +16,11 @@
 | `contract/state.json` | `GET /state`の応答の約束。画面が読む項目と、許す型の一覧 |
 | `contract/locate.json` | `POST /locate`の応答の約束。statusごとに、画面が読む項目と型を決める。「遠い」は、距離と強さの出し分けも決める |
 | `backend/src/contract.test.js` | `GET /state`の実際の応答が、約束を満たすことを確かめる |
+| `contract/answer.json` | `POST /answer`の応答の約束。不正解と、正解（進み具合の項目を含む） |
+| `contract/share.json` | シェアのAPI（キャンペーン一覧、投稿の提出）の応答の約束 |
 | `backend/src/contract-locate.test.js` | `POST /locate`の実際の応答が、約束を満たすことを確かめる |
-| `frontend/src/contract.test.ts` | テストの見本（`stateFixture.ts`、`locateFixture.ts`）が、約束を満たすことを確かめる |
+| `backend/src/contract-answer-share.test.js` | 回答とシェアの実際の応答が、約束を満たすことを確かめる |
+| `frontend/src/contract.test.ts` | テストの見本（`stateFixture.ts`・`locateFixture.ts`・`answerShareFixture.ts`）が、約束を満たすことを確かめる |
 
 - 約束の項目が、応答に無い、または型が違うと、テストが失敗する
 - 余分な項目は、許す。画面が読まない項目は、約束に書かない
@@ -28,10 +31,12 @@
 ## 項目を変えるとき
 
 1. バックエンドの応答を変えるときは、`contract/`の該当のJSONも直す
-2. 画面が新しい項目を読むようになったら、約束と、見本（`stateFixture.ts`・`locateFixture.ts`）へ足す
+2. 画面が新しい項目を読むようになったら、約束と、見本（`stateFixture.ts`・`locateFixture.ts`・`answerShareFixture.ts`）へ足す
 3. 項目を消すときは、画面がもう読まないことを確かめてから、約束から消す
 
 ## 今の範囲
 
-- `GET /state`と`POST /locate`である
-- 回答・シェアの応答は、まだ約束が無い。足りないところは、#503で扱う
+- `GET /state`、`POST /locate`、`POST /answer`、シェアのAPI（`/share/campaigns`・`/share/submit`）である
+- 次は、まだ約束が無い。足りなければ、#503へ足す
+  - Instagramのスクリーンショットの提出（`/share/screenshot`）。応答の形は、`/share/submit`と同じ
+  - ヒント（`/hint`）、協力（`/coop`）、アンケート、運営画面のAPI

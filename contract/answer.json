@@ -1,0 +1,5 @@
+{
+  "description": "POST /answer の応答の約束（#503）。画面は、correct で分岐し、正解のときは、進み具合の項目で、画面を更新する。余分な項目は、許す",
+  "correct": { "correct": ["boolean"] },
+  "solved": { "correct": ["boolean"], "index": ["number"], "total": ["number"], "finished": ["boolean"], "done": ["boolean"], "rewardCode": ["string", "null"] }
+}
