@@ -107,11 +107,12 @@ describe("App", () => {
     expect(await screen.findByText("まだ記憶が足りない…")).toBeInTheDocument();
   });
 
-  it("アンケートに2問答えると、お礼を出す", async () => {
+  it("アンケートに2問答えて「ここで終わる」と、お礼を出す", async () => {
     localStorage.setItem("machiasobi-ack", "1");
     await mountWith({ ...base, role: "語り部", index: 2, finished: true, done: true, rewardCode: "ZZ99" });
     fireEvent.click(await screen.findByText("はい"));
     fireEvent.click(screen.getByText("いいえ"));
+    fireEvent.click(screen.getByText("ここで終わる"));
     await waitFor(() => expect(screen.getByText("ありがとう。")).toBeInTheDocument());
   });
 

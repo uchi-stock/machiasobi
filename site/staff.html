@@ -694,6 +694,13 @@ async function loadStats() {
     // 回遊数(KPI): 役を選んだ人が、解いた問題数の平均。完走者は全問として数える
     const act = pl.players.filter((p) => p.role);
     if (act.length) sum.push(["回遊数（解いた問題数の平均）", (act.reduce((a, p) => a + (p.done ? p.total : p.index), 0) / act.length).toFixed(1) + "問（" + act.length + "人）"]);
+    // 参加者の任意の3問(#410): 項目ごとの人数と割合だけ。組み合わせ・個人は、保存していない
+    const PROFILE_LABELS = { companion: ["だれと来た", { alone: "一人", family: "家族と", friends: "友だちと", other: "その他" }], area: ["住まい", { near: "仙川の近く", city: "市内", outside: "市外" }], purpose: ["来たきっかけ", { festival: "祭りのついで", puzzle: "謎解きが目的", shop: "店に用事があった", other: "その他" }] };
+    for (const [k, [title, names]] of Object.entries(PROFILE_LABELS)) {
+      const c = (st.profile && st.profile[k]) || {};
+      const total = Object.values(c).reduce((a, v) => a + v, 0);
+      if (total) sum.push([title + "（" + total + "人が回答）", Object.keys(names).map((v) => names[v] + " " + (c[v] || 0) + "人（" + Math.round(((c[v] || 0) / total) * 100) + "%）").join(" / ")]);
+    }
     if (sv) sum.push(["また歩きたい（はい/いいえ）", sv.again.yes + " / " + sv.again.no], ["知らなかった話（はい/いいえ）", sv.learned.yes + " / " + sv.learned.no]);
     if (st.tweets) sum.push(["つぶやき（承認/確認待ち/却下）", st.tweets.approved + " / " + st.tweets.review + " / " + st.tweets.rejected], ["記憶（公開/確認待ち）", st.tweets.memoriesApproved + " / " + st.tweets.memoriesReview]);
     box.appendChild(table("全体", ["指標", "値"], sum));
