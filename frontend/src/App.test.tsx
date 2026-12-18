@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { baseState } from "./stateFixture";
+import { locateFarFull } from "./locateFixture";
 
 // APIのURLは、読み込み時に決まる。テストでは、固定のURLを入れてから、画面を読み込む
 async function mountWith(state: Record<string, unknown>, extra: Record<string, unknown> = {}) {
@@ -198,7 +199,7 @@ describe("App", () => {
         clearWatch: () => {},
       },
     });
-    await mountWith({ ...base, role: "語り部" }, { "POST /locate": { status: "far", distance: 500, bearing: 1 } });
+    await mountWith({ ...base, role: "語り部" }, { "POST /locate": locateFarFull });
     expect(await screen.findByText("かすかな気配がする…")).toBeInTheDocument();
   });
 });
