@@ -99,10 +99,25 @@ function buildStats(c, raw) {
   const redeemed = n("redeemed");
   const survey = { again: { yes: n("survey#again#yes"), no: n("survey#again#no") }, learned: { yes: n("survey#learned#yes"), no: n("survey#learned#no") } };
   const groups = { adult: n("group#adult"), child: n("group#child") };
+  const profile = Object.fromEntries(Object.entries(PROFILE).map(([k, vs]) => [k, Object.fromEntries(vs.map((v) => [v, n(`profile#${k}#${v}`)]))]));
   const landing = { views: n("landing#view"), goes: n("landing#go") };
   const pre = { granted: n("pre#granted") };
   const shares = { x: n("share#x"), instagram: n("share#instagram") };
-  return { landing, shares, pre, groups, started, done, completionRate: started ? Math.round((done / started) * 100) : null, durationMedianMin, durationCount: durTotal, hours, redeemed, redemptionRate: done ? Math.round((redeemed / done) * 100) : null, survey, spots, shops, sources: buildSourceStats(raw) };
+  return { landing, shares, pre, groups, profile, started, done, completionRate: started ? Math.round((done / started) * 100) : null, durationMedianMin, durationCount: durTotal, hours, redeemed, redemptionRate: done ? Math.round((redeemed / done) * 100) : null, survey, spots, shops, sources: buildSourceStats(raw) };
 }
 
-module.exports = { newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };
+// 参加者の任意の3問(#410)。保存するのは、項目ごとの人数だけ。組み合わせは、保存しない
+const PROFILE = {
+  companion: ["alone", "family", "friends", "other"],
+  area: ["near", "city", "outside"],
+  purpose: ["festival", "puzzle", "shop", "other"],
+};
+
+// 回答から、数えるカウンタの名前を作る。決まった選択肢の値だけを数える(はい・いいえと、任意の3問)
+function surveyKeys(b) {
+  const keys = ["again", "learned"].filter((k) => typeof b[k] === "boolean").map((k) => `survey#${k}#${b[k] ? "yes" : "no"}`);
+  for (const [k, values] of Object.entries(PROFILE)) if (values.includes(b[k])) keys.push(`profile#${k}#${b[k]}`);
+  return keys;
+}
+
+module.exports = { surveyKeys, PROFILE, newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };

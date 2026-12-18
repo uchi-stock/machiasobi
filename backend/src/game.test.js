@@ -348,6 +348,21 @@ const coopCourse = {
 const HERE2 = { lat: 35, lng: 139, accuracy: 5 };
 async function arrive(g, u) { await g.setRole(u, "A役"); await g.locate(u, HERE2); }
 
+test("任意の3問: 決まった選択肢だけを、項目ごとに数える。組み合わせは保存せず、1人1回(#410)", async () => {
+  const g = createGame(createMemoryRepo(course));
+  for (const u of ["p1", "p2", "p3"]) await finish(g, u);
+  await g.survey("p1", { again: true, companion: "family", area: "near", purpose: "festival" });
+  await g.survey("p1", { companion: "alone" }); // 2回目は、数えない
+  await g.survey("p2", { companion: "family", area: "ほか", purpose: "<script>" }); // 選択肢にない値は、数えない
+  await g.survey("p3", {}); // 答えなくても、答え終わりにできる
+  const s = await g.stats();
+  assert.deepEqual(s.profile.companion, { alone: 0, family: 2, friends: 0, other: 0 });
+  assert.deepEqual(s.profile.area, { near: 1, city: 0, outside: 0 });
+  assert.deepEqual(s.profile.purpose, { festival: 1, puzzle: 0, shop: 0, other: 0 });
+  const json = JSON.stringify(s);
+  assert.ok(!json.includes("p1") && !json.includes("<script>")); // 個人も、変な値も、集計に出ない
+});
+
 test("協力: 合言葉でペアになり、同時に振ると、二人とも先へ進める。同時でなければ、進まない", async () => {
   const clock = { t: 1_000_000 };
   const g = createGame(createMemoryRepo(coopCourse), () => clock.t);

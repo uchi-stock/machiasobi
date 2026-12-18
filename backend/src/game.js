@@ -10,7 +10,7 @@ const { createCoop } = require("./coop");
 const { createLifecycle, HttpError } = require("./lifecycle");
 const { createReports } = require("./reports");
 const { createFeed } = require("./feed");
-const { newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats } = require("./views");
+const { surveyKeys, newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats } = require("./views");
 
 const MAX_ACCURACY_M = 50;
 const CACHE_MS = 60 * 1000;
@@ -278,13 +278,14 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
 
     ...pub, // 公開(認証なし): ランディング・計測・店先のQR(public.js)
 
-    // 体験後の1タップ2問（また歩きたい／知らなかった街の話があった）。1人1回。個人は特定せず、はい・いいえの件数だけを数える
+    // 体験後の1タップ2問（また歩きたい／知らなかった街の話があった）と、任意の3問（同行者・住まい・来た目的）。1人1回。
+    // 個人は特定せず、項目ごとの件数だけを数える。3問の組み合わせは、保存しない（#410）
     async survey(userId, body) {
       const p = await load(userId);
       if (!p.doneAt) throw new HttpError(409, "完走したあとに、答えられます");
       if (p.surveyed) return { ok: true };
       const b = body || {};
-      for (const k of ["again", "learned"]) if (typeof b[k] === "boolean") await stat(`survey#${k}#${b[k] ? "yes" : "no"}`);
+      for (const key of surveyKeys(b)) await stat(key);
       p.surveyed = true;
       await repo.putProgress(userId, p);
       return { ok: true };
