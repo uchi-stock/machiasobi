@@ -1,0 +1,14 @@
+{
+  "description": "POST /locate の応答の約束（#503）。status ごとに、画面が読む項目と、許す型を決める。余分な項目は、許す",
+  "statuses": {
+    "at": { "spotName": ["string"], "intro": ["string"], "question": ["string"], "textAnswer": ["boolean"], "hintLevel": ["number"], "hints": ["array"] },
+    "far": { "bearing": ["number"] },
+    "low_accuracy": { "maxAccuracy": ["number"] },
+    "finished": {}
+  },
+  "far": {
+    "description": "遠いとき。解放前の簡易表示は strength だけ（distance を返すと、通信の中身で距離が分かる。#379）。解放後は distance",
+    "full": { "required": ["distance"], "forbidden": ["strength"] },
+    "simple": { "required": ["strength"], "forbidden": ["distance"] }
+  }
+}
