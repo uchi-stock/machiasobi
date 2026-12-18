@@ -40,6 +40,7 @@
 | [仙川のクイズのネタ](docs/materials/sengawa-quiz-material.md) | 仙川の事実を、出題の型と確かさ付きの表にしたもの。出典は、NEST Memory 仙川（Issue #406） |
 | [流入経路の計測設計](docs/traffic-source-design.md) | どのリンク・QRから来たかを特定する設計。経路ID・付け方・取り方・集計・プライバシー（Issue #412） |
 | [結合テスト（DynamoDB Local）](docs/integration-test.md) | 保存層を、本物に近いDynamoDBに通すテストの、対象・実行・書き方（#498） |
+| [画面とバックエンドの応答の約束](docs/response-contract.md) | 応答の形を1つのJSONで持ち、ずれをテストで見つける方法（#503） |
 | [KPIと計測の対応表](docs/kpi-measurement.md) | 指標ごとの計測方法と状態 |
 | [成果レポートのサンプル](docs/materials/sample-report.md) | ダミーデータで作った、商店街向けの成果レポートの完成形。グラフはmermaidで書く（Issue #415） |
 | [協力店へのヒアリング（ドラフト）](docs/materials/shop-survey-draft.md) | 協力店の声を集める、聞き方とアンケート項目の案。成果レポートに載せる |

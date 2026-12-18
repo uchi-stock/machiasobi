@@ -1,0 +1,22 @@
+{
+  "_doc": "GET /state の応答の約束（#503）。画面が実際に読む項目だけを書く。バックエンドの応答と、画面のテストのモックが、この約束を満たすことを、それぞれのテストが確かめる。項目を足す・消す・型を変えるときは、ここも直す。値は、許す型の一覧（string・number・boolean・object・array・null）",
+  "fields": {
+    "group": ["string", "null"],
+    "event": ["object"],
+    "eventMode": ["string"],
+    "rain": ["boolean"],
+    "radarSimpleUntil": ["number"],
+    "radarFull": ["boolean"],
+    "role": ["string", "null"],
+    "roles": ["array"],
+    "texts": ["object"],
+    "index": ["number"],
+    "total": ["number"],
+    "finished": ["boolean"],
+    "done": ["boolean"],
+    "surveyed": ["boolean"],
+    "rewardCode": ["string", "null"],
+    "testMode": ["boolean"],
+    "testSpot": ["object", "null"]
+  }
+}
