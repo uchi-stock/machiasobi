@@ -1,0 +1,11 @@
+{
+  "description": "シェアのAPIの応答の約束（#503）。画面（PreMode）が読む項目と、許す型。余分な項目は、許す",
+  "campaigns": { "campaigns": ["array"], "radar": ["boolean"] },
+  "campaign": { "id": ["string"], "name": ["string"], "prompt": ["string"], "requiredText": ["string"], "requiredHashtags": ["array"], "requiredUrl": ["string"] },
+  "submit": {
+    "SUCCESS": { "message": ["string"], "radar": ["boolean"] },
+    "PENDING": { "message": ["string"] },
+    "REJECTED": { "message": ["string"], "reason": ["string"] },
+    "MANUAL_REVIEW": { "message": ["string"] }
+  }
+}
