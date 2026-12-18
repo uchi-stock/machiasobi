@@ -1,0 +1,54 @@
+# 一時workflow(目的: #198の完了条件の根拠を、本番(CloudFront)から集める。作成日 2026-12-18。確認後に、ブランチごと削除する)
+name: tmp-verify-198
+on:
+  push:
+    branches: [claude/tmp-verify-198]
+    paths: [.github/workflows/tmp-verify-198.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: CloudFrontの応答と、セキュリティヘッダーを見る
+        run: |
+          CF=https://d5i46j27t5ydl.cloudfront.net
+          {
+            echo "## 1. CloudFrontの応答"
+            for p in / /staff.html /config.js; do
+              printf '%s -> ' "$p"; curl -s -o /dev/null -w '%{http_code}\n' "$CF$p"
+            done
+            echo "## 2. セキュリティヘッダー(/)"
+            curl -sI "$CF/" | tr -d '\r' | grep -iE '^(strict-transport-security|content-security-policy|x-content-type-options|x-frame-options|referrer-policy|permissions-policy)' | cut -c1-160
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: APIの呼び出しと、CORSを見る
+        run: |
+          CF=https://d5i46j27t5ydl.cloudfront.net
+          API=$(curl -s "$CF/config.js" | grep -oE 'https://[a-z0-9.-]+\.amazonaws\.com[^"'"'"' ]*' | head -1 | sed 's#/$##')
+          {
+            echo "## 3. API(CloudFrontのオリジンから呼ぶ)"
+            echo "apiUrlの形: $(echo "$API" | sed -E 's#https://[^.]+#https://<id>#')"
+            printf 'GET /landing -> '; curl -s -o /dev/null -w '%{http_code}\n' -H "Origin: $CF" "$API/landing"
+            echo "CORS(許可オリジン):"
+            curl -sI -H "Origin: $CF" "$API/landing" | tr -d '\r' | grep -i '^access-control-allow-origin' | sed -E 's#https://[a-z0-9]+\.cloudfront#https://<id>.cloudfront#'
+            echo "旧Pagesのオリジンも許可されているか:"
+            curl -sI -H "Origin: https://uchi-stock.github.io" "$API/landing" | tr -d '\r' | grep -i '^access-control-allow-origin' || echo "(許可なし)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 旧Pagesの転送を、ブラウザで確かめる
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright-core@1.49 >/dev/null 2>&1
+          cat > t.js <<'JS'
+          const { chromium } = require("playwright-core");
+          (async () => {
+            const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+            const out = [];
+            for (const u of ["https://uchi-stock.github.io/machiasobi/", "https://uchi-stock.github.io/machiasobi/staff.html?x=1#h"]) {
+              const p = await b.newPage();
+              try { await p.goto(u, { waitUntil: "load", timeout: 30000 }); await p.waitForURL(/cloudfront\.net/, { timeout: 15000 }); out.push(u + " -> " + p.url().replace(/https:\/\/[a-z0-9]+\.cloudfront/, "https://<id>.cloudfront")); }
+              catch (e) { out.push(u + " -> 転送されない: " + p.url() + " (" + e.message.split("\n")[0] + ")"); }
+            }
+            console.log("## 4. 旧Pagesの転送\n" + out.join("\n")); await b.close();
+          })();
+          JS
+          node t.js | tee -a "$GITHUB_STEP_SUMMARY"
