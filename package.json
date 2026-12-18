@@ -1,11 +1,12 @@
 {
   "name": "machiasobi",
   "private": true,
-  "version": "1.24.0",
+  "version": "1.25.1",
   "description": "仙川の歴史を歩いて解く没入型謎解き（検証用の最小実装）",
   "scripts": {
     "test": "node --test bot/*.test.js",
-    "lint": "eslint . --max-warnings 0"
+    "lint": "eslint . --max-warnings 0",
+    "preflight": "node scripts/preflight.js"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.0.0",

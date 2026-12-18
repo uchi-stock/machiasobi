@@ -16,6 +16,8 @@ const nickFromName = (name) => {
 };
 const PUSH_GAP_MS = 3 * 60 * 1000; // 1人へのLINE通知は、3分に1回まで(月の通数を守る)
 const MAX_ATTEMPTS = 5;
+const MAX_PUSH_PER_DAY = 30; // 1人へのLINE通知は、1日30通まで(通数の上限を守る。#351)
+const dayOf = (t) => new Date(t + 9 * 3600 * 1000).toISOString().slice(0, 10); // 日本時間の日付
 
 // line: { consume(code) → LINEのユーザーID または null, push(userId, text), nick(lineUserId) → あだ名 または null }。無いときは、LINE通知をしない
 function createFeed({ repo, now, load, line }) {
@@ -31,6 +33,13 @@ function createFeed({ repo, now, load, line }) {
         console.error("feed record failed", kind);
       }
       await self.notify(kind, userId, nick, spot);
+    },
+    // LINEで知らせてよい相手か。自分・3分以内・完走済み・6時間超・1日の上限(30通)の人は、送らない
+    async canPush(l, userId, t) {
+      if (l.player === userId || t - (l.pushedAt || 0) < PUSH_GAP_MS) return false;
+      const p = await load(l.player);
+      if (p.doneAt || (p.startedAt && t - p.startedAt >= SIX_HOURS_MS)) return false;
+      return !repo.takeDaily || (await repo.takeDaily(`push#${dayOf(t)}#${tag(l.player)}`, MAX_PUSH_PER_DAY));
     },
     // この参加者のあだ名(LINEと連携していて、botが付けた場合だけ)。取れなければ、null
     async nickOf(userId) {
@@ -49,9 +58,7 @@ function createFeed({ repo, now, load, line }) {
       try {
         const t = now();
         for (const l of await repo.listLinks()) {
-          if (l.player === userId || t - (l.pushedAt || 0) < PUSH_GAP_MS) continue;
-          const p = await load(l.player);
-          if (p.doneAt || (p.startedAt && t - p.startedAt >= SIX_HOURS_MS)) continue;
+          if (!(await self.canPush(l, userId, t))) continue;
           await repo.putLink(l.player, { lineUserId: l.lineUserId, pushedAt: t });
           await line.push(l.lineUserId, textOf(kind, nick, spot));
         }
@@ -64,7 +71,7 @@ function createFeed({ repo, now, load, line }) {
       if (!line || !line.consume || !repo.putLink) return { linked: false, reason: "unavailable" };
       const c = String(code || "").normalize("NFKC").replace(/\D/g, "");
       if (!/^\d{6}$/.test(c)) return { linked: false, reason: "invalid" };
-      if (repo.takeDaily && !(await repo.takeDaily(`linktry#${tag(userId)}`, MAX_ATTEMPTS))) return { linked: false, reason: "limited" };
+      if (repo.takeDaily && !(await repo.takeDaily(`linktry#${dayOf(now())}#${tag(userId)}`, MAX_ATTEMPTS))) return { linked: false, reason: "limited" };
       const lineUserId = await line.consume(c);
       if (!lineUserId) return { linked: false, reason: "invalid" };
       await repo.putLink(userId, { lineUserId, pushedAt: 0 });

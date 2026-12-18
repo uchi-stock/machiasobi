@@ -1,3 +1,17 @@
+## [1.25.1](https://github.com/uchi-stock/machiasobi/compare/v1.25.0...v1.25.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* cap LINE pushes per person per day and reset link tries daily ([#481](https://github.com/uchi-stock/machiasobi/issues/481)) ([5a52aba](https://github.com/uchi-stock/machiasobi/commit/5a52aba12d899fea5968b4ef679477a8af2bce3b)), closes [#351](https://github.com/uchi-stock/machiasobi/issues/351)
+
+# [1.25.0](https://github.com/uchi-stock/machiasobi/compare/v1.24.0...v1.25.0) (2026-12-18)
+
+
+### Features
+
+* 競合解消済みの変更をまとめる ([#467](https://github.com/uchi-stock/machiasobi/issues/467)) ([96df856](https://github.com/uchi-stock/machiasobi/commit/96df8563ab4ec4ff001fbc8b185f02f5e89ffb35)), closes [#462](https://github.com/uchi-stock/machiasobi/issues/462)
+
 # [1.24.0](https://github.com/uchi-stock/machiasobi/compare/v1.23.1...v1.24.0) (2026-12-17)
 
 

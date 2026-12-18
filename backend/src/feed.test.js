@@ -136,3 +136,34 @@ test("連携時に、表示名の1文字目から、あだ名を作る。使え�
   await f.linkAuto("p3", "L3", "");
   assert.deepEqual(saved, [["L1", "千"], ["L2", "旅人"]]);
 });
+
+test("1人へのLINE通知は、1日30通まで。翌日に戻る(#351)", async () => {
+  const { createMemoryRepo } = require("./memory-repo");
+  const repo = createMemoryRepo();
+  const pushed = [];
+  const line = { consume: async () => null, push: async (to, text) => pushed.push([to, text]) };
+  let t = Date.UTC(2026, 11, 20, 0, 0, 0); // 日本時間の午前9時
+  const f = createFeed({ repo, now: () => t, load: async () => ({}), line });
+  await repo.putLink("a", { lineUserId: "LA", pushedAt: 0 });
+  await repo.putLink("b", { lineUserId: "LB", pushedAt: 0 });
+  for (let i = 0; i < 35; i++) {
+    await f.record("solved", "a");
+    t += 4 * 60 * 1000; // 3分の間隔は、守る
+  }
+  assert.equal(pushed.filter(([to]) => to === "LB").length, 30);
+  t = Date.UTC(2026, 11, 20, 15, 30, 0); // 日本時間の翌日の0時30分
+  await f.record("solved", "a");
+  assert.equal(pushed.filter(([to]) => to === "LB").length, 31);
+});
+
+test("連携コードの試行は、1日5回まで。翌日に戻る(#480)", async () => {
+  const { createMemoryRepo } = require("./memory-repo");
+  const repo = createMemoryRepo();
+  const line = { consume: async () => null, push: async () => {} };
+  let t = Date.UTC(2026, 11, 20, 0, 0, 0);
+  const f = createFeed({ repo, now: () => t, load: async () => ({}), line });
+  for (let i = 0; i < 5; i++) assert.deepEqual(await f.link("p", "000000"), { linked: false, reason: "invalid" });
+  assert.deepEqual(await f.link("p", "000000"), { linked: false, reason: "limited" });
+  t = Date.UTC(2026, 11, 20, 15, 30, 0); // 日本時間の翌日
+  assert.deepEqual(await f.link("p", "000000"), { linked: false, reason: "invalid" });
+});

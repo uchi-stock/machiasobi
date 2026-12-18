@@ -1,0 +1,72 @@
+name: Periodic Scans
+
+# PRに依存しない定期スキャン(#462)。dev-standardsの共通workflowを、定期実行で呼ぶ。
+# 頻度は、dev-standardsの docs/dependency-risk-judgment-periodic-scans.md の推奨に合わせる。
+#   - 依存フル脆弱性スキャン: 毎日(新しいCVEの検知の遅れを、最大1日にする)
+#   - 依存deprecatedスキャン・シークレット遡及スキャン・Lambdaランタイム期限スキャン: 週次(月曜)
+# 検知すると、同名のissueを作る、または更新する。
+
+on:
+  schedule:
+    - cron: "17 21 * * *"
+    - cron: "47 21 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-full-scan:
+    name: "依存フル脆弱性スキャン"
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 21 * * *'
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-full-scan.yml@v2.218.2
+    with:
+      self_ref: v2.218.2
+      lockfile_path: |
+        package-lock.json
+        backend/package-lock.json
+        frontend/package-lock.json
+        e2e/package-lock.json
+        hosting/package-lock.json
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+
+  dependency-deprecation-scan:
+    name: "依存deprecatedスキャン"
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '47 21 * * 1'
+    permissions:
+      contents: read
+      issues: write
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-deprecation-scan.yml@v2.218.2
+    with:
+      self_ref: v2.218.2
+      lockfile_path: |
+        package-lock.json
+        backend/package-lock.json
+        frontend/package-lock.json
+        e2e/package-lock.json
+        hosting/package-lock.json
+
+  secret-full-scan:
+    name: "シークレット遡及スキャン"
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '47 21 * * 1'
+    permissions:
+      contents: read
+      issues: write
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-secret-full-scan.yml@v2.218.2
+    with:
+      self_ref: v2.218.2
+
+  lambda-runtime-eol-scan:
+    name: "Lambdaランタイムの期限スキャン"
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '47 21 * * 1'
+    permissions:
+      contents: read
+      issues: write
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-lambda-runtime-eol-scan.yml@v2.218.2
+    with:
+      self_ref: v2.218.2
