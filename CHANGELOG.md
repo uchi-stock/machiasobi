@@ -1,3 +1,10 @@
+# [1.25.0](https://github.com/uchi-stock/machiasobi/compare/v1.24.0...v1.25.0) (2026-12-18)
+
+
+### Features
+
+* 競合解消済みの変更をまとめる ([#467](https://github.com/uchi-stock/machiasobi/issues/467)) ([96df856](https://github.com/uchi-stock/machiasobi/commit/96df8563ab4ec4ff001fbc8b185f02f5e89ffb35)), closes [#462](https://github.com/uchi-stock/machiasobi/issues/462)
+
 # [1.24.0](https://github.com/uchi-stock/machiasobi/compare/v1.23.1...v1.24.0) (2026-12-17)
 
 
