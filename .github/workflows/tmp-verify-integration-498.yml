@@ -1,0 +1,40 @@
+# 一時workflow: #498 の結合テストを、DynamoDB Localで実機検証する（作成: 2026-12-18）。
+# 共通のCIの結合ジョブ(dev-standards#1884)が、リリースされるまでの確認用。検証後に削除する
+name: tmp-verify-integration-498
+
+on:
+  push:
+    branches: [claude/integration-tests-498]
+    paths: [.github/workflows/tmp-verify-integration-498.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: DynamoDB Localを起動する
+        run: |
+          docker run -d --name ddb -p 8000:8000 public.ecr.aws/aws-dynamodb-local/aws-dynamodb-local:3.3.2
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:8000 && break; sleep 1; done
+          {
+            echo "DYNAMODB_ENDPOINT=http://localhost:8000"
+            echo "AWS_ENDPOINT_URL_DYNAMODB=http://localhost:8000"
+            echo "AWS_REGION=us-east-1"
+            echo "AWS_ACCESS_KEY_ID=dummy"
+            echo "AWS_SECRET_ACCESS_KEY=dummy"
+          } >> "$GITHUB_ENV"
+      - run: npm ci
+        working-directory: backend
+      - run: npm run test:integration
+        working-directory: backend
