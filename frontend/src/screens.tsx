@@ -104,7 +104,8 @@ export function PermCard() {
 
 // 開催の前と後。始まる日時・終わった旨を出す。引換コードを出した人は、この画面にしない
 export function ClosedCard({ status, opensAt }: { status: "before" | "closed"; opensAt: string | null }) {
-  const when = opensAt ? new Date(opensAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  const opensDate = opensAt ? new Date(opensAt) : null;
+  const when = opensDate && !Number.isNaN(opensDate.getTime()) ? opensDate.toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
   const start = when ? `${when} から` : "開催日に";
   const closed = status === "closed";
   return (
