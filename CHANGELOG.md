@@ -1,3 +1,10 @@
+## [1.26.1](https://github.com/uchi-stock/machiasobi/compare/v1.26.0...v1.26.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **frontend:** 開催開始日時が不正でもInvalid Dateを表示しない ([#462](https://github.com/uchi-stock/machiasobi/issues/462)) ([#523](https://github.com/uchi-stock/machiasobi/issues/523)) ([a6f63a8](https://github.com/uchi-stock/machiasobi/commit/a6f63a803fbc4d0a51ef76eb9f358126c2a27e34))
+
 # [1.26.0](https://github.com/uchi-stock/machiasobi/compare/v1.25.1...v1.26.0) (2026-12-18)
 
 
