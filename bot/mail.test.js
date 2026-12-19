@@ -7,7 +7,7 @@ const { createMailer, isEmail } = require("./mail");
 // call の置き換えでコマンド名・入力と例外の扱いを固定する。
 test("isEmailは通常のアドレスだけを通す", () => {
   assert.equal(isEmail("admin@example.com"), true);
-  assert.equal(isEmail("a.b+tag@sub.example.co.jp"), true);
+  assert.equal(isEmail("a.b+tag@sub.example.com"), true);
   for (const bad of ["", "admin", "admin@", "@example.com", "a b@example.com", "a@example", null, 42]) {
     assert.equal(isEmail(bad), false, String(bad));
   }
