@@ -19,6 +19,6 @@ permissions:
 
 jobs:
   codeql:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-codeql.yml@v2.219.4
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-codeql.yml@v2.220.0
     with:
       languages: '["javascript-typescript"]'
