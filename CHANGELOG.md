@@ -1,3 +1,10 @@
+## [1.26.3](https://github.com/uchi-stock/machiasobi/compare/v1.26.2...v1.26.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* **frontend:** APIのURL末尾スラッシュで通信先が//にならないようにする ([#462](https://github.com/uchi-stock/machiasobi/issues/462)) ([#534](https://github.com/uchi-stock/machiasobi/issues/534)) ([eb38d7f](https://github.com/uchi-stock/machiasobi/commit/eb38d7f67665180a63b35df31daf2c97d9bda4c5))
+
 ## [1.26.2](https://github.com/uchi-stock/machiasobi/compare/v1.26.1...v1.26.2) (2026-12-20)
 
 
