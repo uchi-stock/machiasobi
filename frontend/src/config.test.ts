@@ -20,6 +20,19 @@ describe("config", () => {
     expect(API).toBe("");
   });
 
+  it("apiUrlの末尾スラッシュと前後の空白は落とす（パス連結で//にならない）", async () => {
+    window.APP_CONFIG = { apiUrl: "  https://api.example.test/api///  " };
+    const { API } = await import("./config");
+    expect(API).toBe("https://api.example.test/api");
+    expect(API + "/state").toBe("https://api.example.test/api/state");
+  });
+
+  it("apiUrlがスラッシュだけなら空文字にする（同一オリジン相対）", async () => {
+    window.APP_CONFIG = { apiUrl: " / " };
+    const { API } = await import("./config");
+    expect(API).toBe("");
+  });
+
   it("APP_CONFIGがあってもapiUrlが無ければ空文字にする", async () => {
     window.APP_CONFIG = {};
     const { API } = await import("./config");
