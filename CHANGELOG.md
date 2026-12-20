@@ -1,3 +1,10 @@
+## [1.26.2](https://github.com/uchi-stock/machiasobi/compare/v1.26.1...v1.26.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **frontend:** グループ・役の選択で通信失敗時に案内して選び直せるようにする ([#462](https://github.com/uchi-stock/machiasobi/issues/462)) ([#532](https://github.com/uchi-stock/machiasobi/issues/532)) ([9116388](https://github.com/uchi-stock/machiasobi/commit/9116388033da125d2f60163e67ee60f0fd7e4b99))
+
 ## [1.26.1](https://github.com/uchi-stock/machiasobi/compare/v1.26.0...v1.26.1) (2026-12-19)
 
 
