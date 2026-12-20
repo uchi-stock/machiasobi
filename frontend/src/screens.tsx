@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, lsSet, type Json } from "./api";
 import { audioManager } from "./audio/tonePlayer";
 import { cueFor } from "./audio/radarCue";
@@ -63,30 +63,52 @@ export function WarnCard({ onOk }: { onOk: () => void }) {
   );
 }
 
+// 選択をサーバーへ送るカード共通。通信に失敗したら未処理の例外にせず、
+// その場で案内して選び直せるようにする。送信中の連打も止める
+function usePick(onPick: (state: Json) => void, request: (value: string) => Promise<Json>) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const choose = async (value: string) => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      onPick(await request(value));
+    } catch {
+      setError("通信に失敗しました。電波のよい場所で、もう一度選んでください。");
+      setBusy(false);
+    }
+  };
+  return { busy, error, choose };
+}
+
 // おとな・こどもの選択。年齢などは聞かない。こどもは、仲間と協力する謎が出る
 export function GroupCard({ onPick }: { onPick: (state: Json) => void }) {
-  const choose = async (group: string) => onPick(await api("/group", "POST", { group }));
+  const { busy, error, choose } = usePick(onPick, (group) => api("/group", "POST", { group }));
   return (
     <section id="s-group" className="card">
       <h2>あなたは？</h2>
       <p className="mute">こどもは、仲間と力を合わせる謎が出る。おとなは、ひとりで解く。年齢は、聞かない。</p>
       <div id="groups">
-        <button onClick={() => choose("adult")}>おとな</button>
-        <button onClick={() => choose("child")}>こども</button>
+        <button disabled={busy} onClick={() => choose("adult")}>おとな</button>
+        <button disabled={busy} onClick={() => choose("child")}>こども</button>
       </div>
+      {error && <p className="msg ng" role="alert">{error}</p>}
     </section>
   );
 }
 
 export function RoleCard({ roles, onPick }: { roles: string[]; onPick: (state: Json) => void }) {
+  const { busy, error, choose } = usePick(onPick, (role) => api("/role", "POST", { role, src: currentSource() }));
   return (
     <section id="s-role" className="card">
       <h2>1. 役を選ぶ</h2>
       <div id="roles">
         {roles.map((r) => (
-          <button key={r} onClick={async () => onPick(await api("/role", "POST", { role: r, src: currentSource() }))}>{r}</button>
+          <button key={r} disabled={busy} onClick={() => choose(r)}>{r}</button>
         ))}
       </div>
+      {error && <p className="msg ng" role="alert">{error}</p>}
     </section>
   );
 }
