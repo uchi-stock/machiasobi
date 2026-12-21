@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 320" role="img" aria-label="お菓子のパッケージ案（表面）: 赤い帯に「ぞいチョコ」、丸いメガネの移動忠敬、残像の顔が4つ">
+  <title>ぞいチョコ（仮）のパッケージ案・表面</title>
+  <!-- 個包装の両端のねじり -->
+  <polygon points="18,112 84,140 84,196 18,224" fill="#0A87C8" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="502,112 436,140 436,196 502,224" fill="#0A87C8" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+  <!-- 本体 -->
+  <rect x="80" y="52" width="360" height="216" rx="18" fill="#FDEBD0"/>
+  <path d="M98,52 H422 A18,18 0 0 1 440,70 V118 H80 V70 A18,18 0 0 1 98,52 Z" fill="#CC3126"/>
+  <rect x="80" y="52" width="360" height="216" rx="18" fill="none" stroke="#96612B" stroke-width="6"/>
+  <text x="260" y="100" text-anchor="middle" fill="#fff" font-size="38" font-weight="800" font-family="'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif">ぞいチョコ</text>
+  <!-- 移動忠敬 -->
+  <circle cx="260" cy="190" r="56" fill="#fff" stroke="#111" stroke-width="4"/>
+  <path d="M214,244 Q260,214 306,244 Q300,262 260,264 Q220,262 214,244 Z" fill="#0A87C8"/>
+  <path d="M244,232 L260,250 L276,232" fill="#fff" stroke="#fff" stroke-width="2"/>
+  <circle cx="260" cy="190" r="29" fill="#F8CBA0" stroke="#111" stroke-width="3"/>
+  <path d="M231,184 A29,29 0 0 1 289,184 Q260,174 231,184 Z" fill="#111"/>
+  <circle cx="260" cy="152" r="8" fill="#111"/>
+  <circle cx="248" cy="194" r="9" fill="none" stroke="#111" stroke-width="3"/>
+  <circle cx="272" cy="194" r="9" fill="none" stroke="#111" stroke-width="3"/>
+  <line x1="257" y1="194" x2="263" y2="194" stroke="#111" stroke-width="3"/>
+  <path d="M250,208 Q260,216 270,208" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+  <!-- 残像の顔（4つ。右ほど、はっきり） -->
+  <g stroke="#111" stroke-width="2" fill="#F8CBA0">
+    <circle cx="112" cy="226" r="11" opacity="0.3"/>
+    <circle cx="140" cy="226" r="11" opacity="0.5"/>
+    <circle cx="168" cy="226" r="11" opacity="0.75"/>
+    <circle cx="196" cy="226" r="11"/>
+  </g>
+  <text x="154" y="254" text-anchor="middle" fill="#96612B" font-size="12" font-weight="700" font-family="'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif">移動忠敬の残像</text>
+  <!-- キャッチ -->
+  <g fill="#96612B" font-weight="800" font-size="15" text-anchor="middle" font-family="'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif">
+    <text x="382" y="184">見つけてくれて</text>
+    <text x="382" y="208">ありがとうぞい</text>
+  </g>
+</svg>
