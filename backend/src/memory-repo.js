@@ -42,7 +42,7 @@ function createMemoryRepo(course) {
     async incrStat(name) {
       stats[name] = (stats[name] || 0) + 1;
     },
-    async takeDaily(name, cap) {
+    async takeDaily(name, cap) { // 3つ目の引数(ttlSec)は、メモリ上では要らない
       if ((stats[name] || 0) >= cap) return false;
       stats[name] = (stats[name] || 0) + 1;
       return true;
