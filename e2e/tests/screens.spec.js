@@ -79,3 +79,32 @@ test("運営画面(編集): 問題の登録・全体の設定・流入経路・�
   }
   expect(errs).toEqual([]);
 });
+
+// プレ参加(eventMode: pre)の画面。別のポートの、プレ参加のサーバーへ行く。投稿の検証は代役(URLに「ok」があれば成功)で、
+// 画面の動き(文面・アイコン・URLの提出・結果の表示・レーダーの状態)を見る(診断 #552 の残り: #569)
+const PRE = "http://localhost:8789";
+test("プレ参加: お題と文面が出て、見つからないURLは断られ、確認できたURLでレーダーが距離つきになる", async ({ page }, testInfo) => {
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  await page.goto(`${PRE}/next/`);
+  await page.waitForSelector("#premode");
+  await expect(page.locator("#radar-status")).toContainText("方向だけ");
+  await expect(page.locator("#prompt-pre-1")).toContainText("好きな場所");
+  await expect(page.locator("#text-pre-1")).toHaveValue(/仙川であそぶ #おらほ祭り/);
+  await captureScreenshot(page, testInfo, "pre-01-top", "プレ参加: お題・投稿の文面・シェアのアイコン(レーダーは、方向だけ)");
+
+  await page.fill("#url-pre-1", "https://x.com/someone/status/1");
+  await page.getByRole("button", { name: "URLを出す" }).click();
+  await expect(page.getByRole("status")).toContainText("見つかりませんでした");
+  await expect(page.locator("#radar-status")).toContainText("方向だけ");
+  await captureScreenshot(page, testInfo, "pre-02-ng", "プレ参加: 見つからない投稿のURLは、断られる(レーダーは、方向だけのまま)");
+
+  await page.fill("#url-pre-1", "https://x.com/someone/status/ok1");
+  await page.getByRole("button", { name: "URLを出す" }).click();
+  await expect(page.getByRole("status")).toContainText("シェアを確認しました");
+  await expect(page.locator("#radar-status")).toContainText("距離つき");
+  await captureScreenshot(page, testInfo, "pre-03-ok", "プレ参加: 投稿を確認できて、レーダーが、距離つきになる");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(errs).toEqual([]);
+});

@@ -6,18 +6,42 @@ const B = path.join(__dirname, "..", "backend", "src");
 const { createGame } = require(path.join(B, "game"));
 const { createMemoryRepo } = require(path.join(B, "memory-repo"));
 const { createHandler } = require(path.join(B, "handler"));
+const { createShare } = require(path.join(B, "share"));
+const { createMemoryShareStore } = require(path.join(B, "share-store"));
+const { createRadar } = require(path.join(B, "radar"));
 
 const content = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "backend", "content.sample.json"), "utf-8"));
-const handler = createHandler(createGame(createMemoryRepo(content)), { staffKey: "testkey" });
 const PORT = 8788;
+const PRE_PORT = 8789; // プレ参加(eventMode: pre)の画面用。シェアの保存先と、投稿の検証の代役を持つ(#569)
 
-http.createServer(async (req, res) => {
+// 投稿の検証の代役。本物は、外部のSNSへ取りに行くため、E2Eでは使わない。URLに「ok」があれば成功、なければ見つからない
+const fakeVerify = async ({ postUrl }) =>
+  /ok/.test(postUrl)
+    ? { status: "SUCCESS", sns: "X", postId: postUrl, postKey: `X#${postUrl}` }
+    : { status: "REJECTED", reason: "NOT_FOUND" };
+
+async function buildHandler(course, withShare) {
+  const game = createGame(createMemoryRepo(course));
+  if (!withShare) return createHandler(game, { staffKey: "testkey" });
+  const store = createMemoryShareStore();
+  await store.putCampaign({
+    id: "pre-1", name: "プレ参加のお題", prompt: "仙川で見つけた、好きな場所を投稿しよう", targetSns: "ANY",
+    requiredText: "仙川であそぶ", requiredHashtags: ["#おらほ祭り"], requiredUrl: "https://example.com/", points: 0,
+    startsAt: 0, endsAt: 0, maxPerUser: 1, isActive: true,
+  });
+  const radar = createRadar({ store, getLink: async () => null });
+  const share = createShare({ store, radar, verify: fakeVerify });
+  return createHandler(game, { staffKey: "testkey", share, radar });
+}
+
+function serve(port, handler) {
+  http.createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/config.js" || url.pathname === "/machiasobi/config.js") {
     res.setHeader("Content-Type", "text/javascript");
-    return res.end(`window.APP_CONFIG={apiUrl:"http://localhost:${PORT}/api"};`);
+    return res.end(`window.APP_CONFIG={apiUrl:"http://localhost:${port}/api"};`);
   }
   if (url.pathname.startsWith("/api")) {
     const r = await handler({
@@ -70,4 +94,10 @@ http.createServer(async (req, res) => {
   const f = url.pathname === "/staff.html" ? "staff.html" : "index.html";
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.end(fs.readFileSync(path.join(__dirname, "..", "site", f)));
-}).listen(PORT);
+}).listen(port);
+}
+
+(async () => {
+  serve(PORT, await buildHandler(content, false)); // 本編の画面は、これまでと同じ作り(シェアなし)
+  serve(PRE_PORT, await buildHandler({ ...content, meta: { ...content.meta, eventMode: "pre" } }, true));
+})();
