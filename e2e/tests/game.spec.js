@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { captureScreenshot } = require("../screenshot");
+const { enterStaff, openMenu, expectNoBreakage } = require("../staff");
 
 // 遊ぶ画面の入口は、/next/。ルート(/)は、ランディングページ(#365)
 const APP = "/next/";
@@ -161,6 +162,24 @@ test("二人で最後まで: 同時でないと進まず、同時に振ると進
   await A.waitForSelector("#s-done:not([hidden])");
   await captureScreenshot(A, testInfo, `${TAG}-05-done`, `${LABEL}: クリアして、引換コードが出た画面`);
   await expect(A.locator("#reward")).not.toHaveText("");
+
+  // 窓口の画面: 完走した人の引換コードが「有効」と出て、引き換えると「使用済み」になる(診断 #552・#569)
+  const code = ((await A.locator("#reward").innerText()).match(/[0-9A-F]{8}/) || [])[0];
+  expect(code).toBeTruthy();
+  const S = await (await browser.newContext({ viewport: { width: 390, height: 800 }, baseURL: "http://localhost:8788" })).newPage();
+  await enterStaff(S);
+  await openMenu(S, "引換コードの確認");
+  await S.fill("#code", code);
+  await S.click("#check");
+  await expect(S.locator("#redeem")).toBeVisible({ timeout: 10000 });
+  await captureScreenshot(S, testInfo, "staff-07-redeem-valid", "運営画面: 引換コードの確認(有効なコード。引き換え済みにするボタンが出る)");
+  await expectNoBreakage(S);
+  await S.click("#redeem");
+  await expect(S.locator("#redeem")).toBeHidden({ timeout: 10000 });
+  await S.click("#check"); // 2回目の確認は、使用済みになる
+  await expect(S.locator("#result")).toContainText("使用済み", { timeout: 10000 });
+  await captureScreenshot(S, testInfo, "staff-08-redeem-used", "運営画面: 引換コードの確認(引き換え済み。二重には、引き換えられない)");
+  await expectNoBreakage(S);
 
   // テスト用: 最初からやり直せる(#222)。役の選択へ戻る
   await A.click("#restart");
