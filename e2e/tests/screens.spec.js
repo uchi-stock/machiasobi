@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { captureScreenshot } = require("../screenshot");
+const { enterStaff, openMenu, expectNoBreakage } = require("../staff");
 
 // 診断(#552)で足した、主要な画面のスクリーンショット。検証端末(iPhone 13 相当)の幅で、崩れを見る。
 // 遊ぶ画面の初回・役の選択・出題・協力・クリアは、game.spec.js が撮る。ここでは、足りなかった画面を撮る
@@ -15,16 +16,6 @@ async function startAndArrive(p) {
   await p.waitForSelector("#s-test:not([hidden])");
   await p.click("#teleport");
   await p.waitForSelector("#riddle:not([hidden])");
-}
-
-// メニューは、ひとつ開くと、ほかが閉じ、0.26秒のスライドで開く。動きが終わってから、中を操作する(動きの途中で入力欄に触れると、枠の中身がずれる)
-async function openMenu(p, title) {
-  await p.getByText(title).first().click();
-  // 動きは、開いたあとの toggle イベントで始まる(クリックの直後ではない)。2フレーム待って始まらせ、全部の動きが終わるのを待つ
-  await p.evaluate(async () => {
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    await Promise.all(document.getAnimations().map((a) => a.finished));
-  });
 }
 
 test("ランディング(トップ): 概要・遊び方・参加の入口が、崩れず出る", async ({ page }, testInfo) => {
@@ -56,13 +47,7 @@ test("ヒント: 出題でヒントを見ると、ヒントが出て、画面が
 test("運営画面(窓口): 合言葉で入ると、参加状況が出て、存在しない引換コードは、見つからないと出る", async ({ page }, testInfo) => {
   const errs = [];
   page.on("pageerror", (e) => errs.push(e.message));
-  // LINEのSDKは止める。読めたときの動き(ログインへ移る)に左右されず、いつも同じ画面になる。
-  // 読めないと、ログインの枠が自動で開くため、そこを待ってから、順に操作する(メニューは、ひとつ開くと、ほかが閉じる)
-  await page.route("https://static.line-scdn.net/**", (r) => r.abort());
-  await page.goto("/staff.html");
-  await page.waitForFunction(() => document.getElementById("loginCard").open);
-  await page.getByText("予備: 合言葉で入る").click();
-  await page.fill("#key", "testkey");
+  await enterStaff(page);
   await openMenu(page, "参加状況（集計と進捗）");
   await expect(page.locator("#stats")).not.toBeEmpty({ timeout: 10000 });
   await captureScreenshot(page, testInfo, "staff-01-stats", "運営画面: 参加状況(集計と進捗)");
@@ -71,9 +56,26 @@ test("運営画面(窓口): 合言葉で入ると、参加状況が出て、存�
   await page.click("#check");
   await expect(page.locator("#result")).not.toHaveText("", { timeout: 10000 });
   await captureScreenshot(page, testInfo, "staff-02-redeem", "運営画面: 引換コードの確認(存在しないコード)");
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-  // 開いた枠の中身が、上へずれて、見出しが欠けていない
-  expect(await page.evaluate(() => document.querySelector("details.menu[open]").scrollTop)).toBe(0);
+  await expectNoBreakage(page);
+  expect(errs).toEqual([]);
+});
+
+// 運営画面の編集系。開いて、崩れていないことと、入力欄が出ていることを見る(診断 #552 の残り: #569)
+const EDIT_MENUS = [
+  ["staff-03-quiz", "問題の登録（1問ずつ）", "運営画面: 問題の登録", "#elist"],
+  ["staff-04-settings", "全体の設定", "運営画面: 全体の設定", "#m-roles"],
+  ["staff-05-sources", "流入経路（どのリンクから来たか）", "運営画面: 流入経路(経路つきのURLとQR)", null],
+  ["staff-06-shop", "店先のQR（店主の一言）", "運営画面: 店先のQR(店主の一言)", null],
+];
+test("運営画面(編集): 問題の登録・全体の設定・流入経路・店先のQRが、崩れず開く", async ({ page }, testInfo) => {
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  await enterStaff(page);
+  for (const [name, title, caption, field] of EDIT_MENUS) {
+    await openMenu(page, title);
+    if (field) await expect(page.locator(field)).toBeVisible();
+    await captureScreenshot(page, testInfo, name, caption);
+    await expectNoBreakage(page);
+  }
   expect(errs).toEqual([]);
 });
