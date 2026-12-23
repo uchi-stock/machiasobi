@@ -10,7 +10,8 @@ const { createCoop } = require("./coop");
 const { createLifecycle, HttpError } = require("./lifecycle");
 const { createReports } = require("./reports");
 const { createFeed } = require("./feed");
-const { surveyKeys, newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats } = require("./views");
+const { createAnswerGuard } = require("./answer-guard");
+const { surveyKeys, viewOf, newProgress, rainy, sid, GROUPS, finalAnswersFor, spotFor, atView, buildStats } = require("./views");
 
 const MAX_ACCURACY_M = 50;
 const CACHE_MS = 60 * 1000;
@@ -28,31 +29,12 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
   }
 
   const load = async (userId) => (await repo.getProgress(userId)) || newProgress();
+  const guard = createAnswerGuard({ repo, now, HttpError }); // 回答の上限(#564)
 
   // この参加者の、いまのスポット(区分ごとの差し替えを重ねたもの)
   const spotOf = (c, p) => spotFor(c.spots[p.index], p.group);
 
-  function view(p, c) {
-    const spot = c.spots[p.index];
-    return {
-      group: p.group || null,
-      event: eventOf(c), eventMode: c.meta.eventMode === "pre" ? "pre" : "day", // eventMode… pre: プレ参加、day: 当日（運営画面で切り替える）
-      rain: Boolean(c.meta.rain && c.all), radarSimpleUntil: c.meta.radarSimpleUntil || 0, // 解いた数がこれ未満のあいだ、レーダーは方向と強さだけ(0は、最初から現行)
-      role: p.role,
-      roles: c.meta.roles,
-      texts: textsOf(c.meta, p.group),
-      index: p.index,
-      total: c.spots.length,
-      unlocked: p.unlocked,
-      finished: p.index >= c.spots.length,
-      done: Boolean(p.doneAt),
-      surveyed: Boolean(p.surveyed),
-      rewardCode: p.rewardCode,
-      spotName: p.unlocked && spot ? spot.name : null,
-      // 動作確認用。コンテンツ側のmeta.testModeが真のときだけ、次のスポットの座標を返す（答えは返さない）
-      testSpot: c.meta.testMode && spot ? { lat: spot.lat, lng: spot.lng } : null, testMode: Boolean(c.meta.testMode),
-    };
-  }
+  const view = (p, c) => viewOf(p, c, eventOf); // 画面に返す進捗(views.js)
 
   function requireRole(p) {
     if (!p.role) throw new HttpError(409, "役を選んでください");
@@ -141,6 +123,7 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
       requireRole(p);
       if (!p.unlocked) throw new HttpError(409, "まだ、その場所に着いていません");
       const spot = spotOf(c, p);
+      await guard.take(userId, `s${p.index}`);
       p.attempts += 1;
       if (!isCorrect(text, spot.answers)) {
         await repo.putProgress(userId, p);
@@ -336,6 +319,7 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
       requireRole(p);
       if (p.index < c.spots.length) throw new HttpError(409, "まだ、すべての記憶を集めていません");
       if (p.doneAt) return { correct: true, ...view(p, c) };
+      await guard.take(userId, "final");
       if (!isCorrect(text, finalAnswersFor(c.meta, p.group))) return { correct: false };
       p.doneAt = new Date(now()).toISOString();
       p.rewardCode = crypto.randomBytes(4).toString("hex").toUpperCase();

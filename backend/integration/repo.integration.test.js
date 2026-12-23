@@ -18,6 +18,18 @@ test("repo.js: DynamoDB Localでの動作", async (t) => {
     assert.equal(await repo.takeDaily("llm-day", 3), false);
   });
 
+  await t.test("takeDaily: 期限(ttlSec)を渡すと、expiresAt(秒)を持つ。渡さないときは、持たない(従来どおり)", async () => {
+    await repo.takeDaily("ttl-a", 5, 3600);
+    const raw = await tb.raw("STATS#it", "ttl-a");
+    assert.equal(typeof raw.expiresAt, "number");
+    assert.ok(Math.abs(raw.expiresAt - (Math.floor(Date.now() / 1000) + 3600)) <= 5);
+    assert.equal(raw.n, 1);
+    await repo.takeDaily("ttl-b", 5);
+    assert.equal("expiresAt" in (await tb.raw("STATS#it", "ttl-b")), false);
+    const same = await Promise.all(Array.from({ length: 20 }, () => repo.takeDaily("ttl-c", 10, 3600)));
+    assert.equal(same.filter(Boolean).length, 10);
+  });
+
   await t.test("markRewardUsed: 1回だけtrue。同時に5回呼んでも、1回だけ。無い引換コードはfalse", async () => {
     await repo.putReward("CODE1", { createdAt: 1 });
     const results = await Promise.all(Array.from({ length: 5 }, () => repo.markRewardUsed("CODE1", 123)));

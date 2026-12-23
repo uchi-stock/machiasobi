@@ -81,16 +81,17 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
         new UpdateCommand({ TableName: tableName, Key: { PK: `STATS#${courseId}`, SK: name }, UpdateExpression: "ADD n :one", ExpressionAttributeValues: { ":one": 1 } }),
       );
     },
-    // 1日の上限つきの数え上げ。上限に達していれば、false(原子的に判定する)
-    async takeDaily(name, cap) {
+    // 上限つきの数え上げ。上限に達していれば、false(原子的に判定する)。
+    // ttlSec を渡すと、その秒数のあとに消える(expiresAt)。個人に結びつく数え上げは、必ず渡す(docs/privacy.md)
+    async takeDaily(name, cap, ttlSec) {
       try {
         await doc.send(
           new UpdateCommand({
             TableName: tableName,
             Key: { PK: `STATS#${courseId}`, SK: name },
-            UpdateExpression: "ADD n :one",
+            UpdateExpression: ttlSec ? "ADD n :one SET expiresAt = :exp" : "ADD n :one",
             ConditionExpression: "attribute_not_exists(n) OR n < :cap",
-            ExpressionAttributeValues: { ":one": 1, ":cap": cap },
+            ExpressionAttributeValues: { ":one": 1, ":cap": cap, ...(ttlSec ? { ":exp": Math.floor(Date.now() / 1000) + ttlSec } : {}) },
           }),
         );
         return true;

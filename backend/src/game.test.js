@@ -786,3 +786,71 @@ test("統計に、プレ参加でレーダーを解放した人数が出る(#358
   await repo.incrStat("pre#granted");
   assert.deepEqual((await g.stats()).pre, { granted: 2 });
 });
+
+// 回答の上限(#564): 同じ問題には、5分に10回まで答えられる。超えたら、次の5分まで、正解でも受け付けない
+const T0 = Date.UTC(2026, 11, 23, 0, 0, 0);
+function makeClocked() {
+  const clock = { t: T0 };
+  return { clock, g: createGame(createMemoryRepo(course), () => clock.t) };
+}
+async function atFirstSpot(g, user) {
+  await g.setRole(user, "A役");
+  await g.locate(user, HERE);
+}
+
+test("回答の上限: 5分に10回までは受け付け、11回目は、正解でも断る(429)", async () => {
+  const { g } = makeClocked();
+  await atFirstSpot(g, "u");
+  for (let i = 0; i < 10; i++) assert.deepEqual(await g.answer("u", `まちがい${i}`), { correct: false });
+  await assert.rejects(() => g.answer("u", "いち"), (e) => e.status === 429 && /休/.test(e.message) && /分/.test(e.message));
+  await assert.rejects(() => g.answer("u", "まちがい"), { status: 429 });
+});
+
+test("回答の上限: 次の5分になれば、また答えられ、正解で進む", async () => {
+  const { clock, g } = makeClocked();
+  await atFirstSpot(g, "u");
+  for (let i = 0; i < 10; i++) await g.answer("u", "x");
+  await assert.rejects(() => g.answer("u", "いち"), { status: 429 });
+  clock.t = T0 + 5 * 60 * 1000;
+  const r = await g.answer("u", "いち");
+  assert.equal(r.correct, true);
+});
+
+test("回答の上限: 同時に大量に送っても、受け付けるのは10回まで(すり抜けない)", async () => {
+  const { g } = makeClocked();
+  await atFirstSpot(g, "u");
+  const results = await Promise.allSettled(Array.from({ length: 200 }, (_, i) => g.answer("u", `x${i}`)));
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 10);
+  assert.equal(results.filter((r) => r.status === "rejected" && r.reason.status === 429).length, 190);
+});
+
+test("回答の上限: ほかの参加者には、影響しない", async () => {
+  const { g } = makeClocked();
+  await atFirstSpot(g, "u");
+  await atFirstSpot(g, "v");
+  for (let i = 0; i < 10; i++) await g.answer("u", "x");
+  await assert.rejects(() => g.answer("u", "いち"), { status: 429 });
+  assert.equal((await g.answer("v", "いち")).correct, true);
+});
+
+test("回答の上限: 最終問題の合言葉にも、同じ上限が効く(引換コードを、当て推量で出させない)", async () => {
+  const { clock, g } = makeClocked();
+  await atFirstSpot(g, "u");
+  assert.equal((await g.answer("u", "いち")).correct, true);
+  await g.locate("u", { lat: 35.01, lng: 139.0, accuracy: 10 });
+  assert.equal((await g.answer("u", "に")).correct, true);
+  for (let i = 0; i < 10; i++) assert.deepEqual(await g.final("u", `ちがう${i}`), { correct: false });
+  await assert.rejects(() => g.final("u", "千の釜"), { status: 429 });
+  clock.t = T0 + 5 * 60 * 1000;
+  const r = await g.final("u", "千の釜");
+  assert.equal(r.correct, true);
+  assert.ok(r.rewardCode);
+});
+
+test("回答の上限: 待つ時間は、区間の終わりまで(最長5分)で、メッセージに分で出る", async () => {
+  const { clock, g } = makeClocked();
+  await atFirstSpot(g, "u");
+  clock.t = T0 + 4 * 60 * 1000 + 30 * 1000; // 区間の終わりの30秒前
+  for (let i = 0; i < 10; i++) await g.answer("u", "x");
+  await assert.rejects(() => g.answer("u", "いち"), (e) => e.status === 429 && /1分/.test(e.message));
+});

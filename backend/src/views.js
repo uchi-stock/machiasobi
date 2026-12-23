@@ -120,4 +120,27 @@ function surveyKeys(b) {
   return keys;
 }
 
-module.exports = { surveyKeys, PROFILE, newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };
+// 画面に返す進捗。eventOf は、コース設定から、開催の情報を出す関数
+function viewOf(p, c, eventOf) {
+  const spot = c.spots[p.index];
+  return {
+    group: p.group || null,
+    event: eventOf(c), eventMode: c.meta.eventMode === "pre" ? "pre" : "day", // eventMode… pre: プレ参加、day: 当日（運営画面で切り替える）
+    rain: Boolean(c.meta.rain && c.all), radarSimpleUntil: c.meta.radarSimpleUntil || 0, // 解いた数がこれ未満のあいだ、レーダーは方向と強さだけ(0は、最初から現行)
+    role: p.role,
+    roles: c.meta.roles,
+    texts: textsOf(c.meta, p.group),
+    index: p.index,
+    total: c.spots.length,
+    unlocked: p.unlocked,
+    finished: p.index >= c.spots.length,
+    done: Boolean(p.doneAt),
+    surveyed: Boolean(p.surveyed),
+    rewardCode: p.rewardCode,
+    spotName: p.unlocked && spot ? spot.name : null,
+    // 動作確認用。コンテンツ側のmeta.testModeが真のときだけ、次のスポットの座標を返す（答えは返さない）
+    testSpot: c.meta.testMode && spot ? { lat: spot.lat, lng: spot.lng } : null, testMode: Boolean(c.meta.testMode),
+  };
+}
+
+module.exports = { surveyKeys, viewOf, PROFILE, newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };
