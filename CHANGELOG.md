@@ -1,3 +1,10 @@
+## [1.27.1](https://github.com/uchi-stock/machiasobi/compare/v1.27.0...v1.27.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **frontend:** コンパス無効時の-1を向きとして扱わない ([#575](https://github.com/uchi-stock/machiasobi/issues/575)) ([5fa14d3](https://github.com/uchi-stock/machiasobi/commit/5fa14d305354ec0ac6f18372a93e07f587fbdfc5)), closes [#462](https://github.com/uchi-stock/machiasobi/issues/462)
+
 # [1.27.0](https://github.com/uchi-stock/machiasobi/compare/v1.26.6...v1.27.0) (2026-12-23)
 
 
