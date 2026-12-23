@@ -1,3 +1,10 @@
+## [1.26.5](https://github.com/uchi-stock/machiasobi/compare/v1.26.4...v1.26.5) (2026-12-23)
+
+
+### Bug Fixes
+
+* stop printing LINE API responses to the public Actions log ([#557](https://github.com/uchi-stock/machiasobi/issues/557)) ([abfc164](https://github.com/uchi-stock/machiasobi/commit/abfc164309b8939dc6f34e094dc3ea2350627c17))
+
 ## [1.26.4](https://github.com/uchi-stock/machiasobi/compare/v1.26.3...v1.26.4) (2026-12-23)
 
 
