@@ -12,6 +12,12 @@ describe("向きの取り出し", () => {
     expect(headingOf({ absolute: true, alpha: 90 } as never)).toBe(270);
     expect(headingOf({ absolute: true, alpha: 0 } as never)).toBe(0);
   });
+  it("コンパス無効の-1は向きにせず、alphaがあればそちらを使う", () => {
+    expect(headingOf({ webkitCompassHeading: -1 } as never)).toBeNull();
+    expect(headingOf({ webkitCompassHeading: -1, absolute: true, alpha: 90 } as never)).toBe(270);
+    expect(headingOf({ webkitCompassHeading: 360 } as never)).toBe(0);
+    expect(headingOf({ absolute: true, alpha: 361 } as never)).toBeNull();
+  });
   it("相対のalphaや、値が無いときは、null", () => {
     expect(headingOf({ absolute: false, alpha: 10 } as never)).toBeNull();
     expect(headingOf({} as never)).toBeNull();
