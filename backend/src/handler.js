@@ -24,11 +24,15 @@ const json = (status, body) => ({
 function parseBody(event) {
   if (!event.body) return {};
   const raw = event.isBase64Encoded ? Buffer.from(event.body, "base64").toString() : event.body;
+  let parsed;
   try {
-    return JSON.parse(raw);
+    parsed = JSON.parse(raw);
   } catch (e) {
     throw new HttpError(400, "JSONが不正です");
   }
+  // どのルートも、オブジェクトのボディだけを受け取る。null・配列・数値・文字列は、ここで断る(500にしない。Issue #563)
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) throw new HttpError(400, "JSONが不正です");
+  return parsed;
 }
 
 // 参加者の識別: /sessionで発行した推測できないトークンのハッシュをユーザーIDにする。

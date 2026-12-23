@@ -20,6 +20,34 @@ const call = (method, path, token, body) =>
     body: body ? JSON.stringify(body) : undefined,
   });
 
+// ボディがJSONとして正しくても、オブジェクトでなければ、400にする(Issue #563)。500だと、管理者への通知と5xxアラームが、誤って動く
+const callRaw = (path, token, rawBody) =>
+  handler({ requestContext: { http: { method: "POST" } }, rawPath: path, headers: token ? { authorization: `Bearer ${token}` } : {}, body: rawBody });
+
+test("ボディがオブジェクトでないとき(null・配列・数値・文字列)は、どのPOSTも、500にせず、400にする(#563)", async () => {
+  const { token } = JSON.parse((await call("POST", "/session")).body);
+  const errors = [];
+  const orig = console.error;
+  console.error = (...a) => errors.push(a.join(" "));
+  try {
+    for (const path of ["/role", "/group", "/answer", "/action", "/final", "/feed", "/coop/join", "/link", "/locate", "/survey"]) {
+      for (const raw of ["null", "[]", "123", '"x"', "true"]) {
+        const r = await callRaw(path, token, raw);
+        assert.equal(r.statusCode, 400, `${path} ボディ ${raw}`);
+      }
+    }
+  } finally {
+    console.error = orig;
+  }
+  assert.deepEqual(errors, [], "想定外の例外を記録していない");
+});
+
+test("ボディが空・{} のときは、いままでどおり(400にしない)", async () => {
+  const { token } = JSON.parse((await call("POST", "/session")).body);
+  assert.notEqual((await callRaw("/feed", token, undefined)).statusCode, 400);
+  assert.notEqual((await callRaw("/feed", token, "{}")).statusCode, 400);
+});
+
 test("セッション発行から、役選択・到着・回答まで", async () => {
   const { token } = JSON.parse((await call("POST", "/session")).body);
   assert.ok(token.length >= 32);
