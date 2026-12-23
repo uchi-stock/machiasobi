@@ -1,0 +1,35 @@
+# 一時workflow(#553。2026-12-23)。共有・レーダーの保存で、期限(expiresAt)が無い記録の件数を数える。
+# 件数だけを出す。記録の中身は、出さない。確認が済んだら、このファイルとブランチを消す
+name: tmp-verify-553
+on:
+  push:
+    branches: [claude/tmp-verify-553]
+    paths: [.github/workflows/tmp-verify-553.yml]
+permissions:
+  contents: read
+env:
+  AWS_DEFAULT_REGION: ap-northeast-1
+  STACK: machiasobi-api-prod
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 期限が無い記録の件数を数える
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          table=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='TableName'].OutputValue" --output text)
+          [ -n "$table" ] && [ "$table" != "None" ] || { echo "テーブル名が取れなかった"; exit 1; }
+          echo "| 保存先 | 全件 | 期限なし |" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|" | tee -a "$GITHUB_STEP_SUMMARY"
+          for p in SHARESUB SHAREPOST SHARECNT RADAR RADARL SHAREATT SHAREREV; do
+            all=$(aws dynamodb scan --table-name "$table" --select COUNT \
+              --filter-expression "begins_with(PK, :p)" --expression-attribute-values "{\":p\":{\"S\":\"$p#\"}}" \
+              --query "Count" --output text --no-paginate 2>&1 | tail -1)
+            none=$(aws dynamodb scan --table-name "$table" --select COUNT \
+              --filter-expression "begins_with(PK, :p) AND attribute_not_exists(expiresAt)" --expression-attribute-values "{\":p\":{\"S\":\"$p#\"}}" \
+              --query "Count" --output text --no-paginate 2>&1 | tail -1)
+            echo "| $p# | $all | $none |" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
