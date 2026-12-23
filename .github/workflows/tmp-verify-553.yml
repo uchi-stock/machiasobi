@@ -22,14 +22,16 @@ jobs:
           table=$(aws cloudformation describe-stacks --stack-name "$STACK" \
             --query "Stacks[0].Outputs[?OutputKey=='TableName'].OutputValue" --output text)
           [ -n "$table" ] && [ "$table" != "None" ] || { echo "テーブル名が取れなかった"; exit 1; }
+          total=$(aws dynamodb scan --table-name "$table" --select COUNT --query "ScannedCount" --output text | tail -1)
+          echo "テーブル全体の件数(全ページを読んだ): $total" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "| 保存先 | 全件 | 期限なし |" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "|---|---|---|" | tee -a "$GITHUB_STEP_SUMMARY"
           for p in SHARESUB SHAREPOST SHARECNT RADAR RADARL SHAREATT SHAREREV; do
             all=$(aws dynamodb scan --table-name "$table" --select COUNT \
               --filter-expression "begins_with(PK, :p)" --expression-attribute-values "{\":p\":{\"S\":\"$p#\"}}" \
-              --query "Count" --output text --no-paginate 2>&1 | tail -1)
+              --query "Count" --output text 2>&1 | tail -1)
             none=$(aws dynamodb scan --table-name "$table" --select COUNT \
               --filter-expression "begins_with(PK, :p) AND attribute_not_exists(expiresAt)" --expression-attribute-values "{\":p\":{\"S\":\"$p#\"}}" \
-              --query "Count" --output text --no-paginate 2>&1 | tail -1)
+              --query "Count" --output text 2>&1 | tail -1)
             echo "| $p# | $all | $none |" | tee -a "$GITHUB_STEP_SUMMARY"
           done
