@@ -1,3 +1,10 @@
+## [1.26.4](https://github.com/uchi-stock/machiasobi/compare/v1.26.3...v1.26.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* 共有・レーダーの保存に、保持期間(TTL)を付ける ([#553](https://github.com/uchi-stock/machiasobi/issues/553)) ([#555](https://github.com/uchi-stock/machiasobi/issues/555)) ([1847b82](https://github.com/uchi-stock/machiasobi/commit/1847b8263a9cdaf4b752be04113f6576c227e438))
+
 ## [1.26.3](https://github.com/uchi-stock/machiasobi/compare/v1.26.2...v1.26.3) (2026-12-20)
 
 
