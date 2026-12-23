@@ -13,27 +13,34 @@
 const DAY_SEC = 86400;
 const clip = (s, n) => String(s || "").slice(0, n);
 
-const awardItems = (tableName, { userId, campaign, postKey, submission }) => {
+const awardItems = (tableName, { userId, campaign, postKey, submission, expiresAt }) => {
   const key = `${submission.submittedAt}#${submission.id}`;
   return [
-    { Put: { TableName: tableName, Item: { PK: `SHAREPOST#${postKey}`, SK: "P", userId, campaignId: campaign.id, at: submission.submittedAt }, ConditionExpression: "attribute_not_exists(PK)" } },
+    { Put: { TableName: tableName, Item: { PK: `SHAREPOST#${postKey}`, SK: "P", userId, campaignId: campaign.id, at: submission.submittedAt, expiresAt }, ConditionExpression: "attribute_not_exists(PK)" } },
     {
       Update: {
         TableName: tableName,
         Key: { PK: `SHARECNT#${campaign.id}#${userId}`, SK: "N" },
-        UpdateExpression: "ADD n :one",
+        UpdateExpression: "ADD n :one SET expiresAt = :ttl",
         ConditionExpression: "attribute_not_exists(n) OR n < :max",
-        ExpressionAttributeValues: { ":one": 1, ":max": campaign.maxPerUser || 1 },
+        ExpressionAttributeValues: { ":one": 1, ":max": campaign.maxPerUser || 1, ":ttl": expiresAt },
       },
     },
-    { Put: { TableName: tableName, Item: { PK: `RADAR#${userId}`, SK: "R", campaignId: campaign.id, at: submission.submittedAt } } }, // シェアの報酬: 当日のレーダー解放(#379)
-    { Put: { TableName: tableName, Item: { PK: `SHARESUB#${userId}`, SK: key, ...submission, status: "SUCCESS" } } },
+    { Put: { TableName: tableName, Item: { PK: `RADAR#${userId}`, SK: "R", campaignId: campaign.id, at: submission.submittedAt, expiresAt } } }, // シェアの報酬: 当日のレーダー解放(#379)
+    { Put: { TableName: tableName, Item: { PK: `SHARESUB#${userId}`, SK: key, ...submission, status: "SUCCESS", expiresAt } } },
   ];
 };
 
 const REASONS = ["DUPLICATE_POST", "LIMIT_REACHED"]; // トランザクションの1・2番目の条件に対応
 
-function createDynamoShareStore({ tableName, client } = {}) {
+// 期限(expiresAt。秒)は、DynamoDBのTTLが消す。個人に結びつく保存に付ける(docs/privacy.md「保持期間」)。
+// 既定は、いまから60日。本番は、コースの終了日から30日(retention.js)を、組み立てのときに渡す
+const defaultExpiresAt = async () => Math.floor(Date.now() / 1000) + 60 * 86400;
+
+// LINEのユーザーIDは、そのままキーにしない。ハッシュにして保存する
+const hashLineId = (lineUserId) => require("crypto").createHash("sha256").update(`radarl:${lineUserId}`).digest("hex");
+
+function createDynamoShareStore({ tableName, client, expiresAt = defaultExpiresAt } = {}) {
   const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
   const { DynamoDBDocumentClient, GetCommand, PutCommand, UpdateCommand, TransactWriteCommand } = require("@aws-sdk/lib-dynamodb");
   const doc = client || DynamoDBDocumentClient.from(new DynamoDBClient({}));
@@ -75,7 +82,7 @@ function createDynamoShareStore({ tableName, client } = {}) {
     // 検証が成功したときの付与。投稿の一意性・取得回数の上限・レーダー解放の権利・履歴を、1つのトランザクションで書く（二重付与の防止）
     async award(args) {
       try {
-        await doc.send(new TransactWriteCommand({ TransactItems: awardItems(tableName, args) }));
+        await doc.send(new TransactWriteCommand({ TransactItems: awardItems(tableName, { ...args, expiresAt: await expiresAt() }) }));
       } catch (e) {
         if (e && e.name === "TransactionCanceledException") {
           const i = (e.CancellationReasons || []).findIndex((r) => r && r.Code === "ConditionalCheckFailed");
@@ -90,11 +97,11 @@ function createDynamoShareStore({ tableName, client } = {}) {
       return Boolean(r.Item);
     },
     async hasRadarLine(lineUserId) {
-      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `RADARL#${lineUserId}`, SK: "R" } }));
+      const r = await doc.send(new GetCommand({ TableName: tableName, Key: { PK: `RADARL#${hashLineId(lineUserId)}`, SK: "R" } }));
       return Boolean(r.Item);
     },
     async putRadarLine(lineUserId) {
-      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `RADARL#${lineUserId}`, SK: "R", at: Date.now() } }));
+      await doc.send(new PutCommand({ TableName: tableName, Item: { PK: `RADARL#${hashLineId(lineUserId)}`, SK: "R", at: Date.now(), expiresAt: await expiresAt() } }));
     },
     // スクリーンショットの手動確認(#363)。画像は、確認が終わるまで保持し、期限(TTL)で消える
     async putReview(r) {
@@ -121,7 +128,7 @@ function createDynamoShareStore({ tableName, client } = {}) {
       await doc.send(new DeleteCommand({ TableName: tableName, Key: { PK: `SHAREREV#${id}`, SK: "R" } }));
     },
     async logSubmission(userId, submission) {
-      const Item = { PK: `SHARESUB#${userId}`, SK: `${submission.submittedAt}#${submission.id}`, ...submission, content: clip(submission.content, 300) };
+      const Item = { PK: `SHARESUB#${userId}`, SK: `${submission.submittedAt}#${submission.id}`, ...submission, content: clip(submission.content, 300), expiresAt: await expiresAt() };
       await doc.send(new PutCommand({ TableName: tableName, Item }));
     },
   };
