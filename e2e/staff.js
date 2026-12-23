@@ -2,11 +2,11 @@
 /* global document, requestAnimationFrame -- page.evaluate の中は、ブラウザで動く */
 const { expect } = require("@playwright/test");
 
-// 合言葉で入る。LINEのSDKは止める。読めたときの動き(ログインへ移る)に左右されず、いつも同じ画面になる。
+// 合言葉で入る。base: 別のポートのサーバー(プレ参加用)へ入るときの、URLの頭(例: http://localhost:8789)。LINEのSDKは止める。読めたときの動き(ログインへ移る)に左右されず、いつも同じ画面になる。
 // 読めないと、ログインの枠が自動で開くため、そこを待ってから、順に操作する(メニューは、ひとつ開くと、ほかが閉じる)
-async function enterStaff(page) {
+async function enterStaff(page, base = "") {
   await page.route("https://static.line-scdn.net/**", (r) => r.abort());
-  await page.goto("/staff.html");
+  await page.goto(`${base}/staff.html`);
   await page.waitForFunction(() => document.getElementById("loginCard").open);
   await page.getByText("予備: 合言葉で入る").click();
   await page.fill("#key", "testkey");
