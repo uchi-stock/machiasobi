@@ -6,8 +6,11 @@ type OrientationEvent = DeviceOrientationEvent & { webkitCompassHeading?: number
 
 // イベントから、北を0度とした時計回りの角度(0〜360)を取り出す。取れなければ、null
 export function headingOf(e: OrientationEvent): number | null {
-  if (typeof e.webkitCompassHeading === "number" && Number.isFinite(e.webkitCompassHeading)) return (e.webkitCompassHeading + 360) % 360;
-  if (e.absolute && typeof e.alpha === "number" && Number.isFinite(e.alpha)) return (360 - e.alpha + 360) % 360;
+  // iPhoneはコンパスが使えないときwebkitCompassHeadingに-1を入れるため、
+  // 0〜360の範囲外は向きとして扱わず、alphaへフォールバックする（#462）
+  const compass = e.webkitCompassHeading;
+  if (typeof compass === "number" && Number.isFinite(compass) && compass >= 0 && compass <= 360) return compass % 360;
+  if (e.absolute && typeof e.alpha === "number" && Number.isFinite(e.alpha) && e.alpha >= 0 && e.alpha <= 360) return (360 - e.alpha) % 360;
   return null;
 }
 
