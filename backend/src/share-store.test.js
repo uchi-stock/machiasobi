@@ -104,3 +104,47 @@ test("getCampaign: PK/SKを除いて返し、無ければnull", async () => {
   assert.equal(await missing.getCampaign("nope"), null);
   assert.equal(await missing.hasRadar("u1"), false);
 });
+
+// 個人に結びつく保存には、保持期間（TTL: expiresAt）を付ける。privacy.md の「保持期間」(#553)
+const EXPIRES = 1_900_000_000;
+
+test("award: 投稿・回数・レーダー・履歴の4件すべてに、期限（expiresAt）を付ける", async () => {
+  const client = fakeClient(() => ({}));
+  const store = createDynamoShareStore({ tableName: "T", client, expiresAt: async () => EXPIRES });
+  await store.award({ userId: "u1", campaign: { id: "c1", maxPerUser: 2 }, postKey: "x#123", submission: { id: "s1", submittedAt: 1000 } });
+  const items = client.sent[0].input.TransactItems;
+  assert.equal(items[0].Put.Item.expiresAt, EXPIRES); // SHAREPOST#
+  assert.match(items[1].Update.UpdateExpression, /SET expiresAt = :ttl/); // SHARECNT#
+  assert.equal(items[1].Update.ExpressionAttributeValues[":ttl"], EXPIRES);
+  assert.equal(items[2].Put.Item.expiresAt, EXPIRES); // RADAR#
+  assert.equal(items[3].Put.Item.expiresAt, EXPIRES); // SHARESUB#
+});
+
+test("logSubmission: 失敗・保留の履歴にも、期限（expiresAt）を付ける", async () => {
+  const client = fakeClient(() => ({}));
+  const store = createDynamoShareStore({ tableName: "T", client, expiresAt: async () => EXPIRES });
+  await store.logSubmission("u1", { id: "s2", submittedAt: 2000, status: "REJECTED" });
+  assert.equal(client.sent[0].input.Item.expiresAt, EXPIRES);
+});
+
+test("award: 期限の指定が無くても、期限を付ける（既定は、いまから60日後）", async () => {
+  const client = fakeClient(() => ({}));
+  const store = createDynamoShareStore({ tableName: "T", client });
+  const before = Math.floor(Date.now() / 1000);
+  await store.award({ userId: "u1", campaign: { id: "c1" }, postKey: "x#9", submission: { id: "s9", submittedAt: 1 } });
+  const exp = client.sent[0].input.TransactItems[0].Put.Item.expiresAt;
+  assert.ok(exp >= before + 60 * 86400 && exp <= before + 60 * 86400 + 5, `既定の期限が60日後でない: ${exp}`);
+});
+
+test("putRadarLine / hasRadarLine: キーはLINEのユーザーIDのハッシュ。元のIDは保存しない。期限を付ける", async () => {
+  const client = fakeClient((cmd) => (cmd.constructor.name === "GetCommand" ? { Item: { PK: "x" } } : {}));
+  const store = createDynamoShareStore({ tableName: "T", client, expiresAt: async () => EXPIRES });
+  const LINE_ID = "U0123456789abcdef0123456789abcdef";
+  await store.putRadarLine(LINE_ID);
+  const put = client.sent[0].input.Item;
+  assert.match(put.PK, /^RADARL#[0-9a-f]{64}$/);
+  assert.ok(!JSON.stringify(put).includes(LINE_ID), "LINEのユーザーIDが、そのまま保存されている");
+  assert.equal(put.expiresAt, EXPIRES);
+  assert.equal(await store.hasRadarLine(LINE_ID), true);
+  assert.equal(client.sent[1].input.Key.PK, put.PK); // 読むときも、同じハッシュのキー
+});

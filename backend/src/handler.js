@@ -249,7 +249,9 @@ function createHandler(game, { staffKey = "", tweets = null, lineStaff = null, l
 // プレ参加(SNSシェア)と、レーダーの権利の組み立て。TABLE_NAMEが無いときは、どちらも使わない
 function buildShare(gameRepo) {
   if (!process.env.TABLE_NAME) return { share: null, radar: null };
-  const store = require("./share-store").createDynamoShareStore({ tableName: process.env.TABLE_NAME });
+  // 期限は、進捗・引換コードと同じ規則(コース終了後30日。docs/privacy.md「保持期間」)
+  const expiresAt = async () => require("./retention").retentionSec(((await gameRepo.getCourse()) || {}).meta, Date.now());
+  const store = require("./share-store").createDynamoShareStore({ tableName: process.env.TABLE_NAME, expiresAt });
   const radar = require("./radar").createRadar({ store, getLink: (u) => gameRepo.getLink(u) });
   return { share: require("./share").createShare({
     store, radar, verify: require("./share-verify").verifyShare, onGranted: () => gameRepo.incrStat("pre#granted"),

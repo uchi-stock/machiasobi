@@ -1,6 +1,8 @@
 "use strict";
 
 // 保持期間とイベント期間。game.jsから分けた
+const { retentionSec: retention, DAY_S } = require("./retention");
+
 class HttpError extends Error {
   constructor(status, message) {
     super(message);
@@ -9,13 +11,8 @@ class HttpError extends Error {
 }
 
 function createLifecycle({ baseRepo, now, getCache }) {
-  // 保持期間(個人情報の方針): コースの終了(meta.schedule.closesAt)から30日。終了日が無いときは、最後の操作から60日。
-  // 期限(秒)を、進捗・引換コード・エラー報告に付け、DynamoDBのTTLが消す
-  const DAY_S = 86400;
-  function retentionSec() {
-    const closes = getCache() && getCache().value && getCache().value.meta.schedule && Date.parse(getCache().value.meta.schedule.closesAt);
-    return Number.isFinite(closes) ? Math.floor(closes / 1000) + 30 * DAY_S : Math.floor(now() / 1000) + 60 * DAY_S;
-  }
+  // 保持期間(個人情報の方針)は、retention.js。期限(秒)を、進捗・引換コード・エラー報告に付け、DynamoDBのTTLが消す
+  const retentionSec = () => retention(getCache() && getCache().value && getCache().value.meta, now());
   const repo = {
     ...baseRepo,
     putProgress: (userId, p) => baseRepo.putProgress(userId, p, retentionSec()),
