@@ -94,17 +94,54 @@ test("プレ参加: お題と文面が出て、見つからないURLは断られ
   await captureScreenshot(page, testInfo, "pre-01-top", "プレ参加: お題・投稿の文面・シェアのアイコン(レーダーは、方向だけ)");
 
   await page.fill("#url-pre-1", "https://x.com/someone/status/1");
-  await page.getByRole("button", { name: "URLを出す" }).click();
+  await page.locator("#share-pre-1").getByRole("button", { name: "URLを出す" }).click();
   await expect(page.getByRole("status")).toContainText("見つかりませんでした");
   await expect(page.locator("#radar-status")).toContainText("方向だけ");
   await captureScreenshot(page, testInfo, "pre-02-ng", "プレ参加: 見つからない投稿のURLは、断られる(レーダーは、方向だけのまま)");
 
   await page.fill("#url-pre-1", "https://x.com/someone/status/ok1");
-  await page.getByRole("button", { name: "URLを出す" }).click();
+  await page.locator("#share-pre-1").getByRole("button", { name: "URLを出す" }).click();
   await expect(page.getByRole("status")).toContainText("シェアを確認しました");
   await expect(page.locator("#radar-status")).toContainText("距離つき");
   await captureScreenshot(page, testInfo, "pre-03-ok", "プレ参加: 投稿を確認できて、レーダーが、距離つきになる");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+  expect(errs).toEqual([]);
+});
+
+// 運営画面の「プレ参加のお題」: 一覧・直す・追加・期間の誤りを断る・停止(診断 #552 の残り: #569)。プレ参加のサーバーへ入る
+test("運営画面(お題): 一覧が出て、直せて、追加でき、期間の誤りは断られ、停止にできる", async ({ page }, testInfo) => {
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  await enterStaff(page, PRE);
+  await openMenu(page, "プレ参加のお題（キャンペーン）");
+  await expect(page.locator("#camp-list")).toContainText("プレ参加のお題（pre-1）");
+  await captureScreenshot(page, testInfo, "staff-09-campaigns", "運営画面: プレ参加のお題(一覧と、追加のフォーム)");
+  await expectNoBreakage(page);
+
+  // 直す: 名前を変えて保存すると、一覧に出る
+  await page.locator("#camp-list").getByRole("button", { name: "直す" }).first().click();
+  await expect(page.locator("#camp-title")).toContainText("お題を直す（pre-1）");
+  await page.fill("#cp-name", "プレ参加のお題(直した)");
+  await page.click("#cp-save");
+  await expect(page.locator("#camp-list")).toContainText("プレ参加のお題(直した)（pre-1）");
+
+  // 期間の誤り: 「おわり」が「はじめ」より前だと、保存されず、理由が出る
+  await page.fill("#cp-id", "pre-2");
+  await page.fill("#cp-name", "二つ目のお題");
+  await page.fill("#cp-start", "2026-12-20T10:00");
+  await page.fill("#cp-end", "2026-12-19T10:00");
+  await page.click("#cp-save");
+  await expect(page.locator("#cp-msg")).toContainText("「おわり」は、「はじめ」より後");
+  await expect(page.locator("#camp-list")).not.toContainText("pre-2");
+
+  // 追加して、停止にする(利用者の画面に出さない。ほかのテストへ影響させない)
+  await page.fill("#cp-end", "");
+  await page.fill("#cp-start", "");
+  await page.locator("#cp-active").uncheck();
+  await page.click("#cp-save");
+  await expect(page.locator("#camp-list")).toContainText("【停止】二つ目のお題（pre-2）");
+  await captureScreenshot(page, testInfo, "staff-10-campaigns-added", "運営画面: プレ参加のお題(直した・追加して停止にした)");
+  await expectNoBreakage(page);
   expect(errs).toEqual([]);
 });
