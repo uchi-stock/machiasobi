@@ -1,3 +1,10 @@
+# [1.27.0](https://github.com/uchi-stock/machiasobi/compare/v1.26.6...v1.27.0) (2026-12-23)
+
+
+### Features
+
+* cap answer attempts at 10 per 5 minutes per question ([#572](https://github.com/uchi-stock/machiasobi/issues/572)) ([7b4a060](https://github.com/uchi-stock/machiasobi/commit/7b4a060cf4655de9ee6390389b34bbea4ba20298))
+
 ## [1.26.6](https://github.com/uchi-stock/machiasobi/compare/v1.26.5...v1.26.6) (2026-12-23)
 
 
