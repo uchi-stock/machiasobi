@@ -1,3 +1,11 @@
+## [1.26.6](https://github.com/uchi-stock/machiasobi/compare/v1.26.5...v1.26.6) (2026-12-23)
+
+
+### Bug Fixes
+
+* answer 400, not 500, when the request body is not an object ([#565](https://github.com/uchi-stock/machiasobi/issues/565)) ([1fdd8b9](https://github.com/uchi-stock/machiasobi/commit/1fdd8b9c8d252ad3fe003dc6b817480094402d69))
+* **ci:** show which alarms the health check read, and add a notification dry run ([#561](https://github.com/uchi-stock/machiasobi/issues/561)) ([beb4e5e](https://github.com/uchi-stock/machiasobi/commit/beb4e5e7aa73fed23248cf9c92d11d61c869f4d8))
+
 ## [1.26.5](https://github.com/uchi-stock/machiasobi/compare/v1.26.4...v1.26.5) (2026-12-23)
 
 
