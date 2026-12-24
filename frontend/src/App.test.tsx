@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { baseState } from "./stateFixture";
-import { locateFarFull } from "./locateFixture";
+import { locateAt, locateFarFull } from "./locateFixture";
 import { shareCampaigns } from "./answerShareFixture";
 
 // APIのURLは、読み込み時に決まる。テストでは、固定のURLを入れてから、画面を読み込む
@@ -189,6 +189,53 @@ describe("App", () => {
     fireEvent.change(screen.getByPlaceholderText("答えを入力"), { target: { value: "こたえ" } });
     fireEvent.click(screen.getByText("答える"));
     await waitFor(() => expect(screen.queryByText("ここは？")).not.toBeInTheDocument());
+  });
+
+  // 位置の通知と失敗を、テストから起こせるようにする
+  function stubGeo() {
+    const geo: { ok: () => void; fail: (code: number) => void } = { ok: () => {}, fail: () => {} };
+    vi.stubGlobal("navigator", {
+      geolocation: {
+        watchPosition: (ok: (p: unknown) => void, ng: (e: unknown) => void) => {
+          geo.ok = () => ok({ coords: { latitude: 35, longitude: 139, accuracy: 5 } });
+          geo.fail = (code) => ng({ code });
+          return 1;
+        },
+        clearWatch: () => {},
+      },
+    });
+    return geo;
+  }
+
+  it("着いたあとに位置の取得が失敗しても、問題と入力中の文字が残り、次の問題へ進むと消える(#601)", async () => {
+    localStorage.setItem("machiasobi-ack", "1");
+    localStorage.setItem("machiasobi-geo-ok", "1");
+    const geo = stubGeo();
+    const playing = { ...base, role: "語り部" };
+    await mountWith(playing, { "POST /locate": locateAt, "POST /answer": { correct: true, ...playing, index: 1 } });
+    await screen.findByText(/気配をたどる/);
+    act(() => geo.ok());
+    fireEvent.change(await screen.findByPlaceholderText("答えを入力"), { target: { value: "こた" } });
+    for (const code of [2, 3]) {
+      act(() => geo.fail(code));
+      expect(screen.getByText("ここは？")).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("答えを入力")).toHaveValue("こた");
+    }
+    fireEvent.click(screen.getByText("答える"));
+    await waitFor(() => expect(screen.queryByText("ここは？")).not.toBeInTheDocument());
+    expect(screen.getByText("位置の取得に時間がかかっている")).toBeInTheDocument(); // 次の問題では、案内を出す
+  });
+
+  it("着く前に位置の取得が失敗したら、これまでどおり、案内を出す(#601)", async () => {
+    localStorage.setItem("machiasobi-ack", "1");
+    localStorage.setItem("machiasobi-geo-ok", "1");
+    const geo = stubGeo();
+    await mountWith({ ...base, role: "語り部" }, { "POST /locate": locateFarFull });
+    await screen.findByText(/気配をたどる/);
+    act(() => geo.ok());
+    expect(await screen.findByText("かすかな気配がする…")).toBeInTheDocument();
+    act(() => geo.fail(2));
+    expect(screen.getByText("位置が分からない")).toBeInTheDocument();
   });
 
   it("遠いときは、気配の強さで、メッセージを変える", async () => {

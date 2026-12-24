@@ -120,6 +120,35 @@ test("現地に着くまで出題は開かず、誤答は先へ進まず、正�
   expect(errs).toEqual([]);
 });
 
+test("着いたあとに位置がずれても、問題と入力中の文字が残り、次の問題へ進むと消える(#601)", async ({ page, context }) => {
+  // 位置を動かし、サーバーがその位置へ返した判定を受け取る。送信は3秒に1回までなので、画面の時計を進めてから動かす
+  const moveTo = async (pos) => {
+    await page.clock.fastForward(3100);
+    const located = page.waitForResponse((r) => r.url().endsWith("/locate") && r.request().postDataJSON()?.lat === pos.latitude);
+    await context.setGeolocation(pos);
+    return (await located).json();
+  };
+  const spotA = { latitude: 35.6606, longitude: 139.5877, accuracy: 10 }; // content.sample.jsonの1問目
+  await page.clock.install();
+  await start(page);
+  await moveTo(spotA);
+  await expect(page.locator("#q")).toContainText("サンプル問題1");
+  await page.fill("#ans", "さんぷ");
+
+  await moveTo({ latitude: 35.6706, longitude: 139.5877, accuracy: 10 }); // 約1.1km先
+  await expect(page.locator("#q")).toContainText("サンプル問題1");
+  await expect(page.locator("#ans")).toHaveValue("さんぷ");
+
+  await moveTo({ latitude: 35.6607, longitude: 139.5877, accuracy: 200 }); // 精度が低い
+  await expect(page.locator("#q")).toContainText("サンプル問題1");
+  await expect(page.locator("#ans")).toHaveValue("さんぷ");
+
+  await answer(page, "さんぷる");
+  await expect(page.locator("#riddle")).toBeHidden();
+  expect((await moveTo(spotA)).status).toBe("far"); // 2問目には、まだ着いていない
+  await expect(page.locator("#riddle")).toBeHidden();
+});
+
 test("二人で最後まで: 同時でないと進まず、同時に振ると進み、完走して引換えの画面に着く", async ({ browser }, testInfo) => {
   test.setTimeout(120000);
   const opts = { viewport: { width: 390, height: 800 }, geolocation: { latitude: 35.5, longitude: 139.5 }, permissions: ["geolocation"], baseURL: "http://localhost:8788" };

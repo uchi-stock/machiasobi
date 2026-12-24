@@ -47,8 +47,8 @@ function useLocate(state: Json | null) {
 
 type Screen = "warn" | "group" | "role" | "perm" | "denied" | "closed" | "play" | "end" | "done" | null;
 
-// いま出す画面をひとつ決める
-function screenOf(state: Json | null, acked: boolean, geo: { permOk: boolean; denied: Denied }): Screen {
+// いま出す画面をひとつ決める。arrived: いまのスポットに着いて、問題を開いているか
+function screenOf(state: Json | null, acked: boolean, geo: { permOk: boolean; denied: Denied }, arrived: boolean): Screen {
   if (!state) return null;
   const ev = state.event as { status?: string } | undefined;
   if (ev && ev.status !== "open" && !state.done) return "closed";
@@ -57,6 +57,8 @@ function screenOf(state: Json | null, acked: boolean, geo: { permOk: boolean; de
   if (!state.role) return state.group ? "role" : "group";
   if (state.done) return "done";
   if (state.finished) return "end";
+  // 着いたあとは、位置を取れなくなっても、問題を出し続ける。画面を切り替えると、入力中の文字が消える(#601)
+  if (arrived) return "play";
   if (geo.denied) return "denied";
   return geo.permOk ? "play" : "perm";
 }
@@ -163,7 +165,7 @@ export function App() {
       )}
       {state && (
         <ScreenView
-          screen={screenOf(state, acked, geo)} state={state} geo={geo}
+          screen={screenOf(state, acked, geo, loc?.status === "at")} state={state} geo={geo}
           play={{ loc, title, radarMsg, solved: (s) => { setState(s); setLoc(null); } }}
           final={{ value: final, setValue: setFinal, msg: finalMsg, submit: submitFinal }}
           canShare={me.canShare} share={(m) => void me.share(m)} onAck={() => setAcked(true)} setState={setState}
