@@ -35,7 +35,7 @@ GitHub Actionsから Claude を呼び出して、issue の改修を進める仕�
 | --- | --- | --- |
 | Claude の GitHub アプリ | このリポジトリへ導入する | 管理者 |
 | 認証情報 | `ANTHROPIC_API_KEY`（または`CLAUDE_CODE_OAUTH_TOKEN`）を、Secrets へ登録する。組織のレベルで登録済みなら、不要 | 管理者 |
-| `BOT_TOKEN` | 拾い直し用。CI の自動マージで使っているものを、そのまま使う | 登録済み |
+| `BOT_TOKEN` | 拾い直しと、dev-standards の更新 PR の自動修復に使う。**このリポジトリでは、使えていない**（CI の実行ログで`HAS_BOT_TOKEN: false`）。使えるようにするかは、#591 で決める | 未設定 |
 | ラベル | `ready-for-auto`・`auto-running`・`needs-human` | 作成済み |
 
 認証情報が無いときは、実行は失敗にならず、Job Summary に手順が出て終わる。
@@ -44,6 +44,7 @@ GitHub Actionsから Claude を呼び出して、issue の改修を進める仕�
 
 `ci.yml`の`post_merge_workflows`に`claude-repick.yml`を書いている。PR のマージ直後に、次の待機分を拾う（連鎖）。
 毎時の定期実行は、取りこぼしの保険である。
+`BOT_TOKEN`が使えないあいだは、どちらの拾い直しも、何もしない。待機した issue は、ラベルを付け直すと、動く。
 
 ## 動作確認
 
