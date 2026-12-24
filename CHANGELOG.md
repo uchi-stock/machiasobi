@@ -1,3 +1,10 @@
+## [1.29.2](https://github.com/uchi-stock/machiasobi/compare/v1.29.1...v1.29.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **api:** CORSの既定の許可元を、新しい配信先にする ([#614](https://github.com/uchi-stock/machiasobi/issues/614)) ([59da274](https://github.com/uchi-stock/machiasobi/commit/59da274a91c7eec2770d967a9f627e827db1c62a)), closes [#607](https://github.com/uchi-stock/machiasobi/issues/607)
+
 ## [1.29.1](https://github.com/uchi-stock/machiasobi/compare/v1.29.0...v1.29.1) (2026-12-24)
 
 
