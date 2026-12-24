@@ -1,3 +1,10 @@
+## [1.27.2](https://github.com/uchi-stock/machiasobi/compare/v1.27.1...v1.27.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **frontend:** 加速度の1軸欠け・NaNを採用せず重力込みの値へフォールバックする ([#582](https://github.com/uchi-stock/machiasobi/issues/582)) ([a4bba62](https://github.com/uchi-stock/machiasobi/commit/a4bba6258c0332358bfbbdea0d4e9dedb9a9f8d1))
+
 ## [1.27.1](https://github.com/uchi-stock/machiasobi/compare/v1.27.0...v1.27.1) (2026-12-23)
 
 
