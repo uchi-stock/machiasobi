@@ -10,6 +10,7 @@ GitHub Actionsから Claude を呼び出して、issue の改修を進める仕�
 | `.github/workflows/claude.yml` | コメントの先頭の`@claude`に、応答・実装する |
 | `.github/workflows/claude-pickup.yml` | ラベル`ready-for-auto`を付けた issue に、自動で着手して PR を作る |
 | `.github/workflows/claude-repick.yml` | 待機した issue を、毎時、1件ずつ拾い直す |
+| `.github/workflows/claude-pr-watch.yml` | 自動着手の PR を、CI が正常になるまで見届ける。失敗したら直し、直せなければ`needs-human`を付ける |
 
 ## 使い方（スマホのブラウザで完結する）
 
@@ -28,6 +29,8 @@ GitHub Actionsから Claude を呼び出して、issue の改修を進める仕�
 - 向かない issue: workflow・インフラを変えるもの、本番データを変えるもの、参加者に見える挙動を変えるもの（要件の判断が要る）
 - 参加者の個人情報・秘密情報を、issue・コメント・ログに書かない。[`privacy.md`](privacy.md)を守る
 - Claude に許可する検査は、ESLint とテスト（`eslint`・`node --test`・`npm test`）だけである。任意のシェルは許可しない
+- 見届けは、CI の完了のイベントで動く。直す回数は 3 回までで、使い切ると`needs-human`が付く。承認とマージは、人が行う
+- `BOT_TOKEN`は、`ci.yml`で名前を指定して渡す。共通 CI は別の Organization にあり、`secrets: inherit`では渡らない（#591）
 
 ## 導入に必要な設定
 
