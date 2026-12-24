@@ -27,6 +27,7 @@
 | [協力店の店主さまへ](docs/shop-guide.md) | 店先にお願いすること。店主向けの1枚の説明 |
 | [ポスターと案内の文面（案）](docs/poster-copy.md) | ポスター・友だち追加の案内の文面 |
 | [運営の作業と期間の設定](docs/operations.md) | 非エンジニアの運営作業、開催期間の設定、更新が止まったときの扱い |
+| [Claudeによる自動着手の運用](docs/claude-automation.md) | ラベル`ready-for-auto`での自動着手、`@claude`への応答、上限と注意点（#584） |
 | [開発基盤の移管チェックリスト](docs/migration-checklist.md) | GitHub Organization・AWSを運営側へ移すときに、変わるもの・確認するもの（Issue #353） |
 | [連絡と記録の置き場（案）](docs/communication.md) | Slack・Issue・docsの役割分担と、連携の前に決めること（Issue #354） |
 | [端末・環境による差](docs/device-compat.md) | 差が出る機能の一覧、非対応時の動作、実機で確認する項目 |

@@ -1,0 +1,25 @@
+# ラベル ready-for-auto を付けた issue に、Claude が自動で着手して、PR を作る(dev-standards の共通版。#584)
+# 1日の上限は、費用を抑えるため、共通版の既定(100件)より低くしている。拾い直し(claude-repick.yml)と、同じ値にする
+name: Claude Pickup
+on:
+  issues: # zizmor: ignore[dangerous-triggers] 着手してよい人は、共通版が絞る
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: write
+
+jobs:
+  pickup:
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.239.0
+    with:
+      daily_limit: "10"
+      node_version: "24"
+      setup_command: npm ci
+      check_tools: Bash(npx --no-install eslint:*),Bash(node --test:*),Bash(npm test:*)
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
