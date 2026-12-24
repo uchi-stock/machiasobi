@@ -44,3 +44,7 @@ GitHub Actionsから Claude を呼び出して、issue の改修を進める仕�
 
 `ci.yml`の`post_merge_workflows`に`claude-repick.yml`を書いている。PR のマージ直後に、次の待機分を拾う（連鎖）。
 毎時の定期実行は、取りこぼしの保険である。
+
+## 動作確認
+
+自動着手の動作確認を、2026-12-24 に、試験の issue で行った。
