@@ -106,8 +106,8 @@ LINE の利用者 ID は、プロバイダーごとに違う。別のプロバ�
 
 | 値 | 書いてある場所 |
 | --- | --- |
-| 配信 URL | `pages-redirect/`、`pages.yml`、`site/index.html`、`site/staff.html`、`frontend/src/share.ts`、`bot/sengawa-trivia.json`、README・CLAUDE.md・docs |
-| 旧 Pages の URL | `api-deploy.yml`、`pages.yml`、`backend/serverless.yml`、`backend/src/handler.js` とそのテスト、README・CLAUDE.md |
+| 配信 URL | `pages-redirect/`、`pages.yml`、`site/index.html`、`site/staff.html`、`frontend/src/share.ts`、`bot/sengawa-trivia.json`、`backend/serverless.yml`、`backend/src/handler.js` とそのテスト、README・CLAUDE.md・docs |
+| 旧 Pages の URL | `api-deploy.yml`、`pages.yml`、`backend/src/handler.test.js`、README・CLAUDE.md |
 | LIFF の ID・チャネル ID（LINE を作り直すときだけ） | `frontend/src/hooks.ts`、`frontend/src/share.ts`、`site/staff.html`、`bot/index.js`、`bot/richmenu.js`、`backend/serverless.yml`、`api-deploy.yml`、README |
 
 ## dev-standards の参照
@@ -154,13 +154,13 @@ bot のデプロイは、LINE の Webhook URL も書き換える。**最初の b
 1. 利用者へ、停止の時間を知らせる
 2. AWS の Secrets を、移管先のアカウントのものへ替える
 3. `Deploy LINE bot` を実行する
-4. `Deploy API` を実行する。続けて、hosting のデプロイが自動で動く
-5. `Deploy API` を、もう一度実行する。新しい配信 URL を、CORS の許可元へ入れるためである
+4. `Deploy hosting` を実行する。API のデプロイが、ここで決まる配信 URL を、CORS の許可元に使うためである
+5. `Deploy API` を実行する。続けて、hosting のデプロイが自動で動き、API の URL が画面へ入る
 6. データを移す（次の節）。移さないときは、`Open staff setup` で、オーナーを登録し直す
 7. LIFF のエンドポイント URL と、地図のキーの制限を、新しい配信 URL へ替える
 8. コードに書いてある配信 URL を直す PR を出し、デプロイする
 
-手順 4 の hosting の確認（実ブラウザ）は、CORS が古いため、失敗することがある。手順 5 の後の実行で判断する。
+手順 4 の hosting の確認（実ブラウザ）は、API がまだ無いため、失敗することがある。手順 5 の後に自動で動く実行で判断する。
 
 ### 4. データを移す
 
