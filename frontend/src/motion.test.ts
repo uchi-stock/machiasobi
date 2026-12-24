@@ -41,4 +41,13 @@ describe("motion（続き）", () => {
     const none = { acceleration: null, accelerationIncludingGravity: null } as unknown as DeviceMotionEvent;
     expect(dynamicAcceleration(none)).toBe(0);
   });
+
+  it("加速度の1軸が欠けている・NaNのときは、重力込みの値へフォールバックする", () => {
+    const partial = { acceleration: { x: 3, y: null, z: 0 }, accelerationIncludingGravity: { x: 0, y: 0, z: 19.62 } } as unknown as DeviceMotionEvent;
+    expect(dynamicAcceleration(partial)).toBeCloseTo(9.81, 5);
+    const nan = { acceleration: { x: Number.NaN, y: 0, z: 0 }, accelerationIncludingGravity: null } as unknown as DeviceMotionEvent;
+    expect(dynamicAcceleration(nan)).toBe(0);
+    const infGravity = { acceleration: null, accelerationIncludingGravity: { x: Number.POSITIVE_INFINITY, y: 0, z: 0 } } as unknown as DeviceMotionEvent;
+    expect(dynamicAcceleration(infGravity)).toBe(0);
+  });
 });

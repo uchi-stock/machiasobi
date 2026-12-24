@@ -20,10 +20,16 @@ export async function askMotion(): Promise<boolean> {
 }
 
 // 重力を除いた加速度の大きさ(重力を除けない端末は、重力との差で近似する)
+const magnitude = (v: { x: number | null; y: number | null; z: number | null } | null): number | null => {
+  if (!v) return null;
+  const axes = [v.x, v.y, v.z];
+  // 1軸でも欠けている・有限でない値は、大きさを誤るため使わない
+  return axes.every((a) => typeof a === "number" && Number.isFinite(a)) ? Math.hypot(...(axes as number[])) : null;
+};
+
 export function dynamicAcceleration(e: DeviceMotionEvent): number {
-  const acc = e.acceleration && e.acceleration.x != null ? e.acceleration : null;
-  const g = e.accelerationIncludingGravity;
-  if (acc) return Math.hypot(acc.x ?? 0, acc.y ?? 0, acc.z ?? 0);
-  if (g) return Math.abs(Math.hypot(g.x ?? 0, g.y ?? 0, g.z ?? 0) - 9.81);
-  return 0;
+  const acc = magnitude(e.acceleration);
+  if (acc !== null) return acc;
+  const g = magnitude(e.accelerationIncludingGravity);
+  return g === null ? 0 : Math.abs(g - 9.81);
 }
