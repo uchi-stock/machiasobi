@@ -4,7 +4,9 @@ const sonarjs = require("eslint-plugin-sonarjs");
 const globals = require("globals");
 
 module.exports = [
-  { ignores: ["**/node_modules/**", "**/coverage/**", "frontend/**", "site/**", "dev-standards/**", "**/test-results/**", "backend/.serverless/**", "bot/.aws-sam/**"] },
+  // dev-standards へのシンボリックリンク(textlint-rules/・.claude/skills/)は、他のリポジトリのコード。
+  // 参照側の lint で検査すると、dev-standards の更新が、このリポジトリの lint を壊す(#591)
+  { ignores: ["**/node_modules/**", "**/coverage/**", "frontend/**", "site/**", "dev-standards/**", "textlint-rules/**", ".claude/skills/**", "**/test-results/**", "backend/.serverless/**", "bot/.aws-sam/**"] },
   js.configs.recommended,
   sonarjs.configs.recommended,
   {
