@@ -136,6 +136,7 @@
     <label class="f" for="m-lp-where">ランディング: どこで</label><input class="f" id="m-lp-where" maxlength="200">
     <label class="f" for="m-lp-prize">ランディング: 参加すると（景品など）</label><input class="f" id="m-lp-prize" maxlength="200">
     <label class="f" for="m-lp-note">ランディング: 注意事項（追加分）</label><input class="f" id="m-lp-note" maxlength="200">
+    <label class="f" for="m-lp-hosts">ランディング: 主催・協力（了承が取れてから入れる）</label><input class="f" id="m-lp-hosts" maxlength="200">
     <label class="f" for="m-mode">イベントのモード（アプリ全体が、すぐに切り替わる）</label>
     <select class="f" id="m-mode">
       <option value="day">当日モード（本編の謎解き）</option>
@@ -551,7 +552,7 @@ $("mload").onclick = async () => {
       const v = (m.variants && m.variants[g]) || {};
       $("m-final-" + g).value = (v.finalAnswers || []).join("\n"); $("m-fq-" + g).value = (v.texts && v.texts.finalQuestion) || "";
     }
-    $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode); $("m-rain").checked = Boolean(m.rain); $("m-mode").value = m.eventMode === "pre" ? "pre" : "day"; const lp = m.landing || {}; ["when", "where", "prize", "note"].forEach((k) => { $("m-lp-" + k).value = lp[k] || ""; }); $("m-radar").value = String(m.radarSimpleUntil || 0); $("m-mapskey").value = m.mapsApiKey || "";
+    $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode); $("m-rain").checked = Boolean(m.rain); $("m-mode").value = m.eventMode === "pre" ? "pre" : "day"; const lp = m.landing || {}; ["when", "where", "prize", "note", "hosts"].forEach((k) => { $("m-lp-" + k).value = lp[k] || ""; }); $("m-radar").value = String(m.radarSimpleUntil || 0); $("m-mapskey").value = m.mapsApiKey || "";
     $("m-opens").value = ((m.schedule && m.schedule.opensAt) || "").slice(0, 16); $("m-closes").value = ((m.schedule && m.schedule.closesAt) || "").slice(0, 16);
     renderShops(m.shops || []);
     $("mform").hidden = false; $("mmsg").textContent = "";
@@ -572,7 +573,7 @@ function metaVariants() {
 $("m-save").onclick = async () => {
   try {
     const shops = readShops();
-    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, eventMode: $("m-mode").value === "pre" ? "pre" : "day", landing: Object.fromEntries(["when", "where", "prize", "note"].map((k) => [k, $("m-lp-" + k).value.trim()]).filter((e) => e[1])), rain: $("m-rain").checked, radarSimpleUntil: parseInt($("m-radar").value, 10) || 0, mapsApiKey: $("m-mapskey").value.trim(), shops, variants: metaVariants(),
+    const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, eventMode: $("m-mode").value === "pre" ? "pre" : "day", landing: Object.fromEntries(["when", "where", "prize", "note", "hosts"].map((k) => [k, $("m-lp-" + k).value.trim()]).filter((e) => e[1])), rain: $("m-rain").checked, radarSimpleUntil: parseInt($("m-radar").value, 10) || 0, mapsApiKey: $("m-mapskey").value.trim(), shops, variants: metaVariants(),
       texts: { intro: $("t-intro").value.trim(), finalTitle: $("t-ftitle").value.trim(), finalQuestion: $("t-fq").value.trim(), doneTitle: $("t-dtitle").value.trim(), doneMessage: $("t-dmsg").value.trim() } };
     const r = parseInt($("m-radius").value, 10); if (r > 0) meta.radius = r;
     // 日本時間として保存する(例: 2026-12-20T09:00:00+09:00)

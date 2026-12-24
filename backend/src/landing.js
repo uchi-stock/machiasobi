@@ -2,7 +2,7 @@
 
 // ランディングページ(トップ)用の、公開の内容(#365)。個人情報・秘密は、含めない
 // 日時・場所などの文面は、公開リポジトリに置かず、運営画面から保存する(meta.landing)
-const FIELDS = ["when", "where", "prize", "note"];
+const FIELDS = ["when", "where", "prize", "note", "hosts"];
 const MAX = 200;
 
 function validateLanding(l, check) {

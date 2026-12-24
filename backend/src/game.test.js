@@ -742,7 +742,7 @@ test("ランディング用の公開API: モード・開催状態・運営の文
   const { landingView } = require("./landing");
   const base = { meta: { eventMode: "pre", landing: { when: "8月初旬", where: "仙川", extra: "x" } } };
   const v = landingView(base, { status: "before" });
-  assert.deepEqual(v, { eventMode: "pre", status: "before", when: "8月初旬", where: "仙川", prize: "", note: "" });
+  assert.deepEqual(v, { eventMode: "pre", status: "before", when: "8月初旬", where: "仙川", prize: "", note: "", hosts: "" });
   assert.equal(landingView({ meta: {} }, { status: "open" }).eventMode, "day");
 });
 
@@ -754,6 +754,17 @@ test("meta.landingは、使える項目と文字数を検証する(#365)", () =>
   assert.equal(errs.length, 2);
   validateLanding(undefined, check);
   assert.equal(errs.length, 2);
+});
+
+test("主催・協力(hosts)は、運営の設定から保存すると公開の応答に出る。空は空文字、201文字は断る(#590)", async () => {
+  const g = make();
+  assert.equal((await g.landing()).hosts, "");
+  await g.updateMeta({ landing: { hosts: "テスト用の団体" } });
+  assert.equal((await g.landing()).hosts, "テスト用の団体");
+  await assert.rejects(() => g.updateMeta({ landing: { hosts: "あ".repeat(201) } }), { status: 400 });
+  assert.equal((await g.landing()).hosts, "テスト用の団体"); // 断られた保存は、反映されない
+  await g.updateMeta({ landing: { hosts: "" } });
+  assert.equal((await g.landing()).hosts, "");
 });
 
 test("ランディングの表示数・遊ぶ数を数える。決めた種類だけ数え、統計に出る(#365)", async () => {
