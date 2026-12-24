@@ -6,6 +6,7 @@ const { createMemoryRepo } = require("./memory-repo");
 const { createHandler } = require("./handler");
 const AT = "@"; // メールアドレスの直書き検知を避けるため、組み立てる
 const ADDR = "ops" + AT + "example.test";
+const SITE_ORIGIN = "https://d5i46j27t5ydl.cloudfront.net"; // CORSの既定の許可元(配信先)
 
 const course = {
   meta: { roles: ["A役"], finalAnswers: ["千の釜"], radius: 50 },
@@ -88,10 +89,20 @@ test("スタッフ用API: STAFF_KEYが未設定なら、どんなキーでも無
 test("CORS: プリフライト(OPTIONS)は認証なしで204を返し、通常の応答にも許可ヘッダーが付く", async () => {
   const pre = await call("OPTIONS", "/state");
   assert.equal(pre.statusCode, 204);
-  assert.equal(pre.headers["Access-Control-Allow-Origin"], "https://uchi-stock.github.io");
+  assert.equal(pre.headers["Access-Control-Allow-Origin"], SITE_ORIGIN);
   assert.match(pre.headers["Access-Control-Allow-Headers"], /Authorization/);
   const res = await call("POST", "/session");
-  assert.equal(res.headers["Access-Control-Allow-Origin"], "https://uchi-stock.github.io");
+  assert.equal(res.headers["Access-Control-Allow-Origin"], SITE_ORIGIN);
+});
+
+test("CORS: 旧URL(GitHub Pages)からのリクエストは許可せず、既定の許可元(新しい配信先)を返す(#607)", async () => {
+  const from = (method, path, origin) => handler({ requestContext: { http: { method } }, rawPath: path, headers: { origin } });
+  for (const [method, path] of [["OPTIONS", "/state"], ["POST", "/session"]]) {
+    const old = await from(method, path, "https://uchi-stock.github.io");
+    assert.equal(old.headers["Access-Control-Allow-Origin"], SITE_ORIGIN, `${method} ${path} 旧URL`);
+    const now = await from(method, path, SITE_ORIGIN);
+    assert.equal(now.headers["Access-Control-Allow-Origin"], SITE_ORIGIN, `${method} ${path} 新しい配信先`);
+  }
 });
 
 const { createMemoryTweetsRepo } = require("./tweets-repo");

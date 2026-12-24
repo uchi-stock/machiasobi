@@ -5,8 +5,8 @@ const { createGame, HttpError } = require("./game");
 
 // CORSはLambdaで処理する。全メソッドを受けるルート(ANY)では、プリフライト(OPTIONS)が
 // API Gatewayの自動処理でなくLambdaへ渡り、認証エラーで失敗するため
-// 許可するオリジンは、カンマ区切りで複数指定できる(配信先の移行中は、旧と新の両方を許す)。リクエストのOriginが一覧にあれば、それを返す
-const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGIN || "https://uchi-stock.github.io").split(",").map((o) => o.trim()).filter(Boolean);
+// 許可するオリジンは、カンマ区切りで複数指定できる。リクエストのOriginが一覧にあれば、それを返す。無ければ、先頭(既定の許可元)を返す
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGIN || "https://d5i46j27t5ydl.cloudfront.net").split(",").map((o) => o.trim()).filter(Boolean);
 const CORS = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGINS[0],
   "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Staff-Key, X-Line-Access-Token",
