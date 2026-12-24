@@ -1,3 +1,10 @@
+# [1.29.0](https://github.com/uchi-stock/machiasobi/compare/v1.28.0...v1.29.0) (2026-12-24)
+
+
+### Features
+
+* 画面の固定の文言を、運営画面から区分ごとに差し替えられるようにする ([#600](https://github.com/uchi-stock/machiasobi/issues/600)) ([#604](https://github.com/uchi-stock/machiasobi/issues/604)) ([fc2295b](https://github.com/uchi-stock/machiasobi/commit/fc2295b1773459f96bf1468b79aae57183a4cf98))
+
 # [1.28.0](https://github.com/uchi-stock/machiasobi/compare/v1.27.2...v1.28.0) (2026-12-24)
 
 
