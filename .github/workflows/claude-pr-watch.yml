@@ -1,0 +1,29 @@
+# 自動着手のPR(claude/issue-*)を、CIが正常になるまで見届け、失敗したら直す(dev-standards の共通版。dev-standards#2154)
+# 作業中のClaudeは、上限(時間・ターン)で終わる。そのあとに完了・失敗したCIを、ここで拾う
+# 全チェックがそろうまで待ち、成功なら1回だけ書く。失敗なら、Claudeが直し、上限(3回)で needs-human を付けて止まる
+# 承認・マージ・クローズはしない。テストのスキップで通さない
+name: Claude PR Watch
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] 同じリポジトリのPRだけを対象にする(共通版が、フォークを除く)
+    workflows: ["CI", "CodeQL"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: read
+  checks: read
+  id-token: write
+
+jobs:
+  watch:
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@v2.250.1
+    with:
+      self_ref: v2.250.1
+      node_version: "24"
+      setup_command: npm ci
+      check_tools: Bash(npx --no-install eslint:*),Bash(node --test:*),Bash(npm test:*)
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
