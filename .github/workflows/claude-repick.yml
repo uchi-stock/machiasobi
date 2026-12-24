@@ -1,0 +1,15 @@
+# 待機した issue を、毎時、1件ずつ拾い直す(dev-standards の共通版。#584)。BOT_TOKEN が無いときは、何もしない
+name: Claude Repick
+on:
+  schedule:
+    - cron: "17 0-12 * * *"
+  workflow_dispatch:
+permissions:
+  issues: read
+jobs:
+  repick:
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@v2.239.0
+    with:
+      daily_limit: "10"
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
