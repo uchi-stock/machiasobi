@@ -1,3 +1,15 @@
+# [1.28.0](https://github.com/uchi-stock/machiasobi/compare/v1.27.2...v1.28.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **lint:** do not lint symlinks into dev-standards; correct the BOT_TOKEN note ([#593](https://github.com/uchi-stock/machiasobi/issues/593)) ([fa12e54](https://github.com/uchi-stock/machiasobi/commit/fa12e5411f8b29a24b505a0858086b945eea172f))
+
+
+### Features
+
+* ランディングの主催・協力の団体名を、運営画面から足せるようにする ([#590](https://github.com/uchi-stock/machiasobi/issues/590)) ([#592](https://github.com/uchi-stock/machiasobi/issues/592)) ([49f02c3](https://github.com/uchi-stock/machiasobi/commit/49f02c3e5ba67542e2142293ed7c0511cb8f4fe8))
+
 ## [1.27.2](https://github.com/uchi-stock/machiasobi/compare/v1.27.1...v1.27.2) (2026-12-24)
 
 
