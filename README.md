@@ -29,6 +29,8 @@
 | [運営の作業と期間の設定](docs/operations.md) | 非エンジニアの運営作業、開催期間の設定、更新が止まったときの扱い |
 | [Claudeによる自動着手の運用](docs/claude-automation.md) | ラベル`ready-for-auto`での自動着手、`@claude`への応答、上限と注意点（#584） |
 | [開発基盤の移管チェックリスト](docs/migration-checklist.md) | GitHub Organization・AWSを運営側へ移すときに、変わるもの・確認するもの（Issue #353） |
+| [開発基盤の移管の手順書](docs/migration-runbook.md) | 移管で変わるもの・外部設定・Secretsの名前の一覧と、切り替え・戻しの手順（Issue #353） |
+| [CIの使用量の見積もり](docs/ci-usage-estimate.md) | 直近30日の実行時間と、Privateにしたときの無料枠に対する割合（Issue #353） |
 | [連絡と記録の置き場（案）](docs/communication.md) | Slack・Issue・docsの役割分担と、連携の前に決めること（Issue #354） |
 | [端末・環境による差](docs/device-compat.md) | 差が出る機能の一覧、非対応時の動作、実機で確認する項目 |
 | [進行の通知（画面内・LINE）](docs/notifications.md) | 他の参加者の進行の知らせ。送る相手・送らない相手、LINE連携の流れ、保存するもの |

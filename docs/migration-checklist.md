@@ -3,11 +3,12 @@
 GitHub OrganizationとAWSアカウントを、運営側へ移すときに、変わるもの・確認するものの一覧である。
 移管先と時期は、人が決める。ここでは、リポジトリから読み取れる範囲の棚卸しだけを行う。
 アカウントID・キー・アドレスなどの値は、書かない。
+手順と、変わる値の一覧は、[移管の手順書](migration-runbook.md)にある。
 
 ## GitHub側
 
 - [ ] リポジトリの移管（URLが変わる。旧URLからの転送は、GitHubの仕様で効く範囲を確認する）
-- [ ] 公開／非公開の設定。非公開にする場合は、CIの無料枠と実行時間の見積もりを先に行う
+- [ ] 公開／非公開の設定。非公開にする場合は、[CIの使用量の見積もり](ci-usage-estimate.md)を先に読む
 - [ ] GitHub ActionsのSecrets（AWS・LINE・LLM・予備の合言葉など）。移管で引き継がれるかを確認し、引き継がれないものは、移管先で登録し直す。組織レベルのSecretsは、移管先の組織で用意する
 - [ ] Actionsの権限（リリース・Issue起票・Pages配信に使う `GITHUB_TOKEN` の権限と、workflowごとの `permissions`）
 - [ ] ワークフローの動作確認: CI、CD（semantic-release）、API・bot・hostingのデプロイ、GitHub Pagesの転送、CodeQL、健康チェック、オーナー登録の受付
