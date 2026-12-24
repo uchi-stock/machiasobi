@@ -24,9 +24,18 @@ test("ランディング検証: 未知のキー・長すぎる値・文字列で
 
 test("ランディング表示: 未設定は空文字、eventModeはpre以外をdayに寄せる", () => {
   const view = landingView({ meta: { eventMode: "pre", landing: { when: "明日" } } }, { status: "open" });
-  assert.deepEqual(view, { eventMode: "pre", status: "open", when: "明日", where: "", prize: "", note: "" });
+  assert.deepEqual(view, { eventMode: "pre", status: "open", when: "明日", where: "", prize: "", note: "", hosts: "" });
   const day = landingView({ meta: {} }, { status: "closed" });
-  assert.deepEqual(day, { eventMode: "day", status: "closed", when: "", where: "", prize: "", note: "" });
+  assert.deepEqual(day, { eventMode: "day", status: "closed", when: "", where: "", prize: "", note: "", hosts: "" });
+});
+
+test("主催・協力(hosts): 200文字まで通り、201文字は断る。値は応答に出て、空・未設定は空文字(#590)", () => {
+  assert.doesNotThrow(() => validateLanding({ hosts: "あ".repeat(200) }, check));
+  assert.throws(() => validateLanding({ hosts: "あ".repeat(201) }, check), /meta\.landing\.hostsは、200文字/);
+  const hostsOf = (landing) => landingView({ meta: { landing } }, { status: "open" }).hosts;
+  assert.equal(hostsOf({ hosts: "テスト用の団体" }), "テスト用の団体");
+  assert.equal(hostsOf({ hosts: "" }), "");
+  assert.equal(hostsOf(undefined), "");
 });
 
 test("計測の種類: landingはview/go、shareはx/instagramだけを数える", () => {

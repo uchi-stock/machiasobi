@@ -20,7 +20,7 @@ const setup = () => {
 
 test("ランディングは、モード・開催状態・運営の文面だけを返す", async () => {
   const { pub } = setup();
-  assert.deepEqual(await pub.landing(), { eventMode: "pre", status: "before", when: "8月初旬", where: "", prize: "", note: "" });
+  assert.deepEqual(await pub.landing(), { eventMode: "pre", status: "before", when: "8月初旬", where: "", prize: "", note: "", hosts: "" });
 });
 
 test("計測は、決めた種類だけを数え、経路別にも数える", async () => {

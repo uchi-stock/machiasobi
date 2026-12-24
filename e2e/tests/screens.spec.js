@@ -21,8 +21,13 @@ async function startAndArrive(p) {
 test("ランディング(トップ): 概要・遊び方・参加の入口が、崩れず出る", async ({ page }, testInfo) => {
   const errs = [];
   page.on("pageerror", (e) => errs.push(e.message));
+  const loaded = page.waitForResponse((r) => r.url().endsWith("/api/landing"));
   await page.goto("/");
   await expect(page.locator("#landing")).toBeVisible();
+  // 主催・協力が空のとき(初期値)は、応答を反映したあとも、行ごと出ない(#590)
+  expect((await (await loaded).json()).hosts).toBe("");
+  await page.waitForLoadState("networkidle"); // 応答が、画面に反映されるのを待つ
+  await expect(page.getByText("主催・協力")).toBeHidden();
   await captureScreenshot(page, testInfo, "landing-01-top", "ランディング: トップ(概要・遊び方・参加の入口)");
   // 横にはみ出していない(スマホで、横スクロールが出ない)
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -143,5 +148,38 @@ test("運営画面(お題): 一覧が出て、直せて、追加でき、期間�
   await expect(page.locator("#camp-list")).toContainText("【停止】二つ目のお題（pre-2）");
   await captureScreenshot(page, testInfo, "staff-10-campaigns-added", "運営画面: プレ参加のお題(直した・追加して停止にした)");
   await expectNoBreakage(page);
+  expect(errs).toEqual([]);
+});
+
+// 「全体の設定」を開いて、主催・協力の欄に、いまの値が読み込まれているのを確かめてから、書き換えて保存する
+async function saveHosts(page, current, next) {
+  await enterStaff(page);
+  await openMenu(page, "全体の設定");
+  await expect(page.locator("#mform")).toBeVisible();
+  await expect(page.locator("#m-lp-hosts")).toHaveValue(current);
+  await page.fill("#m-lp-hosts", next);
+  const saved = page.waitForResponse((r) => r.url().endsWith("/api/staff/meta") && r.request().method() === "POST");
+  await page.click("#m-save");
+  expect((await saved).status()).toBe(200);
+}
+
+test("主催・協力: 運営画面で保存するとランディングに行が出て、空に戻すと行ごと消える(#590)", async ({ page }, testInfo) => {
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  await saveHosts(page, "", "テスト用の団体");
+  await page.goto("/");
+  await expect(page.locator("#lp-hosts-row")).toBeVisible();
+  await expect(page.locator("#lp-hosts-row")).toHaveText("主催・協力テスト用の団体");
+  await captureScreenshot(page, testInfo, "landing-02-hosts", "ランディング: 主催・協力の行(運営画面で入れたとき)");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  // 空に戻す(ほかのテストへ影響させない)
+  await saveHosts(page, "テスト用の団体", "");
+  const loaded = page.waitForResponse((r) => r.url().endsWith("/api/landing"));
+  await page.goto("/");
+  expect((await (await loaded).json()).hosts).toBe("");
+  await page.waitForLoadState("networkidle"); // 応答が、画面に反映されるのを待つ
+  await expect(page.locator("#lp-hosts-row")).toBeHidden();
   expect(errs).toEqual([]);
 });

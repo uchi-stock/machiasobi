@@ -56,6 +56,7 @@ ol,ul{margin:0;padding-left:1.3em}dl{margin:0}dt{color:var(--mute);font-size:14p
       <dt>だれが</dt><dd>子どもから大人まで。おとな・こどもで、遊び方が分かれます</dd>
       <dt>参加費</dt><dd>無料です</dd>
       <dt>参加すると</dt><dd id="lp-prize">お楽しみを準備しています</dd>
+      <div id="lp-hosts-row" hidden><dt>主催・協力</dt><dd id="lp-hosts"></dd></div>
     </dl></section>
   <section class="card" id="lp-pre" hidden aria-labelledby="h-pre"><h2 id="h-pre">プレ参加</h2>
     <p>当日の前に、お題の投稿をシェアすると、当日に役立つ「レーダー」が使えるようになります。</p></section>
@@ -123,6 +124,7 @@ ol,ul{margin:0;padding-left:1.3em}dl{margin:0}dt{color:var(--mute);font-size:14p
       if (d.where) $("lp-where").textContent = d.where;
       if (d.prize) $("lp-prize").textContent = d.prize;
       if (d.note) { $("lp-note").textContent = d.note; $("lp-note").hidden = false; }
+      if (d.hosts) { $("lp-hosts").textContent = d.hosts; $("lp-hosts-row").hidden = false; }
       var st = { before: "まだ始まっていません。準備中です。", closed: "イベントは、終了しました。ありがとうございました。" }[d.status];
       if (st) $("lp-status").textContent = st;
       if (d.eventMode === "pre") { $("lp-pre").hidden = false; $("lp-cta").textContent = "プレ参加する"; }
