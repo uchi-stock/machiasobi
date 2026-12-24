@@ -95,16 +95,16 @@ function createGame(baseRepo, now = () => Date.now(), line = null) {
       const { lat, lng, accuracy } = body || {};
       if (![lat, lng].every((v) => typeof v === "number" && Number.isFinite(v))) throw new HttpError(400, "位置が不正です");
       if (p.index >= c.spots.length) return { status: "finished", ...view(p, c) };
-      if (typeof accuracy === "number" && accuracy > MAX_ACCURACY_M) return { status: "low_accuracy", maxAccuracy: MAX_ACCURACY_M };
       const spot = spotOf(c, p);
+      // 着いたあとは、位置を見ない。店の中などで位置がずれても、解くまで問題を開いたままにする(#601)
+      if (p.unlocked) return atView(spot, p, c.meta);
+      if (typeof accuracy === "number" && accuracy > MAX_ACCURACY_M) return { status: "low_accuracy", maxAccuracy: MAX_ACCURACY_M };
       const d = distance({ lat, lng }, spot);
       const radius = spot.radius || c.meta.radius || MAX_ACCURACY_M;
       if (d <= radius) {
-        if (!p.unlocked) {
-          p.unlocked = true;
-          await repo.putProgress(userId, p);
-          await stat(`reached#${sid(c, p)}`);
-        }
+        p.unlocked = true;
+        await repo.putProgress(userId, p);
+        await stat(`reached#${sid(c, p)}`);
         return atView(spot, p, c.meta);
       }
       const b = bearing({ lat, lng }, spot);

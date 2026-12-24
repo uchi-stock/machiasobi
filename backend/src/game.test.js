@@ -64,6 +64,42 @@ test("到着で問題が開き、役別ヒントが付く。答えは返さな�
   assert.ok(!JSON.stringify(r).includes("いち"));
 });
 
+// 店の中などで位置がずれても、着いたあとは、問題を開いたままにする(#601)
+const FAR = { lat: 35.005, lng: 139.0, accuracy: 10 }; // 地点1から約550m
+const ROUGH = { ...HERE, accuracy: 80 };
+
+test("着いたあとは、範囲の外・精度の低い位置を受けても、問題と開いたヒントを返す。到着は数え直さない(#601)", async () => {
+  const g = make();
+  await g.setRole("u", "A役");
+  await g.locate("u", HERE);
+  await g.hint("u");
+  const at = await g.locate("u", HERE);
+  assert.deepEqual(at.hints, ["h1"]);
+  assert.deepEqual(await g.locate("u", FAR), at);
+  assert.deepEqual(await g.locate("u", ROUGH), at);
+  assert.equal((await g.stats()).spots[0].reached, 1);
+});
+
+test("次の問題へ進むと、前の問題は消え、位置の判定に戻る(#601)", async () => {
+  const g = make();
+  await g.setRole("u", "A役");
+  await g.locate("u", HERE);
+  await g.locate("u", FAR);
+  assert.equal((await g.answer("u", "いち")).correct, true);
+  const far = await g.locate("u", HERE); // 地点2からは、遠い
+  assert.equal(far.status, "far");
+  assert.equal(far.question, undefined);
+  assert.equal((await g.locate("u", ROUGH)).status, "low_accuracy");
+  assert.equal((await g.locate("u", { lat: 35.01, lng: 139.0, accuracy: 10 })).question, "Q2");
+});
+
+test("着いたあとでも、不正な位置は断る(#601)", async () => {
+  const g = make();
+  await g.setRole("u", "A役");
+  await g.locate("u", HERE);
+  await assert.rejects(() => g.locate("u", { lat: "x", lng: 139 }), { status: 400 });
+});
+
 test("正解で次へ進み、誤答では進まない。ヒントは段階的", async () => {
   const g = make();
   await g.setRole("u", "B役");
