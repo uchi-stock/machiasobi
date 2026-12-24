@@ -14,14 +14,16 @@ permissions:
 jobs:
   ci:
     name: "CI"
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.220.4
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.239.0
     # 組織のBOT_TOKENを引き継ぐ。自動マージ後のpushでworkflow(Pages配信等)を起動させるため
     secrets: inherit
     with:
-      self_ref: v2.220.4
+      self_ref: v2.239.0
       # 最小構成: frontend/backendのパッケージは無い（静的HTMLのみ）。
       # 自動マージはCI成功後に実行される（既定で有効）
       enable_auto_merge: true
+      # 自動マージの後に、待機した issue の拾い直しを起動する(1件が終わったら、次を拾う。#584)
+      post_merge_workflows: claude-repick.yml
       enable_standards_check: true
       # frontend/backendディレクトリが無い静的サイトのため、ルート直下と、backend/（API）の2パッケージとして扱う
       packages: '[{"dir":".","node_version":"24"},{"dir":"backend","node_version":"24","coverage_threshold":80},{"dir":"frontend","node_version":"24","build":true,"coverage_threshold":70}]'

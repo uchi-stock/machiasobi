@@ -40,6 +40,7 @@ GitHub Actionsから Claude を呼び出して、issue の改修を進める仕�
 
 認証情報が無いときは、実行は失敗にならず、Job Summary に手順が出て終わる。
 
-## 残っている設定
+## マージ直後の拾い直し
 
-- `ci.yml`の`post_merge_workflows`に`claude-repick.yml`を足す。足すと、PR のマージ直後に、次の待機分を拾う（連鎖）。入力は、dev-standards v2.229.0 以降の`reusable-ci.yml`にある。`ci.yml`のタグを上げてから足す。それまでは、毎時の定期実行が、拾い直す
+`ci.yml`の`post_merge_workflows`に`claude-repick.yml`を書いている。PR のマージ直後に、次の待機分を拾う（連鎖）。
+毎時の定期実行は、取りこぼしの保険である。
