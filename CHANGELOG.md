@@ -1,3 +1,10 @@
+## [1.29.1](https://github.com/uchi-stock/machiasobi/compare/v1.29.0...v1.29.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* 着いたあとに位置がずれても、問題の画面と入力中の文字を残す ([#601](https://github.com/uchi-stock/machiasobi/issues/601)) ([#608](https://github.com/uchi-stock/machiasobi/issues/608)) ([98ebe49](https://github.com/uchi-stock/machiasobi/commit/98ebe495629ed05af1307679a9008f977d783971))
+
 # [1.29.0](https://github.com/uchi-stock/machiasobi/compare/v1.28.0...v1.29.0) (2026-12-24)
 
 
