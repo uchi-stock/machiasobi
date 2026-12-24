@@ -1,6 +1,7 @@
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Header, textOf } from "./screens";
+import { Header } from "./screens";
+import { textOf } from "./texts";
 
 // 運営文言の差し替え（textOf）と、ヘッダーのプロフィール表示を固定する（#462）。
 // プロフィール画像はhttpsのURLだけを使い、表示名は30文字までに切り詰める。

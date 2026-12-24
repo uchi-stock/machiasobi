@@ -1,6 +1,7 @@
 "use strict";
 const { validateLanding } = require("./landing");
 const { validateSources } = require("./source");
+const { DEFAULT_TEXTS } = require("./views");
 
 // コンテンツ（スポット・問題・答え）の検証と、DynamoDBのアイテムへの変換。
 // APIの保存（POST /staff/content）と、シードのスクリプトで、共通に使う
@@ -20,16 +21,19 @@ function validateRoleHints(v, where) {
   if (v === undefined) return;
   check(v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string"), `${where}は、役の名前から文字列への対応です`);
 }
-const TEXT_KEYS = ["intro", "finalTitle", "finalQuestion", "doneTitle", "doneMessage"];
+// 文言の長さの上限。shareTextは、Xの投稿(ハッシュタグとURLを足して、全角140字まで)に、shareButtonは、LINEのカードのボタンに収める
+const TEXT_LIMIT = 200;
+const TEXT_LIMITS = { shareText: 100, shareButton: 20 };
 const IMAGE_RE = /^(https:\/\/[\w\-./%~+]+|img\/[\w\-./%~+]+|u\/[a-f0-9]{16})$/;
 
-// 画面の文言(任意)。文字列で、200文字まで
+// 画面の文言(任意)。文字列で、長さの上限まで
 function validateTexts(texts) {
   if (texts === undefined) return;
   check(texts && typeof texts === "object" && !Array.isArray(texts), "meta.textsはオブジェクトです");
-  for (const k of TEXT_KEYS) {
+  for (const k of Object.keys(DEFAULT_TEXTS)) {
     const v = texts[k];
-    check(v === undefined || (typeof v === "string" && v.length <= 200), `texts.${k}は、200文字までの文字列です`);
+    const max = TEXT_LIMITS[k] || TEXT_LIMIT;
+    check(v === undefined || (typeof v === "string" && v.length <= max), `texts.${k}は、${max}文字までの文字列です`);
   }
 }
 

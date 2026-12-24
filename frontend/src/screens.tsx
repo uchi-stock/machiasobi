@@ -10,25 +10,19 @@ import { Survey } from "./components/Survey";
 import type { Denied } from "./hooks";
 import { buildShareMessage } from "./share";
 import { currentSource } from "./source";
+import { linesOf, textOf } from "./texts";
 
 export const ACK_KEY = "machiasobi-ack";
-const DEFAULT_TEXTS = {
-  intro: "湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。",
-  finalTitle: "最後の合言葉",
-  finalQuestion: "この街の名前は何から生まれた？",
-  doneTitle: "千の釜に水が戻った",
-  doneMessage: "仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。",
-};
-// 運営が設定した文言があればそれを、無ければ標準の文言を使う
-export const textOf = (state: Json | null, key: keyof typeof DEFAULT_TEXTS): string => state?.texts?.[key] ?? DEFAULT_TEXTS[key];
+// 文言を読む元の状態。無ければ(読み込み前など)、標準の文言を出す
+type WithTexts = { state?: Json | null };
 
 type Profile = { displayName?: string; pictureUrl?: string } | null;
 
-export function Header({ profile, needLogin, staff, login, intro }: { profile: Profile; needLogin: boolean; staff: boolean; login: () => void; intro: string }) {
+export function Header({ profile, needLogin, staff, login, intro, state = null }: WithTexts & { profile: Profile; needLogin: boolean; staff: boolean; login: () => void; intro: string }) {
   const pic = profile?.pictureUrl?.startsWith("https://") ? profile.pictureUrl : undefined;
   return (
     <>
-      <h1>仙川 千の釜の謎</h1>
+      <h1>{textOf(state, "title")}</h1>
       {profile && (
         <div id="me">
           <img id="me-img" alt="" src={pic} />
@@ -83,12 +77,14 @@ function usePick(onPick: (state: Json) => void, request: (value: string) => Prom
 }
 
 // おとな・こどもの選択。年齢などは聞かない。こどもは、仲間と協力する謎が出る
-export function GroupCard({ onPick }: { onPick: (state: Json) => void }) {
+export function GroupCard({ onPick, state = null }: WithTexts & { onPick: (state: Json) => void }) {
   const { busy, error, choose } = usePick(onPick, (group) => api("/group", "POST", { group }));
+  const familyNote = textOf(state, "familyNote"); // 「親子で1台なら、こども」の案内。未設定なら、出さない(#600)
   return (
     <section id="s-group" className="card">
-      <h2>あなたは？</h2>
-      <p className="mute">こどもは、仲間と力を合わせる謎が出る。おとなは、ひとりで解く。年齢は、聞かない。</p>
+      <h2>{textOf(state, "groupTitle")}</h2>
+      <p className="mute">{textOf(state, "groupMessage")}</p>
+      {familyNote && <p id="family-note">{familyNote}</p>}
       <div id="groups">
         <button disabled={busy} onClick={() => choose("adult")}>おとな</button>
         <button disabled={busy} onClick={() => choose("child")}>こども</button>
@@ -98,11 +94,11 @@ export function GroupCard({ onPick }: { onPick: (state: Json) => void }) {
   );
 }
 
-export function RoleCard({ roles, onPick }: { roles: string[]; onPick: (state: Json) => void }) {
+export function RoleCard({ roles, onPick, state = null }: WithTexts & { roles: string[]; onPick: (state: Json) => void }) {
   const { busy, error, choose } = usePick(onPick, (role) => api("/role", "POST", { role, src: currentSource() }));
   return (
     <section id="s-role" className="card">
-      <h2>1. 役を選ぶ</h2>
+      <h2>{textOf(state, "roleTitle")}</h2>
       <div id="roles">
         {roles.map((r) => (
           <button key={r} disabled={busy} onClick={() => choose(r)}>{r}</button>
@@ -113,13 +109,12 @@ export function RoleCard({ roles, onPick }: { roles: string[]; onPick: (state: J
   );
 }
 
-export function PermCard() {
+export function PermCard({ state = null }: WithTexts) {
   return (
     <section id="s-perm" className="card">
-      <h2>気配を感じ取る力を貸して</h2>
-      <p>センの気配をたどるには、あなたの今いる場所が必要。</p>
-      <p className="mute">位置は、その場で距離を測るだけに使う。保存しない。画面を開いている間だけ使う。</p>
-      <p className="mute">端末の許可の確認が出たら、「許可」を選んで。</p>
+      <h2>{textOf(state, "permTitle")}</h2>
+      <p>{textOf(state, "permMessage")}</p>
+      {linesOf(state, "permNote").map((t, i) => <p key={i} className="mute">{t}</p>)}
     </section>
   );
 }
@@ -218,7 +213,7 @@ export function DoneCard({ state, canShare, onShare, onRestart }: { state: Json;
       <p id="done-msg">{textOf(state, "doneMessage")}</p>
       <p className="mute">引換コード</p>
       <p id="reward" className="bottle">{state.rewardCode || ""}</p>
-      {canShare && <button id="share" className="sub" onClick={() => onShare([buildShareMessage()])}>LINEの友だちに、さそう</button>}
+      {canShare && <button id="share" className="sub" onClick={() => onShare([buildShareMessage(undefined, state)])}>LINEの友だちに、さそう</button>}
       {!state.surveyed && <Survey />}
       {state.testMode === true && onRestart && (
         <>

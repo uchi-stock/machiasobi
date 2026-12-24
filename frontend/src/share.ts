@@ -1,6 +1,8 @@
 // クリア後に、LINEの友だち・グループへ送る誘いのカード(Flex Message)。
 // 答え・引換コード・個人情報は、入れない
+import type { Json } from "./api";
 import { withSrc } from "./source";
+import { textOf } from "./texts";
 
 export const SHARE_URL = "https://miniapp.line.me/2012900620-yzLWV6Jn";
 // SNS(X・Instagram)の投稿に入れるURL。ランディング(画像つきのカードになる)。LINEのミニアプリの遊ぶ導線は、ランディングの「遊ぶ」から(#394)
@@ -15,11 +17,14 @@ export const OFFICIAL_HASHTAG = "#おらほ祭り";
 // ハッシュタグが、すでに入っていなければ、足す(重複させない)
 export const withOfficialHashtag = (tags: string[]): string[] => (tags.includes(OFFICIAL_HASHTAG) ? tags : [...tags, OFFICIAL_HASHTAG]);
 
-export function buildShareMessage(url: string = shareUrl("line-invite")) {
+// SNS(X・Instagram)の誘いの文面。ハッシュタグと、経路(src)を付けたランディングのURLは、いつも付ける(#413・#394)
+export const inviteText = (state: Json | null, src: string): string => `${textOf(state, "shareText")} ${OFFICIAL_HASHTAG} ${snsShareUrl(src)}`;
+
+export function buildShareMessage(url: string = shareUrl("line-invite"), state: Json | null = null) {
   if (!/^https:\/\//.test(url)) throw new Error("urlはhttpsのみ");
   return {
     type: "flex" as const,
-    altText: "仙川「千の釜の謎」へ、いっしょに行かない？",
+    altText: textOf(state, "shareText"),
     contents: {
       type: "bubble",
       styles: { body: { backgroundColor: "#1a2231" }, footer: { backgroundColor: "#1a2231" } },
@@ -28,14 +33,14 @@ export function buildShareMessage(url: string = shareUrl("line-invite")) {
         layout: "vertical",
         spacing: "md",
         contents: [
-          { type: "text", text: "仙川 千の釜の謎", weight: "bold", size: "lg", color: "#4fd1c5", wrap: true },
-          { type: "text", text: "街を歩いて、薄れていく記憶をたどる謎解き。いっしょに、気配をたどらない？", size: "sm", color: "#e8ecf3", wrap: true },
+          { type: "text", text: textOf(state, "title"), weight: "bold", size: "lg", color: "#4fd1c5", wrap: true },
+          { type: "text", text: textOf(state, "shareCardText"), size: "sm", color: "#e8ecf3", wrap: true },
         ],
       },
       footer: {
         type: "box",
         layout: "vertical",
-        contents: [{ type: "button", style: "primary", color: "#4fd1c5", action: { type: "uri", label: "気配をたどる", uri: url } }],
+        contents: [{ type: "button", style: "primary", color: "#4fd1c5", action: { type: "uri", label: textOf(state, "shareButton"), uri: url } }],
       },
     },
   };

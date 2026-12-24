@@ -113,11 +113,18 @@
     <label class="f" for="t-dtitle">クリア画面の見出し</label><input class="f" id="t-dtitle" maxlength="200">
     <label class="f" for="t-dmsg">クリア画面の説明</label><textarea class="f" id="t-dmsg" rows="2" maxlength="200"></textarea>
     <p class="mute">文言を空にすると、標準の文言になります。</p>
-    <details class="f"><summary class="mute">おとな・こども向けの、最後の合言葉と問い（任意）</summary>
+    <details class="f" id="textsFold"><summary class="mute">タイトル・遊び方・選択画面・位置の許可・共有の文言</summary>
+      <p class="mute">参加者の画面の、決まった文言。実在の個人名・店名は、入れない。</p>
+      <div id="tx-all"></div>
+    </details>
+    <details class="f" id="groupTextsFold"><summary class="mute">おとな・こども向けの、最後の合言葉・問い・画面の文言（任意）</summary>
+      <p class="mute">「おとな・こども」を選んだあとの画面に出る。選ぶ前は、共通の文言になる。</p>
       <label class="f" for="m-final-adult">おとな: 最後の合言葉（1行に1つ。空なら、共通）</label><textarea class="f" id="m-final-adult" rows="2"></textarea>
       <label class="f" for="m-fq-adult">おとな: 最後の問い（空なら、共通）</label><input class="f" id="m-fq-adult" maxlength="200">
+      <div id="tx-adult"></div>
       <label class="f" for="m-final-child">こども: 最後の合言葉（1行に1つ。空なら、共通）</label><textarea class="f" id="m-final-child" rows="2"></textarea>
       <label class="f" for="m-fq-child">こども: 最後の問い（空なら、共通）</label><input class="f" id="m-fq-child" maxlength="200">
+      <div id="tx-child"></div>
     </details>
     <label class="f" for="m-radius">標準の半径（メートル）</label><input class="f" id="m-radius" inputmode="numeric">
     <label class="f" for="m-opens">開催の開始（日本時間。空なら、制限なし）</label><input class="f" id="m-opens" type="datetime-local">
@@ -271,6 +278,46 @@
 </details>
 
 <script src="config.js"></script>
+<!-- 画面の文言の標準値と、入力欄の表。標準値は、contract/texts.json・サーバー(backend/src/views.js の DEFAULT_TEXTS)と同じにする(backend/src/texts.test.js が確かめる) -->
+<script type="application/json" id="texts-json">
+{
+ "defaults": {
+  "title": "仙川 千の釜の謎",
+  "intro": "湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。",
+  "guideTitle": "気配の聞き方",
+  "guideSteps": "役を選び、記憶の聴き手になる。\n気配の濃いほうへ、歩く。地図は、ない。\n着いたら、立ち止まって、謎を解く。\n記憶が集まったら、「千の釜」へ。",
+  "groupTitle": "あなたは？",
+  "groupMessage": "こどもは、仲間と力を合わせる謎が出る。おとなは、ひとりで解く。年齢は、聞かない。",
+  "familyNote": "",
+  "roleTitle": "1. 役を選ぶ",
+  "permTitle": "気配を感じ取る力を貸して",
+  "permMessage": "センの気配をたどるには、あなたの今いる場所が必要。",
+  "permNote": "位置は、その場で距離を測るだけに使う。保存しない。画面を開いている間だけ使う。\n端末の許可の確認が出たら、「許可」を選んで。",
+  "shareText": "仙川「千の釜の謎」へ、いっしょに行かない？",
+  "shareCardText": "街を歩いて、薄れていく記憶をたどる謎解き。いっしょに、気配をたどらない？",
+  "shareButton": "気配をたどる",
+  "finalTitle": "最後の合言葉",
+  "finalQuestion": "この街の名前は何から生まれた？",
+  "doneTitle": "千の釜に水が戻った",
+  "doneMessage": "仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。"
+ },
+ "fields": [
+  {"key": "title", "label": "タイトル"},
+  {"key": "guideTitle", "label": "遊び方の見出し"},
+  {"key": "guideSteps", "label": "遊び方の手順（1行に1つ）", "rows": 4},
+  {"key": "groupTitle", "label": "おとな・こどもを選ぶ画面の見出し", "before": true},
+  {"key": "groupMessage", "label": "おとな・こどもを選ぶ画面の説明", "rows": 2, "before": true},
+  {"key": "familyNote", "label": "親子で1台を使う人への案内（おとな・こどもを選ぶ画面に出る。空なら、出さない）", "rows": 2, "before": true, "example": "例: 親子で1台なら、「こども」を選んでね。"},
+  {"key": "roleTitle", "label": "役を選ぶ画面の見出し"},
+  {"key": "permTitle", "label": "位置の許可の見出し"},
+  {"key": "permMessage", "label": "位置の許可の説明", "rows": 2},
+  {"key": "permNote", "label": "位置の許可の注意書き（1行に1つ。位置を保存しないことを、必ず入れる）", "rows": 3},
+  {"key": "shareText", "label": "共有の文面（100文字まで。ハッシュタグとURLは、自動で付く）", "rows": 2, "max": 100},
+  {"key": "shareCardText", "label": "LINEで誘うカードの説明", "rows": 2},
+  {"key": "shareButton", "label": "LINEで誘うカードのボタン（20文字まで）", "max": 20}
+ ]
+}
+</script>
 <script>
 const API = (window.APP_CONFIG && window.APP_CONFIG.apiUrl) || "";
 const $ = (id) => document.getElementById(id);
@@ -513,14 +560,19 @@ $("f-save").onclick = async () => {
 };
 
 // ---- 全体の設定 ----
-// 画面の文言の標準値。サーバー(backend/src/game.js の DEFAULT_TEXTS)と同じ内容にする
-const TEXT_DEFAULTS = {
-  intro: "湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。",
-  finalTitle: "最後の合言葉",
-  finalQuestion: "この街の名前は何から生まれた？",
-  doneTitle: "千の釜に水が戻った",
-  doneMessage: "仙川の記憶が、小瓶いっぱいに溜まった。窓口でこの画面を見せて、証を受け取ろう。",
-};
+// 画面の文言(#600)。上の texts-json に、標準値と、入力欄の表がある
+// 表の項目… before: おとな・こどもを選ぶ前の画面にだけ出るので、区分ごとの欄は作らない。max: 長さの上限(無ければ200。サーバーの検証と同じ)
+const { defaults: TEXT_DEFAULTS, fields: TEXT_FIELDS } = JSON.parse($("texts-json").textContent);
+const TEXT_GROUPS = { all: "", adult: "おとな: ", child: "こども: " };
+const textFieldsOf = (g) => TEXT_FIELDS.filter((x) => g === "all" || !x.before);
+const textEl = (g, key) => $("tx-" + g + "-" + key);
+Object.entries(TEXT_GROUPS).forEach(([g, head]) => textFieldsOf(g).forEach((x) => {
+  const l = document.createElement("label"); l.className = "f"; l.htmlFor = "tx-" + g + "-" + x.key; l.textContent = head + x.label + (g === "all" ? "" : "（空なら、共通）");
+  const el = document.createElement(x.rows ? "textarea" : "input"); el.className = "f"; el.id = l.htmlFor; el.maxLength = x.max || 200; if (x.rows) el.rows = x.rows; if (x.example) el.placeholder = x.example;
+  $("tx-" + g).append(l, el);
+}));
+// 閉じている間は、入力欄の高さを測れない。開いたときに合わせる
+["textsFold", "groupTextsFold"].forEach((id) => $(id).addEventListener("toggle", () => fitAll()));
 // 協力店の入力: 1店ずつ、id・名前・一言を入れる(「|」区切りの文字入力は、使わない)
 function addShopRow(sh) {
   const row = document.createElement("div");
@@ -548,9 +600,11 @@ $("mload").onclick = async () => {
     const t = { ...TEXT_DEFAULTS, ...Object.fromEntries(Object.entries(m.texts || {}).filter(([, v]) => String(v).trim())) };
     $("t-intro").value = t.intro; $("t-ftitle").value = t.finalTitle; $("t-fq").value = t.finalQuestion;
     $("t-dtitle").value = t.doneTitle; $("t-dmsg").value = t.doneMessage;
+    textFieldsOf("all").forEach((x) => { textEl("all", x.key).value = t[x.key]; });
     for (const g of ["adult", "child"]) {
       const v = (m.variants && m.variants[g]) || {};
       $("m-final-" + g).value = (v.finalAnswers || []).join("\n"); $("m-fq-" + g).value = (v.texts && v.texts.finalQuestion) || "";
+      textFieldsOf(g).forEach((x) => { textEl(g, x.key).value = (v.texts && v.texts[x.key]) || ""; });
     }
     $("m-radius").value = m.radius || 50; $("m-test").checked = Boolean(m.testMode); $("m-rain").checked = Boolean(m.rain); $("m-mode").value = m.eventMode === "pre" ? "pre" : "day"; const lp = m.landing || {}; ["when", "where", "prize", "note", "hosts"].forEach((k) => { $("m-lp-" + k).value = lp[k] || ""; }); $("m-radar").value = String(m.radarSimpleUntil || 0); $("m-mapskey").value = m.mapsApiKey || "";
     $("m-opens").value = ((m.schedule && m.schedule.opensAt) || "").slice(0, 16); $("m-closes").value = ((m.schedule && m.schedule.closesAt) || "").slice(0, 16);
@@ -565,6 +619,7 @@ function metaVariants() {
     const v = (out[g] = out[g] || {});
     const fa = lines($("m-final-" + g).value); if (fa.length) v.finalAnswers = fa; else delete v.finalAnswers;
     const q = $("m-fq-" + g).value.trim(); v.texts = v.texts || {}; if (q) v.texts.finalQuestion = q; else delete v.texts.finalQuestion;
+    textFieldsOf(g).forEach((x) => { const t = textEl(g, x.key).value.trim(); if (t) v.texts[x.key] = t; else delete v.texts[x.key]; });
     if (!Object.keys(v.texts).length) delete v.texts;
     if (!Object.keys(v).length) delete out[g];
   }
@@ -574,7 +629,7 @@ $("m-save").onclick = async () => {
   try {
     const shops = readShops();
     const meta = { roles: lines($("m-roles").value), finalAnswers: lines($("m-final").value), testMode: $("m-test").checked, eventMode: $("m-mode").value === "pre" ? "pre" : "day", landing: Object.fromEntries(["when", "where", "prize", "note", "hosts"].map((k) => [k, $("m-lp-" + k).value.trim()]).filter((e) => e[1])), rain: $("m-rain").checked, radarSimpleUntil: parseInt($("m-radar").value, 10) || 0, mapsApiKey: $("m-mapskey").value.trim(), shops, variants: metaVariants(),
-      texts: { intro: $("t-intro").value.trim(), finalTitle: $("t-ftitle").value.trim(), finalQuestion: $("t-fq").value.trim(), doneTitle: $("t-dtitle").value.trim(), doneMessage: $("t-dmsg").value.trim() } };
+      texts: { ...Object.fromEntries(textFieldsOf("all").map((x) => [x.key, textEl("all", x.key).value.trim()])), intro: $("t-intro").value.trim(), finalTitle: $("t-ftitle").value.trim(), finalQuestion: $("t-fq").value.trim(), doneTitle: $("t-dtitle").value.trim(), doneMessage: $("t-dmsg").value.trim() } };
     const r = parseInt($("m-radius").value, 10); if (r > 0) meta.radius = r;
     // 日本時間として保存する(例: 2026-12-20T09:00:00+09:00)
     const jst = (v) => (v ? v + ":00+09:00" : "");
