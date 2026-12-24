@@ -18,6 +18,7 @@
 | `backend/src/contract.test.js` | `GET /state`の実際の応答が、約束を満たすことを確かめる |
 | `contract/answer.json` | `POST /answer`の応答の約束。不正解と、正解（進み具合の項目を含む） |
 | `contract/share.json` | シェアのAPI（キャンペーン一覧、投稿の提出）の応答の約束 |
+| `contract/texts.json` | 画面の文言の標準の値（#600）。サーバー・参加者の画面・運営画面の3か所が同じ値を持つことを、`backend/src/texts.test.js`と`frontend/src/texts.test.tsx`が確かめる |
 | `backend/src/contract-locate.test.js` | `POST /locate`の実際の応答が、約束を満たすことを確かめる |
 | `backend/src/contract-answer-share.test.js` | 回答とシェアの実際の応答が、約束を満たすことを確かめる |
 | `frontend/src/contract.test.ts` | テストの見本（`stateFixture.ts`・`locateFixture.ts`・`answerShareFixture.ts`）が、約束を満たすことを確かめる |

@@ -3,9 +3,23 @@
 const { buildSourceStats } = require("./source");
 
 // 画面に返す形への変換。game.jsから分けた、状態を持たない関数
-// 画面の文言。運営が設定した値を優先し、未設定なら、これまでの文言を使う
+// 画面の文言。運営が設定した値を優先し、未設定なら、これまでの文言を使う。
+// 値は、contract/texts.json・frontend/src/texts.ts・site/staff.html と同じにする(テストで確かめる)。改行は、手順・段落の区切り(#600)
 const DEFAULT_TEXTS = {
+  title: "仙川 千の釜の謎",
   intro: "湧き水「千の釜」が弱まり、街の記憶が薄れていく。記憶の聴き手として、気配をたどって歩こう。",
+  guideTitle: "気配の聞き方",
+  guideSteps: "役を選び、記憶の聴き手になる。\n気配の濃いほうへ、歩く。地図は、ない。\n着いたら、立ち止まって、謎を解く。\n記憶が集まったら、「千の釜」へ。",
+  groupTitle: "あなたは？",
+  groupMessage: "こどもは、仲間と力を合わせる謎が出る。おとなは、ひとりで解く。年齢は、聞かない。",
+  familyNote: "", // 「親子で1台なら、こども」の案内。空なら、出さない
+  roleTitle: "1. 役を選ぶ",
+  permTitle: "気配を感じ取る力を貸して",
+  permMessage: "センの気配をたどるには、あなたの今いる場所が必要。",
+  permNote: "位置は、その場で距離を測るだけに使う。保存しない。画面を開いている間だけ使う。\n端末の許可の確認が出たら、「許可」を選んで。",
+  shareText: "仙川「千の釜の謎」へ、いっしょに行かない？",
+  shareCardText: "街を歩いて、薄れていく記憶をたどる謎解き。いっしょに、気配をたどらない？",
+  shareButton: "気配をたどる",
   finalTitle: "最後の合言葉",
   finalQuestion: "この街の名前は何から生まれた？",
   doneTitle: "千の釜に水が戻った",
@@ -143,4 +157,4 @@ function viewOf(p, c, eventOf) {
   };
 }
 
-module.exports = { surveyKeys, viewOf, PROFILE, newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };
+module.exports = { DEFAULT_TEXTS, surveyKeys, viewOf, PROFILE, newProgress, rainy, sid, GROUPS, textsOf, finalAnswersFor, spotFor, atView, buildStats };

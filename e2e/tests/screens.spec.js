@@ -151,6 +151,55 @@ test("運営画面(お題): 一覧が出て、直せて、追加でき、期間�
   expect(errs).toEqual([]);
 });
 
+// 「全体の設定」で、画面の文言の欄を書き換えて保存する。values: 欄のid → 入れる値
+async function saveTexts(page, values, shot) {
+  await enterStaff(page);
+  await openMenu(page, "全体の設定");
+  await expect(page.locator("#mform")).toBeVisible();
+  await page.locator("#textsFold > summary").click();
+  await page.locator("#groupTextsFold > summary").click();
+  for (const [id, v] of Object.entries(values)) await page.fill(id, v);
+  if (shot) await shot();
+  const saved = page.waitForResponse((r) => r.url().endsWith("/api/staff/meta") && r.request().method() === "POST");
+  await page.click("#m-save");
+  expect((await saved).status()).toBe(200);
+}
+
+test("画面の文言: 運営画面で保存すると、参加者の画面に、共通とこども向けの文言が出て、空に戻すと標準に戻る(#600)", async ({ page, browser }, testInfo) => {
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  await saveTexts(page, {
+    "#tx-all-title": "テスト用の題", "#tx-all-familyNote": "親子で1台なら、「こども」を選んでね。",
+    "#tx-child-title": "こども用の題", "#tx-child-guideSteps": "ひとつめ\nふたつめ", "#tx-child-roleTitle": "なかまをえらぼう",
+  }, async () => {
+    await captureScreenshot(page, testInfo, "staff-11-texts", "運営画面: 画面の文言(共通と、おとな・こども向け)");
+    await expectNoBreakage(page);
+  });
+
+  // 参加者は、別の端末(保存の無いブラウザ)として開く
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto("/next/");
+  await expect(p.locator("h1")).toHaveText("テスト用の題");
+  await p.click("#warn-ok");
+  await expect(p.locator("#family-note")).toHaveText("親子で1台なら、「こども」を選んでね。");
+  await captureScreenshot(p, testInfo, "app-07-family-note", "画面: おとな・こどもの選択(親子で1台のときの案内)");
+  await p.click("#groups button:nth-child(2)");
+  await expect(p.locator("#s-role h2")).toHaveText("なかまをえらぼう");
+  await expect(p.locator("h1")).toHaveText("こども用の題");
+  await expect(p.locator("#guide li")).toHaveText(["ひとつめ", "ふたつめ"]);
+
+  // 空に戻す(ほかのテストへ影響させない)。標準の文言に戻る
+  await saveTexts(page, { "#tx-all-title": "", "#tx-all-familyNote": "", "#tx-child-title": "", "#tx-child-guideSteps": "", "#tx-child-roleTitle": "" });
+  await p.reload();
+  await expect(p.locator("h1")).toHaveText("仙川 千の釜の謎");
+  await expect(p.locator("#s-role h2")).toHaveText("1. 役を選ぶ");
+  await expect(p.locator("#guide li")).toHaveCount(4);
+  await ctx.close();
+  expect(errs).toEqual([]);
+});
+
 // 「全体の設定」を開いて、主催・協力の欄に、いまの値が読み込まれているのを確かめてから、書き換えて保存する
 async function saveHosts(page, current, next) {
   await enterStaff(page);

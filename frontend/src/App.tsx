@@ -3,7 +3,7 @@ import { API, api, lsGet, type Json } from "./api";
 import { AppVersionInfo } from "./components/AppVersionInfo";
 import { BotLink } from "./components/BotLink";
 import { ShareLinks } from "./components/ShareLinks";
-import { OFFICIAL_HASHTAG, snsShareUrl } from "./share";
+import { inviteText } from "./share";
 import { Guide } from "./components/Guide";
 import { PreMode } from "./components/PreMode";
 import { useGeo, useLiff, useMemories, useShop, type Denied, type Pos } from "./hooks";
@@ -11,7 +11,8 @@ import { askMotion } from "./motion";
 import { unlockAudio } from "./sfx";
 import { FeedToast } from "./feed";
 import { LineNotify } from "./LineNotify";
-import { ACK_KEY, ClosedCard, DeniedCard, distanceOf, DoneCard, EndCard, farMessage, GroupCard, Header, MemoriesCard, PermCard, PlayCard, RoleCard, ShopCard, TestCard, textOf, WarnCard } from "./screens";
+import { ACK_KEY, ClosedCard, DeniedCard, distanceOf, DoneCard, EndCard, farMessage, GroupCard, Header, MemoriesCard, PermCard, PlayCard, RoleCard, ShopCard, TestCard, WarnCard } from "./screens";
+import { textOf } from "./texts";
 
 // 位置を送り、結果から、画面に出すメッセージを決める
 function radarMessage(r: Json): string | null {
@@ -68,10 +69,10 @@ function ScreenView({ screen, state, geo, play, final, canShare, share, onAck, s
 }) {
   switch (screen) {
     case "warn": return <WarnCard onOk={onAck} />;
-    case "group": return <GroupCard onPick={setState} />;
-    case "role": return <RoleCard roles={state.roles as string[]} onPick={setState} />;
+    case "group": return <GroupCard state={state} onPick={setState} />;
+    case "role": return <RoleCard state={state} roles={state.roles as string[]} onPick={setState} />;
     case "closed": { const ev = state.event as { status: "before" | "closed"; opensAt: string | null }; return <ClosedCard status={ev.status} opensAt={ev.opensAt} />; }
-    case "perm": return <PermCard />;
+    case "perm": return <PermCard state={state} />;
     case "denied": return geo.denied ? <DeniedCard denied={geo.denied} onRetry={geo.retry} /> : null;
     case "play": return <PlayCard state={state} loc={play.loc} title={play.title} radarMsg={play.radarMsg} onSolved={play.solved} />;
     case "end": return <EndCard state={state} final={final.value} setFinal={final.setValue} msg={final.msg} onSubmit={final.submit} />;
@@ -85,12 +86,11 @@ const isPre = (state: Json | null) => state?.eventMode === "pre";
 // 位置の送信を始めてよいか。本編を遊んでいる最中だけ（プレ参加では、位置を使わない）
 const isPlaying = (state: Json | null, acked: boolean) => !isPre(state) && Boolean(state && acked && state.role && !state.finished && !state.done);
 
-const inviteText = (src: string) => `仙川「千の釜の謎」へ、いっしょに行かない？ ${OFFICIAL_HASHTAG} ${snsShareUrl(src)}`; // ランディングのURLに、経路(src)を付けて入れる(#413・#394)
-function ShareInvite() {
+function ShareInvite({ state }: { state: Json | null }) {
   return (
     <section className="card" id="share-invite" style={{ textAlign: "center" }}>
       <p className="mute">友だちを誘う</p>
-      <div style={{ display: "flex", justifyContent: "center" }}><ShareLinks text={inviteText} idPrefix="invite" /></div>
+      <div style={{ display: "flex", justifyContent: "center" }}><ShareLinks text={(src) => inviteText(state, src)} idPrefix="invite" /></div>
     </section>
   );
 }
@@ -115,6 +115,9 @@ export function App() {
     api("/state", "GET").then(setState).catch(() => setPrep("つながりません。電波のよい所で、もう一度、試してください。"));
   }, []);
   useEffect(loadState, [loadState]);
+  // ブラウザやLINEの上部に出る題も、運営が設定したタイトルに合わせる(#600)
+  const pageTitle = textOf(state, "title");
+  useEffect(() => { document.title = pageTitle; }, [pageTitle]);
   // 音は、最初に画面へ触れたときに、自動で解錠する(ボタン操作は不要)
   useEffect(() => {
     // 振る出題を、開始ボタンなしで始められるよう、iPhoneのセンサーの許可も、最初の操作の中で求める
@@ -137,9 +140,9 @@ export function App() {
   if (isPre(state)) {
     return (
       <>
-        <Header profile={me.profile} needLogin={me.needLogin} staff={me.staff} login={me.login} intro={textOf(state, "intro")} />
+        <Header state={state} profile={me.profile} needLogin={me.needLogin} staff={me.staff} login={me.login} intro={textOf(state, "intro")} />
         <PreMode />
-        <ShareInvite />
+        <ShareInvite state={state} />
         <BotLink />
         <AppVersionInfo />
       </>
@@ -148,10 +151,10 @@ export function App() {
 
   return (
     <>
-      <Header profile={me.profile} needLogin={me.needLogin} staff={me.staff} login={me.login} intro={textOf(state, "intro")} />
+      <Header state={state} profile={me.profile} needLogin={me.needLogin} staff={me.staff} login={me.login} intro={textOf(state, "intro")} />
       {state?.rain === true && <p id="rain-note" className="mute">今日は、雨の日のコースです。屋内を中心に回ります。</p>}
       {shop && <ShopCard shop={shop} />}
-      <Guide />
+      <Guide state={state} />
       {prep && (
         <section id="s-prep" className="card">
           <p id="prep-msg">{prep}</p>
@@ -168,7 +171,7 @@ export function App() {
       )}
       {memories.length > 0 && <MemoriesCard memories={memories} />}
       {testSpot && <TestCard onTeleport={() => { geo.useFake(); void locate({ lat: testSpot.lat, lng: testSpot.lng, accuracy: 5 }, true); }} onReal={geo.useReal} />}
-      <ShareInvite />
+      <ShareInvite state={state} />
         <BotLink />
       <AppVersionInfo />
       <LineNotify started={state !== null} acked={acked} />
