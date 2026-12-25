@@ -23,9 +23,9 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-full-scan.yml@v2.250.1
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-full-scan.yml@v2.268.1
     with:
-      self_ref: v2.250.1
+      self_ref: v2.268.1
       lockfile_path: |
         package-lock.json
         backend/package-lock.json
@@ -41,9 +41,9 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-deprecation-scan.yml@v2.250.1
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-dependency-deprecation-scan.yml@v2.268.1
     with:
-      self_ref: v2.250.1
+      self_ref: v2.268.1
       lockfile_path: |
         package-lock.json
         backend/package-lock.json
@@ -57,9 +57,9 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-secret-full-scan.yml@v2.250.1
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-secret-full-scan.yml@v2.268.1
     with:
-      self_ref: v2.250.1
+      self_ref: v2.268.1
 
   lambda-runtime-eol-scan:
     name: "Lambdaランタイムの期限スキャン"
@@ -67,6 +67,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-lambda-runtime-eol-scan.yml@v2.250.1
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-lambda-runtime-eol-scan.yml@v2.268.1
     with:
-      self_ref: v2.250.1
+      self_ref: v2.268.1
