@@ -1,3 +1,10 @@
+# [1.30.0](https://github.com/uchi-stock/machiasobi/compare/v1.29.2...v1.30.0) (2026-12-28)
+
+
+### Features
+
+* **docs:** publish the docs as a mobile-friendly site under /docs/ ([78de874](https://github.com/uchi-stock/machiasobi/commit/78de874fc7123ff4150403c664567151f027e302))
+
 ## [1.29.2](https://github.com/uchi-stock/machiasobi/compare/v1.29.1...v1.29.2) (2026-12-24)
 
 
