@@ -9,7 +9,7 @@
 成果物は、次のとおりである。
 - 参加者のペルソナ: [ペルソナの下書き](persona.md)（下書き）、[インセプションデッキ](inception-deck.md)（近所さんを探せ）、[プロフィール収集の案](../operations/profile-survey.md)
 - 受付からゴールまでの行動シナリオ（所要時間・移動距離・参加人数を含む）: [企画設計](event-concept.md)（所要時間などは、未定）
-- ユーザージャーニーマップ
+- ユーザージャーニーマップ: [ユーザージャーニーマップ](journey-map.md)（下書き）
 - 子どもと大人、それぞれの体験: [企画設計](event-concept.md)（モード）、[子供向けの設計](festival-kids-design.md)
 - 店と運営スタッフの体験: [店の協力](event-shops.md)、[運営の作業](../operations/operations.md)（スタッフ体制）
 - LINEと参加キットの役割: [企画設計](event-concept.md)（LINEの役割）
