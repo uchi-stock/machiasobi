@@ -2,7 +2,7 @@
 
 分類ごとの索引から、各文書へ辿れる。
 
-スマホでは、[文書サイト](https://d5i46j27t5ydl.cloudfront.net/docs/)が読みやすい。
+スマホでは、[文書サイト](https://uchi-stock.github.io/machiasobi/docs/)が読みやすい。
 
 - [企画・イベント設計](plan/README.md): イベントの目的・企画設計・進め方・各企画の設計
 - [仙川の素材](sengawa/README.md): 仙川の歴史・写真・クイズのネタ・音響素材

@@ -1,10 +1,11 @@
-name: Deploy GitHub Pages redirect
-# GitHub Pagesは、CloudFront(hosting-deploy.yml)への転送だけを配信する(#198)。手動実行も可能
+name: Deploy GitHub Pages
+# GitHub Pagesは、旧URLからCloudFront(hosting-deploy.yml)への転送(#198)と、企画・運営の文書サイト(#636)を配信する。
+# 文書サイトは、Pagesの /docs/ に置く。アプリ(CloudFront)とは切り離す。文書からアプリへは遷移できるが、アプリから文書へのリンクは置かない。手動実行も可能
 
 on:
   push:
     branches: [main]
-    paths: ["pages-redirect/**", ".github/workflows/pages.yml"]
+    paths: ["pages-redirect/**", "docs/**", "docs-site.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,12 +25,24 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - name: 文書サイトを生成する
+        uses: bamiyanapp/dev-standards/.github/actions/build-docs-site@v2.302.0
+        with:
+          config: docs-site.json
+          out-dir: docs-site-dist
+      # 旧URLの転送(ルート)は、そのまま残し、文書サイトを /docs/ に足す。実在のファイルが、転送より先に返る
+      - name: 転送と文書サイトを、配信物にまとめる
+        run: |
+          mkdir pages-dist
+          cp -r pages-redirect/. pages-dist/
+          cp -r docs-site-dist/docs pages-dist/docs
+          echo "配信物: 転送 + 文書サイト$(find pages-dist/docs -name index.html | wc -l)ページ" | tee -a "$GITHUB_STEP_SUMMARY"
       # artifact名に、run_idとrun_attemptを入れる。既定の名前のままだと、失敗したジョブの再実行で、
       # 同名のartifactが2つでき、復旧できない（dev-standards#1458）
       - uses: actions/upload-pages-artifact@v5
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-          path: pages-redirect
+          path: pages-dist
       # アップロード直後に「No artifacts named ... were found」で散発的に失敗する（dev-standards#1604）ため、1回だけ再試行する
       - id: deployment
         continue-on-error: true
@@ -58,3 +71,15 @@ jobs:
             echo "旧URL /$p -> HTTP $code" | tee -a "$GITHUB_STEP_SUMMARY"
             grep -q "d5i46j27t5ydl.cloudfront.net" "$RUNNER_TEMP/r.html"
           done
+      - name: 文書サイトが開くことを確認する
+        run: |
+          base=https://uchi-stock.github.io/machiasobi
+          fail=0
+          check() { code=$(curl -s -o /dev/null -w '%{http_code}' "$base$1"); echo "$1 -> HTTP $code" | tee -a "$GITHUB_STEP_SUMMARY"; test "$code" = "200"; }
+          # 配信の反映が、少し遅れることがある
+          for i in 1 2 3 4 5 6; do check /docs/ && break; sleep 10; done
+          for page in /docs/ /docs/category/plan/ /docs/inception-deck/ /docs/fonts/m-plus-rounded-1c.css; do check "$page" || fail=1; done
+          curl -s "$base/docs/" | grep -q "企画・運営ドキュメント" || { echo "/docs/ の見出しが見つからない" | tee -a "$GITHUB_STEP_SUMMARY"; fail=1; }
+          # 文書のトップから、アプリへ戻れる（戻り先は、転送を通って、アプリのトップへ着く）
+          curl -s "$base/docs/" | grep -q 'href="../"' || { echo "アプリへ戻るリンクが見つからない" | tee -a "$GITHUB_STEP_SUMMARY"; fail=1; }
+          exit "$fail"

@@ -1,16 +1,15 @@
 name: Deploy hosting (S3 + CloudFront)
 
 # 画面(frontend/)と運営画面(site/)を、S3 + CloudFrontへ配信する(#198)。移行中は、GitHub Pages(pages.yml)と並行して動かす
-# 企画・運営の文書(docs/)も、スマホで読めるサイトにして、/docs/ へ置く(#636)。生成に失敗しても、アプリの配信は止めない
 on:
   push:
     branches: [main]
-    paths: ["site/**", "frontend/**", "hosting/**", "docs/**", "docs-site.json", ".github/workflows/hosting-deploy.yml"]
+    paths: ["site/**", "frontend/**", "hosting/**", ".github/workflows/hosting-deploy.yml"]
   # mainへのpushイベントが届かない事象(#229)の備え。マージ済みのPRが閉じたときにも、動かす
   pull_request:
     types: [closed]
     branches: [main]
-    paths: ["site/**", "frontend/**", "hosting/**", "docs/**", "docs-site.json", ".github/workflows/hosting-deploy.yml"]
+    paths: ["site/**", "frontend/**", "hosting/**", ".github/workflows/hosting-deploy.yml"]
   workflow_dispatch:
 
 permissions:
@@ -64,19 +63,6 @@ jobs:
           if [ "$url" = "None" ]; then url=""; fi
           echo "window.APP_CONFIG = { apiUrl: \"$url\" };" > out/config.js
           echo "API URL: ${url:-（未デプロイ）}" >> "$GITHUB_STEP_SUMMARY"
-      # 文書サイトの生成に失敗しても、アプリの配信は続ける(#636)。失敗は、このstepの失敗として、ログに残る
-      - name: 文書サイトを生成する
-        id: docs
-        continue-on-error: true
-        uses: bamiyanapp/dev-standards/.github/actions/build-docs-site@v2.302.0
-        with:
-          config: docs-site.json
-          out-dir: docs-site-dist
-      - name: 文書サイトを、配信物の /docs/ へ置く
-        if: steps.docs.outcome == 'success'
-        run: |
-          cp -r docs-site-dist/docs out/docs
-          echo "文書サイト: $(find out/docs -name index.html | wc -l)ページを、/docs/ へ置く" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 配信基盤(S3・CloudFront)をデプロイする
         working-directory: hosting
         run: |
@@ -112,24 +98,6 @@ jobs:
           echo "$headers" | grep -iE '^(strict-transport-security|content-security-policy|x-content-type-options|referrer-policy)' | cut -c1-120 | tee -a "$GITHUB_STEP_SUMMARY"
           echo "$headers" | grep -qi '^strict-transport-security'
           echo "$headers" | grep -qi '^content-security-policy'
-
-  # 文書サイトの疎通。アプリの配信は済んでいるため、失敗してもジョブは止めず、stepの失敗として見せる(#636)
-  docs-check:
-    needs: deploy
-    runs-on: ubuntu-latest
-    steps:
-      - name: 文書サイトが開くことを確認する
-        env:
-          SITE: ${{ needs.deploy.outputs.site }}
-        run: |
-          fail=0
-          check() { code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE$1"); echo "$1 -> HTTP $code" | tee -a "$GITHUB_STEP_SUMMARY"; test "$code" = "200"; }
-          for i in 1 2 3 4 5 6; do check /docs/ && break; sleep 10; done
-          check /docs/ || fail=1
-          for page in /docs/category/plan/ /docs/inception-deck/ /docs/fonts/m-plus-rounded-1c.css; do check "$page" || fail=1; done
-          curl -s "$SITE/docs/" | grep -q "企画・運営ドキュメント" || { echo "/docs/ の見出しが見つからない" | tee -a "$GITHUB_STEP_SUMMARY"; fail=1; }
-          test "$fail" = "0" || echo "::error::文書サイトが開かない。アプリの配信は、済んでいる(#636)"
-          exit "$fail"
 
   # 公開後に、実ブラウザで画面を開き、APIにつながることを確認する（CORSの不備など、curlでは見つからない不具合を検知するため）
   verify:
