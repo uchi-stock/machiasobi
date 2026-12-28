@@ -23,6 +23,7 @@
 ## フェーズ3: ユーザーストーリー・参加者体験の設計
 
 - [`phase3-experience.md`](phase3-experience.md): フェーズ3の成果物
+- [`persona.md`](persona.md): 参加者のペルソナの下書き。祭り当日の3人と、継続企画の1人
 - [`event-concept.md`](event-concept.md): コンセプト、目的と成功の基準、モード、物語、参加者の行動、4つの問題、LINEの役割、参加特典
 - [`event-shops.md`](event-shops.md): 店の協力の段階、店の負担、店との会話の入れ方
 
@@ -49,6 +50,7 @@
 | 7つのフェーズの全体の流れ・次へ進む判断・現在地 | [`event-process.md`](event-process.md) |
 | 各フェーズでやることと、成果物 | フェーズごとの文書（[フェーズ1](phase1-inception.md) 〜 [フェーズ7](phase7-review.md)） |
 | 目的・成功の基準・対象者とモード | [`event-concept.md`](event-concept.md) |
+| 参加者のペルソナ（だれが、なぜ参加するか） | [`persona.md`](persona.md) |
 | 参加者の行動・4つの問題・LINEの役割・参加特典 | [`event-concept.md`](event-concept.md) |
 | 店の協力の段階・店との会話・店の負担 | [`event-shops.md`](event-shops.md) |
 | 開催の時期・規模・準備の工程・費用・負荷の試算 | [`event-2027-plan.md`](event-2027-plan.md) |
