@@ -13,7 +13,7 @@ permissions:
 jobs:
   release:
     name: "リリース"
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-cd.yml@v2.289.0
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-cd.yml@v2.296.0
     permissions:
       contents: write
       pull-requests: write
