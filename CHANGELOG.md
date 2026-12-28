@@ -1,3 +1,10 @@
+# [1.31.0](https://github.com/uchi-stock/machiasobi/compare/v1.30.0...v1.31.0) (2026-12-28)
+
+
+### Features
+
+* **docs:** move the docs site from CloudFront to GitHub Pages ([f1ba57e](https://github.com/uchi-stock/machiasobi/commit/f1ba57e7921f38c6d3a28e5dcdca980e0931ecb2))
+
 # [1.30.0](https://github.com/uchi-stock/machiasobi/compare/v1.29.2...v1.30.0) (2026-12-28)
 
 
