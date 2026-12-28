@@ -1,7 +1,7 @@
 name: 文書サイトの確認
 
 # 文書(docs/)を、スマホで読めるサイトにできるかを、マージの前に確かめる(#636)。
-# 配信(hosting-deploy.yml)と同じ設定・同じ部品で生成し、ページ数とリンク切れを見る。公開はしない
+# 配信(pages.yml)と同じ設定・同じ部品で生成し、ページ数とリンク切れを見る。公開はしない
 on:
   pull_request:
     paths: ["docs/**", "docs-site.json", ".github/workflows/docs-site.yml"]
