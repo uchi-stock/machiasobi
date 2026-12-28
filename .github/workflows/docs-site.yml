@@ -1,0 +1,59 @@
+name: 文書サイトの確認
+
+# 文書(docs/)を、スマホで読めるサイトにできるかを、マージの前に確かめる(#636)。
+# 配信(hosting-deploy.yml)と同じ設定・同じ部品で生成し、ページ数とリンク切れを見る。公開はしない
+on:
+  pull_request:
+    paths: ["docs/**", "docs-site.json", ".github/workflows/docs-site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 文書サイトを生成する
+        uses: bamiyanapp/dev-standards/.github/actions/build-docs-site@v2.302.0
+        with:
+          config: docs-site.json
+          out-dir: docs-site-dist
+      - name: ページ数とリンク切れを確認する
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, os, re, sys
+          root = os.path.abspath("docs-site-dist")
+          docs = [f for f in glob.glob("docs/**/*.md", recursive=True)
+                  if not f.startswith("docs/generated/") and not f.endswith("README.md")]
+          pages = glob.glob(root + "/docs/**/index.html", recursive=True)
+          print(f"文書 {len(docs)} 本から、{len(pages)} ページを生成した")
+          if len(pages) < len(docs):
+              print("::error::生成したページが、文書の数より少ない")
+              sys.exit(1)
+          bad = []
+          for page in pages:
+              html = open(page, encoding="utf-8").read()
+              for m in re.finditer(r'(?:href|src)="([^"#]+)(?:#[^"]*)?"', html):
+                  target = m.group(1)
+                  if re.match(r"^(https?:|mailto:|data:|javascript:)", target) or "escapeHtml" in target:
+                      continue
+                  path = os.path.normpath(os.path.join(os.path.dirname(page), target))
+                  if path == root:
+                      continue  # アプリのトップへ戻るリンク。本番では、/ に画面がある
+                  if os.path.isdir(path) or target.endswith("/"):
+                      path = os.path.join(path, "index.html")
+                  if not os.path.exists(path):
+                      bad.append(f"{os.path.relpath(page, root)} -> {target}")
+          print(f"リンク切れ: {len(bad)} 件")
+          for line in bad[:20]:
+              print(f"::error::{line}")
+          sys.exit(1 if bad else 0)
+          PY
