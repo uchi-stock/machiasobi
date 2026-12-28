@@ -1,0 +1,24 @@
+# 一時workflow: 公開された文書サイトの表に、列の最小幅（th の min-width）が入ったことを確かめる。
+# 対応: dev-standards#2524 と machiasobi#636。作成: 2026-12-28。確認後に、ブランチごと不要になる。
+name: tmp-verify-docs-table
+on:
+  push:
+    branches: [claude/tmp-verify-2524]
+    paths: [.github/workflows/tmp-verify-2524.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 公開された文書サイトの表を確かめる
+        run: |
+          base=https://uchi-stock.github.io/machiasobi/docs
+          fail=0
+          for p in event-process journey-map/s1 persona/s1; do
+            html=$(curl -s "$base/$p/")
+            n=$(echo "$html" | grep -o '<th style="min-width:[0-9.]*em"' | wc -l)
+            echo "/docs/$p/ -> th の min-width: $n 件" | tee -a "$GITHUB_STEP_SUMMARY"
+            test "$n" -gt 0 || fail=1
+          done
+          exit $fail
