@@ -159,7 +159,7 @@ export function shakeSfx(n: number): void {
   beep(shakeFreq(n), 0.2, "triangle", 0.4);
   vibrate(30);
 }
-// 正解したときの効果音(CC0の鈴の音。出典は docs/audio-credits.md)。解錠済みのaudio要素を使う。要素が無いときは、合成音で代える
+// 正解したときの効果音(CC0の鈴の音。出典は docs/sengawa/audio-credits.md)。解錠済みのaudio要素を使う。要素が無いときは、合成音で代える
 export const CORRECT_URL = "audio/se/correct.mp3";
 // 正解の音は、専用のaudio要素を、最初の操作の中で、読み込んで解錠しておく。鳴らすときに、音源を差し替えない(iPhoneで、答えの送信を待ったあとでも鳴らすため)
 let correctEl: HTMLAudioElement | null = null;

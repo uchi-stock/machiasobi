@@ -7,7 +7,7 @@ const { createHistory } = require("./history");
 const { createNicknamer, createResetFlow, introText, nickWithLlm } = require("./nickname");
 
 // LINEミニアプリのURL。LINEの中で開く(外部ブラウザへ飛ばない)
-// 流入経路(src)を付ける。botからの案内は line-bot(設計: docs/traffic-source-design.md、#413)
+// 流入経路(src)を付ける。botからの案内は line-bot(設計: docs/measurement/traffic-source-design.md、#413)
 function withSrc(url, src) {
   try {
     const u = new URL(url);

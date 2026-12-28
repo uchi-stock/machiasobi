@@ -1,4 +1,4 @@
-// 流入経路(src)。どのリンク・QRから来たかを、経路別に数える(設計: docs/traffic-source-design.md、Issue #413)
+// 流入経路(src)。どのリンク・QRから来たかを、経路別に数える(設計: docs/measurement/traffic-source-design.md、Issue #413)
 // 個人を特定する値は、扱わない。経路は、場所と手段を表すIDだけにする
 import { lsGet, lsSet } from "./api";
 
