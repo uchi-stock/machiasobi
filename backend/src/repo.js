@@ -82,7 +82,7 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
       );
     },
     // 上限つきの数え上げ。上限に達していれば、false(原子的に判定する)。
-    // ttlSec を渡すと、その秒数のあとに消える(expiresAt)。個人に結びつく数え上げは、必ず渡す(docs/privacy.md)
+    // ttlSec を渡すと、その秒数のあとに消える(expiresAt)。個人に結びつく数え上げは、必ず渡す(docs/design/privacy.md)
     async takeDaily(name, cap, ttlSec) {
       try {
         await doc.send(
@@ -182,7 +182,7 @@ function createDynamoRepo({ tableName, courseId = "main", client } = {}) {
       } while (key && out.length < limit);
       return out.slice(0, limit);
     },
-    // expiresAt(秒)は、DynamoDBのTTLで、期限が過ぎた進捗を消す(個人情報の保持期間。docs/privacy.md)
+    // expiresAt(秒)は、DynamoDBのTTLで、期限が過ぎた進捗を消す(個人情報の保持期間。docs/design/privacy.md)
     async putProgress(userId, progress, expiresAt) {
       const Item = { PK: `USER#${userId}`, SK: "PROGRESS", progress, updatedAt: new Date().toISOString() };
       if (expiresAt) Item.expiresAt = expiresAt;

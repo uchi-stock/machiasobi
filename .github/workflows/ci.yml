@@ -44,8 +44,11 @@ jobs:
       duplication_threshold: 5
       # Markdownドキュメントの文章チェック(textlint)(#140)
       enable_text_lint: true
+      # docs/*/*.md は、分類の直下の文書だけ。docs/<分類>/materials/ は、文章の検査の対象外にする
+      # （仙川の地名など、漢字が続く固有名詞を、正しく書くため。dev-standardsの共通設定は変えない）
       text_lint_paths: |
-        docs/*.md
+        docs/*/*.md
+        docs/README.md
         README.md
         CLAUDE.md
       # 依存更新PRで、更新されたパッケージごとの種別(major/minor/patch)をPRコメントへ出す(#143)
@@ -53,12 +56,12 @@ jobs:
       # ドキュメントのリンク切れ・孤立(READMEから辿れない)・丸ごとコピペの検知(#147)
       enable_dead_link_check: true
       dead_link_check_paths: |
-        docs/*.md
+        docs/**/*.md
         README.md
         CLAUDE.md
       enable_doc_reachability_check: true
       doc_reachability_entry_points: README.md
-      doc_reachability_paths: docs/*.md
+      doc_reachability_paths: docs/**/*.md
       enable_doc_duplication_check: true
       doc_duplication_threshold: 1
       doc_duplication_paths: |

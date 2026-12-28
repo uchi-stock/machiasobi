@@ -9,7 +9,7 @@
 //   SHARESUB#<user> / <時刻>#<申請ID>   … 検証の履歴（成功以外も残す）
 //   SHAREATT#<user> / <日付>           … 1日の申請の回数（レート制限）。TTLで消える
 //   SHAREREV#<id> / R                 … 手動確認に回したスクリーンショット(Instagram)。確認が終わると消す。TTLでも消える
-// Xの投稿者のアカウント名は、申請の履歴に保存する。Instagramは保存しない（docs/privacy.md）
+// Xの投稿者のアカウント名は、申請の履歴に保存する。Instagramは保存しない（docs/design/privacy.md）
 const DAY_SEC = 86400;
 const clip = (s, n) => String(s || "").slice(0, n);
 
@@ -33,7 +33,7 @@ const awardItems = (tableName, { userId, campaign, postKey, submission, expiresA
 
 const REASONS = ["DUPLICATE_POST", "LIMIT_REACHED"]; // トランザクションの1・2番目の条件に対応
 
-// 期限(expiresAt。秒)は、DynamoDBのTTLが消す。個人に結びつく保存に付ける(docs/privacy.md「保持期間」)。
+// 期限(expiresAt。秒)は、DynamoDBのTTLが消す。個人に結びつく保存に付ける(docs/design/privacy.md「保持期間」)。
 // 既定は、いまから60日。本番は、コースの終了日から30日(retention.js)を、組み立てのときに渡す
 const defaultExpiresAt = async () => Math.floor(Date.now() / 1000) + 60 * 86400;
 

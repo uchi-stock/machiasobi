@@ -1,6 +1,6 @@
 "use strict";
 
-// 流入経路(src)。どのリンク・QRから来たかを、経路別に数える(設計: docs/traffic-source-design.md、Issue #412・#413)
+// 流入経路(src)。どのリンク・QRから来たかを、経路別に数える(設計: docs/measurement/traffic-source-design.md、Issue #412・#413)
 // 個人を特定する値は、扱わない。形が合わない値は捨て(direct)、未登録の値は other にまとめる(カウンタの暴発を防ぐ)
 const SRC_RE = /^[a-z0-9-]{1,30}$/;
 const BUILTIN = ["direct", "other", "line-invite", "line-bot", "line-richmenu", "x-share", "ig-share", "web-landing"];

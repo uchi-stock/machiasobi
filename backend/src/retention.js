@@ -1,6 +1,6 @@
 "use strict";
 
-// 保持期間(個人情報の方針。docs/privacy.md「保持期間」)。
+// 保持期間(個人情報の方針。docs/design/privacy.md「保持期間」)。
 // コースの終了(meta.schedule.closesAt)から30日。終了日が無い・読めないときは、いまから60日。
 // 返すのは、DynamoDBのTTL(expiresAt)に使う、秒の値
 const DAY_S = 86400;
