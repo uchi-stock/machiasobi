@@ -2,33 +2,52 @@
 
 イベントの目的・企画設計・進め方・各企画の設計の文書の一覧である。全体の索引は、[ドキュメントの索引](../README.md)である。
 同じ内容は、1か所にだけ書く。下の表の「正本」に書き、ほかの文書は、リンクで示す。
+フェーズごとに分けて並べる。進め方の全体は、[企画の進め方](event-process.md)にある。
 
-## 読む順
+## 全体の進め方と、決まっていないこと
 
-1. なぜ作るか・だれのためか: [`inception-deck.md`](inception-deck.md)
-2. 進め方: [`event-process.md`](event-process.md)
-3. どんな体験か: [`event-concept.md`](event-concept.md)、[`event-shops.md`](event-shops.md)、物語の案の[`tadataka-game.md`](tadataka-game.md)
-4. 何が決まっていないか: [`event-concept-open-items.md`](event-concept-open-items.md)
-5. いつ・どれだけ・何が足りないか: [`event-2027-plan.md`](event-2027-plan.md)、[`event-2027-design.md`](event-2027-design.md)
-6. 当日の作り方と、試し方: [`festival-kids-design.md`](festival-kids-design.md)、[`field-test-plan.md`](field-test-plan.md)
-
-## 文書の一覧
-
-- [`inception-deck.md`](inception-deck.md): なぜ作るか、だれのためか、やらないこと、リスク、トレードオフ
-- [`event-process.md`](event-process.md): 7つのフェーズ（デッキ→パッケージ→体験設計→ゲーム→試作→実装→振り返り）と、次へ進む基準
-- [`event-concept.md`](event-concept.md): コンセプト、目的と成功の基準、子ども・大人モード、物語、参加者の行動、4つの問題、LINEの役割、参加特典
-- [`event-shops.md`](event-shops.md): 店の協力の段階、店の負担、店との会話の入れ方
-- [`tadataka-game.md`](tadataka-game.md): 物語案「移動忠敬の落とし物」。背景ストーリー、1ゲームの流れ、お菓子のパッケージ案
+- [`event-process.md`](event-process.md): 7つのフェーズの全体の流れ、次へ進む判断、現在地
 - [`event-concept-open-items.md`](event-concept-open-items.md): 決まっていないことの一覧と、文書の間の食い違い
+
+## フェーズ1: インセプションデッキ
+
+- [`phase1-inception.md`](phase1-inception.md): フェーズ1の成果物と、デッキ10項目の書いてある場所
+- [`inception-deck.md`](inception-deck.md): なぜ作るか、だれのためか、やらないこと、リスク、トレードオフ
 - [`event-2027-plan.md`](event-2027-plan.md): 開催の案、準備の工程、負荷・LINEの通数の試算、費用（#330）
-- [`event-2027-design.md`](event-2027-design.md): 既存の仕組みで遊べる範囲と、追加が要る部分
+
+## フェーズ2: コンセプト・パッケージデザイン
+
+- [`phase2-package.md`](phase2-package.md): フェーズ2の成果物
+- [`tadataka-game.md`](tadataka-game.md): 物語案「移動忠敬の落とし物」。背景ストーリー、1ゲームの流れ、お菓子のパッケージ案
+
+## フェーズ3: ユーザーストーリー・参加者体験の設計
+
+- [`phase3-experience.md`](phase3-experience.md): フェーズ3の成果物
+- [`event-concept.md`](event-concept.md): コンセプト、目的と成功の基準、モード、物語、参加者の行動、4つの問題、LINEの役割、参加特典
+- [`event-shops.md`](event-shops.md): 店の協力の段階、店の負担、店との会話の入れ方
+
+## フェーズ4: ゲームデザイン・具体化
+
+- [`phase4-game.md`](phase4-game.md): フェーズ4の成果物
 - [`festival-kids-design.md`](festival-kids-design.md): おらほ祭り当日の子供向け体験の、入口の分岐・協力・合言葉・写真の設計
+
+## フェーズ5: プロトタイプ・実地検証
+
+- [`phase5-prototype.md`](phase5-prototype.md): フェーズ5の成果物と、子どもに確認すること
 - [`field-test-plan.md`](field-test-plan.md): 現地テスト（第1段階）の計画、コース構成、評価の指標、座標と歴史の確認シート
+- [`event-2027-design.md`](event-2027-design.md): 既存の仕組みで遊べる範囲と、追加が要る部分
+
+## フェーズ6・7: 実装・運営準備、開催・振り返り
+
+- [`phase6-implementation.md`](phase6-implementation.md): フェーズ6の成果物
+- [`phase7-review.md`](phase7-review.md): フェーズ7の成果物
 
 ## 内容ごとの正本
 
 | 内容 | 正本 |
 | --- | --- |
+| 7つのフェーズの全体の流れ・次へ進む判断・現在地 | [`event-process.md`](event-process.md) |
+| 各フェーズでやることと、成果物 | フェーズごとの文書（[フェーズ1](phase1-inception.md) 〜 [フェーズ7](phase7-review.md)） |
 | 目的・成功の基準・対象者とモード | [`event-concept.md`](event-concept.md) |
 | 参加者の行動・4つの問題・LINEの役割・参加特典 | [`event-concept.md`](event-concept.md) |
 | 店の協力の段階・店との会話・店の負担 | [`event-shops.md`](event-shops.md) |
