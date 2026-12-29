@@ -1,3 +1,10 @@
+## [1.31.2](https://github.com/uchi-stock/machiasobi/compare/v1.31.1...v1.31.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deploy:** bundle the staff fonts with a script that handles [@fontsource](https://github.com/fontsource) v6 ([#667](https://github.com/uchi-stock/machiasobi/issues/667)) ([8ee6691](https://github.com/uchi-stock/machiasobi/commit/8ee6691e202c546be38658049ededa5fceb0fce7)), closes [#660](https://github.com/uchi-stock/machiasobi/issues/660)
+
 ## [1.31.1](https://github.com/uchi-stock/machiasobi/compare/v1.31.0...v1.31.1) (2026-12-29)
 
 
