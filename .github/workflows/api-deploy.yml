@@ -52,13 +52,18 @@ jobs:
       - run: npm ci
       - name: テストする
         run: npm test
-      # 配信先のオリジンをCORSで許す。GitHub Pagesに加えて、CloudFront(hostingスタックがあるとき)
+      # 配信先のオリジンだけをCORSで許す(Issue #607)。旧URL(uchi-stock.github.io)は
+      # 転送だけになりAPIを呼ばないため、許可元に入れない。hostingスタックの出力が
+      # 取れないときは、旧URLへ戻さず、警告して止める
       - name: CORSの許可元を決める
         run: |
           site=$(aws cloudformation describe-stacks --stack-name machiasobi-hosting-prod \
             --query "Stacks[0].Outputs[?OutputKey=='SiteUrl'].OutputValue" --output text 2>/dev/null || true)
-          origins="https://uchi-stock.github.io"
-          if [ -n "$site" ] && [ "$site" != "None" ]; then origins="$origins,$site"; fi
+          if [ -z "$site" ] || [ "$site" = "None" ]; then
+            echo "::error::hostingスタックのSiteUrlが取れないため、CORSの許可元を決められない"
+            exit 1
+          fi
+          origins="${site%/}"
           echo "ALLOWED_ORIGINS=$origins" >> "$GITHUB_ENV"
           echo "CORSの許可元: $origins" >> "$GITHUB_STEP_SUMMARY"
       - name: デプロイする
@@ -113,7 +118,7 @@ jobs:
           test "$grp" = "child"
           # プリフライト(OPTIONS)が、2xxで、許可ヘッダーつきで返ること。ブラウザはこれが通らないと本体を送らない
           headers=$(curl -sS -D - -o /dev/null -X OPTIONS "$url/state" \
-            -H "Origin: https://uchi-stock.github.io" \
+            -H "Origin: https://d5i46j27t5ydl.cloudfront.net" \
             -H "Access-Control-Request-Method: GET" \
             -H "Access-Control-Request-Headers: authorization,content-type" | tr -d '\r')
           status=$(echo "$headers" | head -1 | awk '{print $2}')
