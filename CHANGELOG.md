@@ -1,3 +1,10 @@
+## [1.31.1](https://github.com/uchi-stock/machiasobi/compare/v1.31.0...v1.31.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @fontsource/m-plus-rounded-1c to v6 ([53c0eda](https://github.com/uchi-stock/machiasobi/commit/53c0eda4a95388d35b417d466fded59ef61b8337))
+
 # [1.31.0](https://github.com/uchi-stock/machiasobi/compare/v1.30.0...v1.31.0) (2026-12-28)
 
 
