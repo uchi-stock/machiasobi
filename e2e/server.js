@@ -8,6 +8,8 @@ const { createMemoryRepo } = require(path.join(B, "memory-repo"));
 const { createHandler } = require(path.join(B, "handler"));
 const { createShare } = require(path.join(B, "share"));
 const { createMemoryShareStore } = require(path.join(B, "share-store"));
+// 運営画面の共通フォントのCSSは、本番の配信と同じ関数で作る(#667)
+const { convertCss } = require(path.join(__dirname, "..", "scripts", "build-staff-fonts"));
 const { createRadar } = require(path.join(B, "radar"));
 
 const content = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "backend", "content.sample.json"), "utf-8"));
@@ -57,8 +59,7 @@ function serve(port, handler) {
   // 運営画面の共通フォント。本番(hosting-deploy.yml)と同じ作り方で返す(#217)
   const fontDir = path.join(__dirname, "..", "frontend", "node_modules", "@fontsource", "m-plus-rounded-1c");
   if (url.pathname === "/fonts.css" && fs.existsSync(fontDir)) {
-    const css = ["400.css", "700.css"].map((n) => fs.readFileSync(path.join(fontDir, n), "utf-8")).join("\n")
-      .replace(/url\(\.\/files\/([^)]*\.woff2)\) format\(.woff2.\), url\([^)]*\.woff\) format\(.woff.\)/g, 'url(/fonts/$1) format("woff2")');
+    const css = convertCss(["400.css", "700.css"].map((n) => fs.readFileSync(path.join(fontDir, n), "utf-8")).join(""));
     res.setHeader("Content-Type", "text/css");
     return res.end(css);
   }
