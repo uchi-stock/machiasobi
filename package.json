@@ -4,7 +4,7 @@
   "version": "1.31.1",
   "description": "仙川の歴史を歩いて解く没入型謎解き（検証用の最小実装）",
   "scripts": {
-    "test": "node --test bot/*.test.js",
+    "test": "node --test bot/*.test.js scripts/*.test.js",
     "lint": "eslint . --max-warnings 0",
     "preflight": "node scripts/preflight.js"
   },

@@ -52,12 +52,9 @@ jobs:
           mkdir -p out/next
           cp -r site/. out/
           cp -r frontend/dist/. out/next/
-          # 運営画面(静的)にも、共通フォント(M PLUS Rounded 1c)を同梱する。画面と同じnpmパッケージから、400・700だけを置く
-          fonts=frontend/node_modules/@fontsource/m-plus-rounded-1c
-          mkdir -p out/fonts
-          cp "$fonts"/files/*-400-normal.woff2 "$fonts"/files/*-700-normal.woff2 out/fonts/
-          cat "$fonts/400.css" "$fonts/700.css" | sed -E 's#url\(\./files/([^)]*\.woff2)\) format\(.woff2.\), url\([^)]*\.woff\) format\(.woff.\)#url(/fonts/\1) format("woff2")#' > out/fonts.css
-          grep -q 'url(/fonts/' out/fonts.css
+          # 運営画面(静的)にも、共通フォント(M PLUS Rounded 1c)を同梱する。画面と同じnpmパッケージから、400・700だけを置く(#667)
+          # 置き換えられないCSSと、CSSが指すファイルの欠けは、スクリプトが失敗させる(scripts/build-staff-fonts.js)
+          node scripts/build-staff-fonts.js frontend/node_modules/@fontsource/m-plus-rounded-1c out
           url=$(aws cloudformation describe-stacks --stack-name "$API_STACK" \
             --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text 2>/dev/null || true)
           if [ "$url" = "None" ]; then url=""; fi
