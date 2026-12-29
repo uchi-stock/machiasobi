@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
       - name: 文書サイトを生成する
-        uses: bamiyanapp/dev-standards/.github/actions/build-docs-site@v2.308.0
+        uses: bamiyanapp/dev-standards/.github/actions/build-docs-site@v2.309.0
         with:
           config: docs-site.json
           out-dir: docs-site-dist
