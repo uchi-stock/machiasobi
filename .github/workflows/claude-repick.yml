@@ -1,8 +1,9 @@
 # 待機した issue を、毎時、1件ずつ拾い直す(dev-standards の共通版。#584)。BOT_TOKEN が無いときは、何もしない
+# 24時間、毎時17分に動かす(#662。以前は日本時間の9時台〜21時台)。1日の着手の上限は、共通版の daily_limit で変わらない
 name: Claude Repick
 on:
   schedule:
-    - cron: "17 0-12 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 permissions:
   issues: read
