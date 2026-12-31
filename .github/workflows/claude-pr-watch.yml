@@ -18,9 +18,9 @@ permissions:
 
 jobs:
   watch:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@v2.312.1
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@v2.312.2
     with:
-      self_ref: v2.312.1
+      self_ref: v2.312.2
       node_version: "24"
       setup_command: npm ci
       check_tools: Bash(npx --no-install eslint:*),Bash(node --test:*),Bash(npm test:*)
