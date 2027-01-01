@@ -1,3 +1,10 @@
+# [1.33.0](https://github.com/uchi-stock/machiasobi/compare/v1.32.0...v1.33.0) (2027-01-01)
+
+
+### Features
+
+* **frontend:** 地図の鍵が空のとき、ストリートビューを地図のリンクで見せる ([#701](https://github.com/uchi-stock/machiasobi/issues/701)) ([fe78776](https://github.com/uchi-stock/machiasobi/commit/fe7877694e07e6b9a2fe015c46060e1b519c2411)), closes [#677](https://github.com/uchi-stock/machiasobi/issues/677)
+
 # [1.32.0](https://github.com/uchi-stock/machiasobi/compare/v1.31.2...v1.32.0) (2027-01-01)
 
 
