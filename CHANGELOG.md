@@ -1,3 +1,10 @@
+# [1.32.0](https://github.com/uchi-stock/machiasobi/compare/v1.31.2...v1.32.0) (2027-01-01)
+
+
+### Features
+
+* **backend:** 進行通知（LINE）の上限を、1人1日5通へ下げる ([#696](https://github.com/uchi-stock/machiasobi/issues/696)) ([1bccdf2](https://github.com/uchi-stock/machiasobi/commit/1bccdf2635c69aa5b36fa67bf84be34a7daf7170)), closes [#675](https://github.com/uchi-stock/machiasobi/issues/675)
+
 ## [1.31.2](https://github.com/uchi-stock/machiasobi/compare/v1.31.1...v1.31.2) (2026-12-29)
 
 
