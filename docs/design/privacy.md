@@ -112,7 +112,7 @@ Xの投稿URLを検証するとき、投稿者のアカウント名を、申請�
 
 ## 流入経路（どのリンクから来たか）
 
-どのリンク・QRから来たかを、経路のID（クエリの`src`）で数える。設計は、[`docs/measurement/traffic-source-design.md`](../measurement/traffic-source-design.md)を参照する（Issue #413）。
+どのリンク・QRから来たかを、経路のID（クエリの`src`）で数える。設計は、[`docs/plan/traffic-source-design.md`](../plan/traffic-source-design.md)を参照する（Issue #413）。
 
 - 経路は、場所と手段を表す値である。個人を特定する値は、リンクに入れない
 - 経路は、参加の開始時に、1回だけ保存する（最初に見たものを残す）

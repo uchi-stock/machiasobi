@@ -83,5 +83,5 @@ SNSのアカウントから、プロフィールを集めることはしない�
 ## 関連
 
 - 成果指標とターゲット別の見方: Issue #349
-- 流入経路の集計: [`traffic-source-design.md`](../measurement/traffic-source-design.md)（Issue #413）
+- 流入経路の集計: [`traffic-source-design.md`](../plan/traffic-source-design.md)（Issue #413）
 - 個人情報の扱い: [`privacy.md`](../design/privacy.md)

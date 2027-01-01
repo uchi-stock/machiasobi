@@ -23,7 +23,7 @@
 | [4. ゲームデザイン](phase4-game.md) | 仕組み・問題・ルール | 体験を実現する仕組みが、成立しているか | [移動忠敬の落とし物](tadataka-game.md)（下書き）、[子供向けの設計](festival-kids-design.md) |
 | [5. プロトタイプ・実地検証](phase5-prototype.md) | 最小構成で歩いて試す | 本当に楽しめるか。成立するか | [現地テストの計画](field-test-plan.md) |
 | [6. 実装・運営準備](phase6-implementation.md) | 本番の品質に仕上げる | 本番の運営を含めて、成立するか | [仕様](../design/specification.md)、[運営の作業](../operations/operations.md)、[協力店の店主さまへ](../operations/shop-guide.md) |
-| [7. 開催・振り返り](phase7-review.md) | 評価して、次につなげる | 次回に向けて、何を直すか | [KPIと計測](../measurement/kpi-measurement.md)、[成果レポートのサンプル](../measurement/sample-report.md)、[SNSの盛り上がりの比較](../measurement/sns-buzz-comparison.md) |
+| [7. 開催・振り返り](phase7-review.md) | 評価して、次につなげる | 次回に向けて、何を直すか | [KPIと計測](kpi-measurement.md)、[成果レポートのサンプル](sample-report.md)、[SNSの盛り上がりの比較](sns-buzz-comparison.md) |
 
 ## 3. 次のフェーズへ進む判断
 

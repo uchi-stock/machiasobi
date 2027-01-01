@@ -215,7 +215,7 @@
 | つぶやき・記憶 | 承認・確認待ち・却下・要約済みのつぶやきと、公開・確認待ちの記憶の件数（原文は、読まない） |
 | ランディング | 表示と「遊ぶ」を押した件数（経路別。Issue #365・#413） |
 | 共有・プレ参加 | 共有アイコンを押した件数（X・Instagram別）、投稿の申請、レーダーを解放した人数 |
-| 経路別 | 経路ごとの表示・開始・完走・引換・共有（[`traffic-source-design.md`](../measurement/traffic-source-design.md)） |
+| 経路別 | 経路ごとの表示・開始・完走・引換・共有（[`traffic-source-design.md`](../plan/traffic-source-design.md)） |
 
 まだ取れていないもの: LINE友だち数（LINEのInsight APIが要る）、初来店率、協力店の売上の前後比較（店主へのヒアリング）。
 

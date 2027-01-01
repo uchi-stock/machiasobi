@@ -271,4 +271,4 @@ xychart-beta
 | 店の売上 | なし | 取れない。引換数で代える |
 
 - 個人を特定する情報は、集計の対象に含めません（[`docs/design/privacy.md`](../design/privacy.md)）
-- 経路の設計は、[`docs/measurement/traffic-source-design.md`](traffic-source-design.md)を参照してください
+- 経路の設計は、[`docs/plan/traffic-source-design.md`](traffic-source-design.md)を参照してください

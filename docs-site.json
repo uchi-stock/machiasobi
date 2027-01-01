@@ -9,7 +9,6 @@
     { "name": "企画・イベント設計", "slug": "plan" },
     { "name": "仙川の素材", "slug": "sengawa" },
     { "name": "運営・店舗", "slug": "operations" },
-    { "name": "計測・レポート", "slug": "measurement" },
     { "name": "仕様・設計", "slug": "design" },
     { "name": "開発・運用基盤", "slug": "dev" }
   ]

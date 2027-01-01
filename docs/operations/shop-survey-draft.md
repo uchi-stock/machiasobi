@@ -115,6 +115,6 @@
 
 ## 関連
 
-- 成果レポートの見た目: [成果レポート（サンプル）](../measurement/sample-report.md)
+- 成果レポートの見た目: [成果レポート（サンプル）](../plan/sample-report.md)
 - 店の案内: [協力店の店主さまへ](shop-guide.md)
 - 個人情報の扱い: [個人情報の扱いの方針](../design/privacy.md)

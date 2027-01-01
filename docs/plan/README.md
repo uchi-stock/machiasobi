@@ -1,6 +1,6 @@
 # 企画・イベント設計
 
-イベントの目的・企画設計・進め方・各企画の設計の文書の一覧である。全体の索引は、[ドキュメントの索引](../README.md)である。
+イベントの目的・企画設計・進め方・各企画の設計・成果レポートの文書の一覧である。全体の索引は、[ドキュメントの索引](../README.md)である。
 同じ内容は、1か所にだけ書く。下の表の「正本」に書き、ほかの文書は、リンクで示す。
 フェーズごとに分けて並べる。進め方の全体は、[企画の進め方](event-process.md)にある。
 
@@ -39,10 +39,17 @@
 - [`field-test-plan.md`](field-test-plan.md): 現地テスト（第1段階）の計画、コース構成、評価の指標、座標と歴史の確認シート
 - [`event-2027-design.md`](event-2027-design.md): 既存の仕組みで遊べる範囲と、追加が要る部分
 
-## フェーズ6・7: 実装・運営準備、開催・振り返り
+## フェーズ6: 実装・運営準備
 
 - [`phase6-implementation.md`](phase6-implementation.md): フェーズ6の成果物
+
+## フェーズ7: 開催・振り返り
+
 - [`phase7-review.md`](phase7-review.md): フェーズ7の成果物
+- [`kpi-measurement.md`](kpi-measurement.md): 指標ごとの計測方法と状態
+- [`traffic-source-design.md`](traffic-source-design.md): どのリンク・QRから来たかを特定する設計。経路ID・付け方・取り方・集計・プライバシー（Issue #412）
+- [`sns-buzz-comparison.md`](sns-buzz-comparison.md): SNSの盛り上がりを、昨年と・イベント前中後で比べる設計
+- [`sample-report.md`](sample-report.md): ダミーデータで作った、商店街向けの成果レポートのサンプル
 
 ## 内容ごとの正本
 
@@ -60,6 +67,10 @@
 | 段階ごとのアプリの設定・合言葉・最後の写真 | [`festival-kids-design.md`](festival-kids-design.md) |
 | いまの仕組みの範囲と、足りない部分 | [`event-2027-design.md`](event-2027-design.md) |
 | 決まっていないこと・文書の食い違い | [`event-concept-open-items.md`](event-concept-open-items.md) |
+| 指標ごとの計測方法と状態 | [`kpi-measurement.md`](kpi-measurement.md) |
+| どのリンク・QRから来たかの特定（流入経路） | [`traffic-source-design.md`](traffic-source-design.md) |
+| SNSの盛り上がりの比べ方 | [`sns-buzz-comparison.md`](sns-buzz-comparison.md) |
+| 商店街向けの成果レポートの形 | [`sample-report.md`](sample-report.md) |
 | スタッフ体制 | [運営の作業](../operations/operations.md) |
 | 補助・助成と、資産の残し方 | [補助・助成の調査](../operations/subsidy-survey.md) |
 
