@@ -77,7 +77,7 @@ Organization のサイト（`<組織名>.github.io`）に `machiasobi/` を置�
 | `LINE_CHANNEL_ACCESS_TOKEN` | API・bot のデプロイ | 通知・Webhook の設定・リッチメニューに使う |
 | `GEMINI_API_KEY` | API・bot のデプロイ | 運営側のキーへ替える |
 | `ANTHROPIC_API_KEY`・`CLAUDE_CODE_OAUTH_TOKEN` | Claude の自動着手と応答 | どちらか 1 つでよい |
-| `BOT_TOKEN` | CI・CD・定期スキャン・拾い直し | 任意。いまは、使えていない（#591） |
+| `BOT_TOKEN` | CI・CD・定期スキャン・拾い直し | 任意。いまは、使えている。移管のときは、新しい組織で、登録し直す必要がある（#591） |
 | `STAFF_KEY`・`CONTENT_JSON` | API のデプロイ | 予備。通常は、設定しない |
 
 `GITHUB_TOKEN` は、GitHub が自動で用意する。登録は要らない。
