@@ -686,7 +686,7 @@ test("radarSimpleUntilは、0〜20の整数だけを保存できる", () => {
 });
 
 // ストリートビュー出題(#291)
-test("streetViewは、鍵がそろっているときだけ、出題に出る", async () => {
+test("streetViewは、視点があれば出題に出る。鍵が空なら、鍵は空で返る(画面は、リンクで見せる)", async () => {
   const sv = { lat: 35.1, lng: 139.2 };
   const withSv = { ...course, spots: course.spots.map((x, i) => (i === 0 ? { ...x, streetView: sv } : x)) };
   const key = "AIzaSyDUMMYDUMMYDUMMYDUMMY1234";
@@ -695,7 +695,8 @@ test("streetViewは、鍵がそろっているときだけ、出題に出る", a
     await g.setRole("u", "A役");
     return g.locate("u", { lat: withSv.spots[0].lat, lng: withSv.spots[0].lng, accuracy: 10 });
   };
-  assert.equal((await at(withSv)).streetView, null);
+  assert.deepEqual((await at(withSv)).streetView, { ...sv, key: "" });
+  assert.equal((await at(course)).streetView, null); // 視点が無い出題には、出ない
   const res = await at({ ...withSv, meta: { ...withSv.meta, mapsApiKey: key } });
   assert.deepEqual(res.streetView, { ...sv, key });
 });

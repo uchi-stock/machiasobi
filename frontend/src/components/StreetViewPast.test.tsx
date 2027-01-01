@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { StreetViewPast } from "./StreetViewPast";
 
 // ストリートビューの過去画像の切替（#291）。Google Mapsは、代役を置いて確かめる
@@ -51,5 +51,22 @@ describe("StreetViewPast", () => {
     render(<StreetViewPast lat={35.6} lng={139.6} apiKey="k" />);
     expect(await screen.findByText("この場所には、ストリートビューがありません")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "前の撮影を見る" })).not.toBeInTheDocument();
+  });
+  it("埋め込みの読み込みに失敗したら、地図のリンクに切り替わる(#677)", async () => {
+    render(<StreetViewPast lat={35.6} lng={139.6} apiKey="k" />);
+    const script = document.head.querySelector('script[src*="maps.googleapis.com"]') as HTMLScriptElement;
+    fireEvent.error(script);
+    const link = await screen.findByRole("link", { name: "ストリートビューを開く" });
+    expect(link).toHaveAttribute("href", expect.stringContaining("viewpoint=35.6,139.6"));
+    expect(document.getElementById("streetview")).toBeNull();
+    script.remove();
+  });
+
+  it("鍵の誤り(認証の失敗)をGoogleが知らせたら、地図のリンクに切り替わる(#677)", async () => {
+    stubMaps("OK");
+    render(<StreetViewPast lat={35.6} lng={139.6} apiKey="bad" />);
+    expect(await screen.findByText("2024年5月ごろ")).toBeInTheDocument();
+    act(() => (window as unknown as { gm_authFailure: () => void }).gm_authFailure());
+    expect(await screen.findByRole("link", { name: "ストリートビューを開く" })).toBeInTheDocument();
   });
 });

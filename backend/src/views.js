@@ -71,7 +71,8 @@ function spotFor(spot, group = null) {
 
 function streetViewOf(spot, meta) {
   const sv = spot.streetView;
-  return sv && meta.mapsApiKey ? { lat: sv.lat, lng: sv.lng, key: meta.mapsApiKey } : null;
+  // 鍵が空でも、視点は返す。画面は、鍵が空のとき、埋め込まずに、地図のリンクで見せる(#677)
+  return sv ? { lat: sv.lat, lng: sv.lng, key: meta.mapsApiKey || "" } : null;
 }
 
 // 現地に着いたときに返す出題。答えや、必要な経過時間は、返さない
@@ -84,7 +85,7 @@ function atView(spot, p, meta = {}) {
     textAnswer: Array.isArray(spot.answers) && spot.answers.length > 0,
     image: spot.image || null,
     imageAlt: spot.imageAlt || "",
-    // ストリートビュー(視点とブラウザ用の鍵が、そろっているときだけ)。鍵は、参照元を絞った公開用のもの
+    // ストリートビュー(視点があるときだけ)。鍵は、参照元を絞った公開用のもの。空なら、画面は、リンクで見せる
     streetView: streetViewOf(spot, meta),
     // 動作で進むスポット。答えや、必要な経過時間は、返さない
     action: spot.action ? { type: spot.action.type, count: spot.action.count || null, seconds: spot.action.seconds || null, players: spot.action.players || null, prompt: spot.action.prompt || "" } : null,

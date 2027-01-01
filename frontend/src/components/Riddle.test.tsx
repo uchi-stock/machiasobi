@@ -25,6 +25,21 @@ describe("Riddle", () => {
     expect(screen.getByAltText("古い写真")).toHaveAttribute("src", "http://api.test/img/0123456789abcdef");
   });
 
+  it("ストリートビューは、地図の鍵が空なら、地図のリンクのボタンを出す。鍵があれば、埋め込む(#677)", async () => {
+    await mount({ streetView: { lat: 35.6, lng: 139.6, key: "" } });
+    const link = screen.getByRole("link", { name: "ストリートビューを開く" });
+    expect(link).toHaveAttribute("href", "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=35.6,139.6");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(document.getElementById("streetview")).toBeNull();
+  });
+
+  it("地図の鍵があれば、ストリートビューを埋め込み、リンクは出さない(#677)", async () => {
+    await mount({ streetView: { lat: 35.6, lng: 139.6, key: "k" } });
+    expect(document.getElementById("streetview")).not.toBeNull();
+    expect(screen.queryByRole("link", { name: "ストリートビューを開く" })).not.toBeInTheDocument();
+  });
+
   it("誤答は、メッセージを出して先へ進めず、正解なら、先へ進める", async () => {
     const onSolved = await mount({}, { "POST /answer": { correct: false } });
     fireEvent.change(screen.getByPlaceholderText("答えを入力"), { target: { value: "x" } });
