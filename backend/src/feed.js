@@ -16,7 +16,7 @@ const nickFromName = (name) => {
 };
 const PUSH_GAP_MS = 3 * 60 * 1000; // 1人へのLINE通知は、3分に1回まで(月の通数を守る)
 const MAX_ATTEMPTS = 5;
-const MAX_PUSH_PER_DAY = 30; // 1人へのLINE通知は、1日30通まで(通数の上限を守る。#351)
+const MAX_PUSH_PER_DAY = 5; // 1人へのLINE通知は、1日5通まで(通数の上限を守る。#351)
 const dayOf = (t) => new Date(t + 9 * 3600 * 1000).toISOString().slice(0, 10); // 日本時間の日付
 
 // line: { consume(code) → LINEのユーザーID または null, push(userId, text), nick(lineUserId) → あだ名 または null }。無いときは、LINE通知をしない
@@ -34,7 +34,7 @@ function createFeed({ repo, now, load, line }) {
       }
       await self.notify(kind, userId, nick, spot);
     },
-    // LINEで知らせてよい相手か。自分・3分以内・完走済み・6時間超・1日の上限(30通)の人は、送らない
+    // LINEで知らせてよい相手か。自分・3分以内・完走済み・6時間超・1日の上限(5通)の人は、送らない
     async canPush(l, userId, t) {
       if (l.player === userId || t - (l.pushedAt || 0) < PUSH_GAP_MS) return false;
       const p = await load(l.player);
