@@ -137,7 +137,7 @@ test("連携時に、表示名の1文字目から、あだ名を作る。使え�
   assert.deepEqual(saved, [["L1", "千"], ["L2", "旅人"]]);
 });
 
-test("1人へのLINE通知は、1日30通まで。翌日に戻る(#351)", async () => {
+test("1人へのLINE通知は、1日5通まで。翌日に戻る(#351)", async () => {
   const { createMemoryRepo } = require("./memory-repo");
   const repo = createMemoryRepo();
   const pushed = [];
@@ -146,14 +146,17 @@ test("1人へのLINE通知は、1日30通まで。翌日に戻る(#351)", async 
   const f = createFeed({ repo, now: () => t, load: async () => ({}), line });
   await repo.putLink("a", { lineUserId: "LA", pushedAt: 0 });
   await repo.putLink("b", { lineUserId: "LB", pushedAt: 0 });
-  for (let i = 0; i < 35; i++) {
+  const sentToB = () => pushed.filter(([to]) => to === "LB").length;
+  for (let i = 0; i < 5; i++) {
     await f.record("solved", "a");
     t += 4 * 60 * 1000; // 3分の間隔は、守る
   }
-  assert.equal(pushed.filter(([to]) => to === "LB").length, 30);
+  assert.equal(sentToB(), 5);
+  await f.record("solved", "a"); // 6通目は、送らない
+  assert.equal(sentToB(), 5);
   t = Date.UTC(2026, 11, 20, 15, 30, 0); // 日本時間の翌日の0時30分
   await f.record("solved", "a");
-  assert.equal(pushed.filter(([to]) => to === "LB").length, 31);
+  assert.equal(sentToB(), 6);
 });
 
 test("連携コードの試行は、1日5回まで。翌日に戻る(#480)", async () => {
