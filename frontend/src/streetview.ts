@@ -13,6 +13,11 @@ export function timelineOf(time: unknown): Shot[] {
   return shots.sort((a, b) => (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0));
 }
 
+// 鍵のいらない、GoogleマップのストリートビューのURL。画像は、保存も埋め込みもしない(#677)
+export function mapsLinkOf(lat: number, lng: number): string {
+  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
+}
+
 export function labelOf(s: Shot | undefined): string {
   return s?.date ? `${s.date.getFullYear()}年${s.date.getMonth() + 1}月ごろ` : "";
 }

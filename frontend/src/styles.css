@@ -6,6 +6,7 @@ h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:17px; margin:0 0 8px; }
 .card { background:var(--card); border-radius:12px; padding:16px; margin:12px 0; }
 button { background:var(--acc); color:#06231f; border:0; border-radius:10px; padding:12px 16px; font-size:16px; font-weight:600; width:100%; margin-top:8px; }
 button.sub { background:#2a3548; color:var(--fg); font-weight:400; }
+a.btn-link { display:block; box-sizing:border-box; text-align:center; text-decoration:none; background:#2a3548; color:var(--fg); border-radius:10px; padding:12px 16px; font-size:16px; margin-top:8px; }
 button:disabled { opacity:.6; }
 input[type=text], input:not([type]) { width:100%; padding:12px; border-radius:10px; border:1px solid #3a475e; background:#0d121b; color:var(--fg); font-size:16px; }
 canvas { width:100%; max-width:320px; display:block; margin:8px auto; }
