@@ -9,9 +9,9 @@ permissions:
   issues: read
 jobs:
   repick:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@v2.315.2
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@v2.315.3
     with:
-      self_ref: v2.315.2
+      self_ref: v2.315.3
       daily_limit: "10"
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
