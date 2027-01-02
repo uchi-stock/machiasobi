@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: 文書サイトを生成する
-        uses: bamiyanapp/dev-standards/.github/actions/build-docs-site@v2.321.4
+        uses: bamiyanapp/dev-standards/.github/actions/build-docs-site@v2.322.0
         with:
           config: docs-site.json
           out-dir: docs-site-dist
